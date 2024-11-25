@@ -69,7 +69,7 @@ public class Tag {
         Tag tag = (Tag) o;
         return Objects.equals(getId(), tag.getId())
                 && Objects.equals(getName(), tag.getName())
-                && Objects.equals(getColor(), tag.getColor())
+                && Objects.equals(getColor(), tag.getColor());
     }
 
     @Override
