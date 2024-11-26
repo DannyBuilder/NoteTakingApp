@@ -33,6 +33,7 @@
 -->
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
@@ -41,7 +42,10 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
@@ -94,37 +98,47 @@
             <items>
                 <AnchorPane>
                     <children>
-                        <Label alignment="CENTER" layoutX="14.0" layoutY="14.0" minWidth="60.0" prefWidth="-1.0" style="&#10;" text="Notes" textAlignment="CENTER" wrapText="false">
-                            <font>
-                                <Font size="18.0" fx:id="x1" />
-                            </font>
-                            <textFill>
-                                <Color red="0.624" green="0.624" blue="0.624" fx:id="x2" />
-                            </textFill>
-                        </Label>
-                  <Button fx:id="newNote" layoutX="76.0" layoutY="437.0" mnemonicParsing="false" onAction="#clickNewNote" text="New Note" />
+                  <Button fx:id="newNote" layoutX="30.0" layoutY="437.0" mnemonicParsing="false" onAction="#clickNewNote" text="New Note" />
                   <TextArea fx:id="titleTextBox" layoutX="11.0" layoutY="494.0" prefHeight="27.0" prefWidth="200.0" />
                   <Label layoutX="100.0" layoutY="477.0" text="Title" />
-                  <ScrollPane layoutX="12.0" layoutY="51.0" prefHeight="366.0" prefWidth="200.0">
-                    <content>
-                      <AnchorPane fx:id="noteContainer" minHeight="0.0" minWidth="0.0" prefHeight="385.0" prefWidth="183.0" />
-                    </content>
-                  </ScrollPane>
-                  <Button fx:id="refresh" layoutX="146.0" layoutY="15.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
+                  <Button fx:id="refresh" layoutX="135.0" layoutY="437.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
+                  <TableView fx:id="noteContainer" prefHeight="432.0" prefWidth="222.0">
+                    <columns>
+                      <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="221.0" text="Notes" />
+                    </columns>
+                  </TableView>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefHeight="-1.0" prefWidth="-1.0">
                     <content>
                         <AnchorPane id="Content" minHeight="-1.0" minWidth="-1.0" prefHeight="545.0" prefWidth="430.0">
                             <children>
-                                <Label alignment="CENTER" font="$x1" layoutX="14.0" layoutY="14.0" style="&#10;" text="View" textAlignment="CENTER" textFill="$x2" wrapText="false" />
+                        <Group layoutY="-1.0" />
+                        <TextArea fx:id="descriptionTextBox" layoutY="47.0" prefHeight="501.0" prefWidth="443.0" promptText="Type something..." />
+                        <Button fx:id="editButton" graphicTextGap="0.0" layoutX="385.0" mnemonicParsing="false" onAction="#editButton" prefHeight="47.0" prefWidth="58.0" style="-fx-background-color: transparent;" text="✍">
+                           <font>
+                              <Font name="Agency FB" size="25.0" />
+                           </font>
+                        </Button>
+                        <Label fx:id="titleLabel" alignment="CENTER" layoutX="-1.0" layoutY="1.0" prefHeight="50.0" prefWidth="395.0" textAlignment="CENTER">
+                           <font>
+                              <Font name="Book Antiqua Bold" size="37.0" />
+                           </font>
+                        </Label>
+                        <TextField fx:id="editTitleField" layoutX="-1.0" layoutY="2.0" onAction="#handleeditTextFieldAction" prefHeight="45.0" prefWidth="382.0" visible="false" />
                             </children>
                         </AnchorPane>
                     </content>
                 </ScrollPane>
                 <AnchorPane>
                     <children>
-                        <Label alignment="CENTER" font="$x1" layoutX="14.0" layoutY="14.0" style="&#10;" text="Details" textAlignment="CENTER" textFill="$x2" wrapText="false" />
+                        <Label alignment="CENTER" layoutX="14.0" layoutY="14.0" style="&#10;" text="Details" textAlignment="CENTER" wrapText="false">
+                     <textFill>
+                                <Color red="0.624" green="0.624" blue="0.624" fx:id="x2" />
+                     </textFill>
+                     <font>
+                                <Font size="18.0" fx:id="x1" />
+                     </font></Label>
                     </children>
                 </AnchorPane>
             </items>
