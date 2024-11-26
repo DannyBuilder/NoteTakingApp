@@ -31,6 +31,7 @@ public class Note {
         return title;
     }
 
+
     /**
      * A regular getter
      * @return text

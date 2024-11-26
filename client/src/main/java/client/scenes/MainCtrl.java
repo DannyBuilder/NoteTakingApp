@@ -19,6 +19,8 @@ public class MainCtrl {
         this.noteController = overview.getKey();
         this.overview = new Scene(overview.getValue());
 
+        noteController.refreshNotes();
+        noteController.getSelectedNote();
         showOverview();
         primaryStage.show();
     }
