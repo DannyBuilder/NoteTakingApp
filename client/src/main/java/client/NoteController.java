@@ -1,4 +1,4 @@
-package client.scenes;
+package client;
 
 import commons.Note;
 import javafx.fxml.FXML;
@@ -8,7 +8,6 @@ import javafx.scene.layout.AnchorPane;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
-import java.util.List;
 
 
 public class NoteController {
