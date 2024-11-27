@@ -1,0 +1,101 @@
+package commons ;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+
+import java.util.Objects;
+
+@Entity
+public class Note {
+    //The generated ID will be set as a unique number after posting on DB
+    @Id
+    @GeneratedValue( strategy = GenerationType.AUTO)
+    private long id;
+
+    private String title;
+    private String text;
+
+    /**
+     * A default constructor - Make sure that the code compiles
+     * after creating any other constructors for this entity!!!
+     */
+    public Note() {   }
+
+    /**
+     * A regular getter
+     * @return title
+     */
+    public String getTitle() {
+        return title;
+    }
+
+
+    /**
+     * A regular getter
+     * @return text
+     */
+    public String getText() {
+        return text;
+    }
+
+    /**
+     * A regular setter for title
+     * @param title
+     */
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    /**
+     * A regular setter for text
+     * @param text
+     */
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    /**
+     * A regular getter
+     * @return id
+     */
+    public long getId() {
+        return id;
+    }
+
+    /**
+     * A regular equals method based on ID of the note
+     * @return A boolean representing whether the object are equal
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Note note = (Note) o;
+        return id == note.id;
+    }
+
+    /**
+     * Hashcode
+     * @return hashcode for the Note
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    /**
+     * A to String method
+     * @return a readable String representing the Note
+     */
+    @Override
+    public String toString() {
+        return "Note:" +
+                "\ntitle: " + title +
+                "\ntext: " + text +
+                '\n';
+    }
+}
+
+

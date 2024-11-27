@@ -1,28 +1,170 @@
 package client;
 
+import commons.Note;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
+import javafx.scene.control.*;
+import javafx.scene.text.Font;
+import org.springframework.web.client.RestTemplate;
+
 
 public class NoteController {
 
+
     @FXML
-    private Label noteLabel;  // Assuming there's a Label in the FXML to display a message
+    private TextArea titleTextBox;
 
-    // This method will be called to initialize the controller and pass any data if needed
-    public void initialize() {
-        // This can be used to set any default values or initialize components
-        noteLabel.setText("Welcome to the Notes section!");
+    @FXML
+    private TableView<Note> noteContainer;
+
+    @FXML
+    private TableColumn<Note, String> notesColumn;
+
+    @FXML
+    private TextField editTitleField;
+
+    @FXML
+    private TextArea descriptionTextBox;
+
+    @FXML
+    private Label titleLabel;
+
+    @FXML
+    private Button editButton;
+
+    @FXML
+    private TextField editTextField;
+
+    private boolean isEditing = false;
+    private Note selectedNote = null;
+
+
+    /**
+     * This method creates a new Note with the
+     * title provided when the New Note button is clicked
+     */
+    @FXML
+    public void clickNewNote() {
+        String title = titleTextBox.getText();
+        String text = "blank - not yet implemented";
+        if(title.isEmpty()){
+            title = "Untitled Note";
+        }
+        Note newNote = new Note();
+        newNote.setText(text);
+        newNote.setTitle(title);
+        System.out.println("Creating " + newNote.toString());
+
+        //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+        restTemplate.postForObject(dataBase, newNote, Void.class);
+        refreshNotes();
     }
 
-    // Example of a method that could be used to handle events or change the content of the view
-    public void updateNoteContent(String newContent) {
-        noteLabel.setText(newContent);
+    /**
+     * This method accepts a list of titles and prints them out as
+     * labels into the NotesContainer when the refresh button is clicked
+     */
+    @FXML
+    public void refreshNotes() {
+
+        ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
+        noteContainer.getItems().clear();
+        noteContainer.setItems(noteList);
+
+        notesColumn.setCellValueFactory(cellData ->
+                new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
-    // If you have buttons or other UI components, you can add event handlers here
-    // Example: Update the note when a button is clicked
-    // @FXML
-    // private void handleUpdateButton() {
-    //     updateNoteContent("Updated content for the note!");
-    // }
+    /**
+     * This method complements the refreshNotes method and fetches all the titles in DB
+     * @return an arrayList of titles of all the notes
+     */
+    public Note[] getNotesDB(){
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+        Note[] notes = restTemplate.getForObject(dataBase, Note[].class);
+
+        return notes;
+    }
+
+    /**
+     * This method checks if the user have pressed on a note from the table
+     * If he pressed on something set the text of the label to the title of the note.
+     * Everytime he presses on a new note it resets the visual effects
+     */
+    public void getSelectedNote() {
+        editButton.setVisible(false);
+        descriptionTextBox.setVisible(false);
+        TableView<Note> tableView = noteContainer;
+        tableView.getSelectionModel().
+                selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+                    if (newValue != null) {
+                        selectedNote = newValue;
+                        editTitleField.setVisible(false);
+                        editTitleField.setText("");
+                        titleLabel.setText(newValue.getTitle());
+                        titleLabel.setVisible(true);
+                        editButton.setVisible(true);
+                        editButton.setText("✍");
+                        editButton.setFont(Font.font(25));
+                        descriptionTextBox.setVisible(true);
+                        isEditing = false;
+                    } else {
+                        titleLabel.setVisible(true);
+                        titleLabel.setText("Select a note");
+                        descriptionTextBox.setVisible(false);
+                        editButton.setVisible(false);
+                    }
+                });
+    }
+
+    /**
+     * Clicking on a button disables editing more, and converts the label
+     * to an editable text field that a person can write
+     * While writing the button turns to cancel. When clicking cancel
+     * the editing is canceled and everything is return as it should be
+     * @param actionEvent clicking on the edit icon
+     */
+    public void editButton(ActionEvent actionEvent) {
+        if(!isEditing){
+            editTitleField.setText(titleLabel.getText());
+            editTitleField.setVisible(true);
+            titleLabel.setVisible(false);
+            editTitleField.requestFocus();
+            editButton.setText("Cancel");
+            editButton.setFont(Font.font(10));
+            isEditing = true;
+        }
+        else{
+            editButton.setText("✍");
+            editButton.setFont(Font.font(25));
+            editTitleField.setVisible(false);
+            editTitleField.setText("");
+            titleLabel.setVisible(true);
+            isEditing = false;
+        }
+    }
+
+    /**
+     * When a person is ready with what he wants to edit he can press enter
+     * This sets the title of the current note, saves it to the database
+     * resets the table view we can see the new title
+     * and selects the note again so label can show up and everything is cleaned
+     * @param actionEvent clicking enter
+     */
+    public void handleeditTextFieldAction(ActionEvent actionEvent) {
+        titleLabel.setText(editTitleField.getText());
+        selectedNote.setTitle(titleLabel.getText());
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+        restTemplate.postForObject(dataBase, selectedNote, Void.class);
+
+        refreshNotes();
+        noteContainer.getSelectionModel().select(selectedNote);
+    }
 }
