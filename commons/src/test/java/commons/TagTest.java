@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -93,5 +94,69 @@ class TagTest {
     void testHashCodeWithNullValues() {
         Tag tagWithNulls = new Tag();
         assertEquals(Objects.hash(null, null, null), tagWithNulls.hashCode());
+    }
+
+    @Test
+    void testAddContentToTag() {
+        Content content = new Content();
+        content.setText("Sample Content");
+
+        Set<Content> contents = new HashSet<>();
+        contents.add(content);
+
+        tag1.setContents(contents);
+
+        assertTrue(tag1.getContents().contains(content));
+        assertEquals(1, tag1.getContents().size());
+    }
+
+    @Test
+    void testAddMultipleContentsToTag() {
+        Content content1 = new Content();
+        content1.setText("Content 1");
+
+        Content content2 = new Content();
+        content2.setText("Content 2");
+
+        Set<Content> contents = new HashSet<>();
+        contents.add(content1);
+        contents.add(content2);
+
+        tag1.setContents(contents);
+
+        assertTrue(tag1.getContents().contains(content1));
+        assertTrue(tag1.getContents().contains(content2));
+    }
+
+    @Test
+    void testRemoveContentFromTag() {
+        Content content = new Content();
+        content.setText("Sample Content");
+
+        tag1.getContents().add(content);
+        assertTrue(tag1.getContents().contains(content));
+
+        tag1.getContents().remove(content);
+        assertFalse(tag1.getContents().contains(content));
+    }
+
+    @Test
+    void testContents() {
+        Content content = new Content();
+        content.setText("Sample Content");
+
+        tag1.getContents().add(content);
+        content.getTags().add(tag1);
+
+        assertTrue(tag1.getContents().contains(content));
+        assertTrue(content.getTags().contains(tag1));
+    }
+
+    @Test
+    void testNullNameOrColor() {
+        tag1.setName(null);
+        tag1.setColor(null);
+        assertNull(tag1.getName());
+        assertNull(tag1.getColor());
     }
 }

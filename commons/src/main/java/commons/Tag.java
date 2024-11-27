@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,8 +20,9 @@ public class Tag {
 
     private String name;
     private String color;
-    //@ManyToMany(mappedBy = "tags")
-    //private Content content;
+    @ManyToMany(mappedBy = "tags")
+    private Set<Content> contents = new HashSet<>();
+
 
     public Tag() {
     }
@@ -35,6 +37,13 @@ public class Tag {
         this.name = t.getName();
         this.color = t.getColor();
     }
+
+    public Tag(String name, String color, Set<Content> contents) {
+        this.name = name;
+        this.color = color;
+        this.contents = contents;
+    }
+
 
     public Long getId() {
         return id;
@@ -58,6 +67,14 @@ public class Tag {
 
     public void setColor(String color) {
         this.color = color;
+    }
+
+    public Set<Content> getContents() {
+        return contents;
+    }
+
+    public void setContents(Set<Content> contents) {
+        this.contents = contents;
     }
 
 
