@@ -1,5 +1,6 @@
 package client;
 
+import commons.Collection;
 import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -10,9 +11,14 @@ import javafx.scene.control.*;
 import javafx.scene.text.Font;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Arrays;
+import java.util.List;
+
 
 public class NoteController {
 
+    @FXML
+    private MenuButton collectionMenu;
 
     @FXML
     private TextArea titleTextBox;
@@ -41,6 +47,36 @@ public class NoteController {
     private boolean isEditing = false;
     private Note selectedNote = null;
 
+    public Collection[] getAllCollections(){
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/collections";
+        Collection[] c = restTemplate.getForObject(dataBase, Collection[].class);
+        return c;
+    }
+
+    public void refreshCollections(){
+        collectionMenu.getItems().clear();
+
+        List<Collection> collections = Arrays.stream(getAllCollections()).toList();
+        for(Collection c : collections){
+            MenuItem item = new MenuItem(c.getName());
+            item.setOnAction(event -> onCollectionSelected(c)); // Obsługa wyboru kolekcji
+            collectionMenu.getItems().add(item);
+        }
+    }
+
+
+
+    private void onCollectionSelected(Collection collection) {
+        // Przykładowa akcja: wyświetlenie notatek dla wybranej kolekcji
+        System.out.println("Wybrano kolekcję: " + collection.getName());
+        refreshNotesForCollection(collection);
+    }
+
+    private void refreshNotesForCollection(Collection collection) {
+        // Odśwież notatki w powiązanym widoku, np. TableView
+        noteContainer.setItems(FXCollections.observableArrayList(collection.getNotes()));
+    }
 
     /**
      * This method creates a new Note with the
