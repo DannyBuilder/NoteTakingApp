@@ -236,6 +236,7 @@ public class NoteController {
      * Function that takes a String as input (note text) and converts this to HTML,
      * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
      * @param markdown String input by user, formatted as Common markdown
+     * @return returns the HTML markdown
      */
     public String markdownToHtml(String markdown){
         Parser parser = Parser.builder().build();
