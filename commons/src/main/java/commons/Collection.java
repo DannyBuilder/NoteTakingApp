@@ -18,6 +18,8 @@ public class Collection {
     @OneToMany
     private List<Note> notes = new ArrayList<>();
 
+    public Collection() {}
+
     public Long getId(){
         return id;
     }

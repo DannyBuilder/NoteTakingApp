@@ -13,12 +13,6 @@ public class SomeController {
 
     private NoteRepository db ;
 
-    //@GetMapping("/")
-    //@ResponseBody
-    //public String index() {
-        //return "Hello world!";
-    //}
-
     /**
      * This method is used to post a note on DB
      * @param n

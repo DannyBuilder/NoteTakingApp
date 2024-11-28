@@ -128,23 +128,24 @@
                            </font>
                         </Label>
                         <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleeditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
-                        <MenuButton fx:id="collectionMenu" layoutX="308.0" layoutY="13.0" mnemonicParsing="false" text="ALL">
-                          <items>
-                            <MenuItem mnemonicParsing="false" text="Action 1" />
-                            <MenuItem mnemonicParsing="false" text="Action 2" />
-                          </items>
-                        </MenuButton>
-                        <TextFlow layoutX="202.0" layoutY="13.0" prefHeight="23.0" prefWidth="119.0" textAlignment="CENTER">
+                        <TextFlow layoutX="146.0" layoutY="13.0" prefHeight="25.0" prefWidth="108.0" textAlignment="CENTER">
                            <children>
-                              <Label alignment="CENTER" prefHeight="25.0" prefWidth="99.0" text="Collection:">
+                              <Label alignment="CENTER" prefHeight="25.0" prefWidth="97.0" text="Collection:">
                                  <font>
                                     <Font size="14.0" />
                                  </font>
                               </Label>
                            </children>
                         </TextFlow>
-                        <Button layoutX="371.0" layoutY="2.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="50.0" text="ADD" />
-                        <Button layoutX="371.0" layoutY="35.0" mnemonicParsing="false" text="DELETE" />
+                        <Button fx:id="newCollectionButton" layoutX="385.0" layoutY="1.0" mnemonicParsing="false" onAction="#clickNewCollection" prefHeight="25.0" prefWidth="50.0" text="ADD" />
+                        <Button layoutX="383.0" layoutY="34.0" mnemonicParsing="false" text="DELETE" />
+                        <TextArea fx:id="collectionText" layoutX="299.0" layoutY="-1.0" prefHeight="23.0" prefWidth="81.0" />
+                        <MenuButton fx:id="collectionMenu" layoutX="242.0" layoutY="6.0" mnemonicParsing="false" onAction="#refreshCollections" text="ALL">
+                          <items>
+                            <MenuItem mnemonicParsing="false" text="Action 1" />
+                            <MenuItem mnemonicParsing="false" text="Action 2" />
+                          </items>
+                        </MenuButton>
                             </children>
                         </AnchorPane>
                     </content>

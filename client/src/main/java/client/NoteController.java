@@ -9,6 +9,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.text.Font;
+import org.checkerframework.checker.units.qual.C;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
@@ -18,7 +19,13 @@ import java.util.List;
 public class NoteController {
 
     @FXML
+    private TextArea collectionText;
+
+    @FXML
     private MenuButton collectionMenu;
+
+    @FXML
+    private Button newCollectionButton;
 
     @FXML
     private TextArea titleTextBox;
@@ -47,6 +54,19 @@ public class NoteController {
     private boolean isEditing = false;
     private Note selectedNote = null;
 
+    @FXML
+    public void clickNewCollection() {
+        String name = collectionText.getText();
+
+        Collection c = new Collection();
+        c.setName(name);
+
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/collections";
+        restTemplate.postForObject(dataBase,c, Void.class);
+        refreshNotes();
+    }
+
     public Collection[] getAllCollections(){
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/collections";
@@ -68,13 +88,11 @@ public class NoteController {
 
 
     private void onCollectionSelected(Collection collection) {
-        // Przykładowa akcja: wyświetlenie notatek dla wybranej kolekcji
         System.out.println("Wybrano kolekcję: " + collection.getName());
         refreshNotesForCollection(collection);
     }
 
     private void refreshNotesForCollection(Collection collection) {
-        // Odśwież notatki w powiązanym widoku, np. TableView
         noteContainer.setItems(FXCollections.observableArrayList(collection.getNotes()));
     }
 
