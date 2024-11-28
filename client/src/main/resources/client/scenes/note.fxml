@@ -104,7 +104,9 @@
                   <Button fx:id="refresh" layoutX="135.0" layoutY="437.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
                   <TableView fx:id="noteContainer" prefHeight="432.0" prefWidth="222.0">
                     <columns>
-                      <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="221.0" text="Notes" />
+                      <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
+                        <TableColumn fx:id="deleteColumn" prefWidth="79.0" text="delete" />
+
                     </columns>
                   </TableView>
                     </children>
