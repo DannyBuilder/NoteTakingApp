@@ -16,6 +16,11 @@ public class CollectionController {
     private final NoteRepository noteRepository;
     private CollectionRepository cr;
 
+    /**
+     * Constructor
+     * @param cr - CollectionRepository
+     * @param noteRepository -NoteRepository
+     */
     public CollectionController(CollectionRepository cr, NoteRepository noteRepository) {
         this.cr = cr;
         this.noteRepository = noteRepository;
@@ -33,6 +38,7 @@ public class CollectionController {
 
     /**
      * This method post a new Collection to the database
+     * @param c
      * @return collection
      */
     @PostMapping
@@ -56,7 +62,7 @@ public class CollectionController {
     /**
      * This method returns a
      * @param id
-     * @return
+     * @return List of notes
      */
     @GetMapping("/{id}/notes")
     @ResponseBody

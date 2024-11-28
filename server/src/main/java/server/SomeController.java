@@ -33,7 +33,10 @@ public class SomeController {
         return db.findAll();
     }
 
-
+    /**
+     * constructor
+     * @param db
+     */
     public SomeController (NoteRepository db) {
         this.db = db;
     }

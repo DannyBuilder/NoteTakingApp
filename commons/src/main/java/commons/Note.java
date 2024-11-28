@@ -75,7 +75,7 @@ public class Note {
 
     /**
      *A regular getter for collection
-     * @return
+     * @return collection of the note
      */
     public Collection getCollection() {
         return collection;
