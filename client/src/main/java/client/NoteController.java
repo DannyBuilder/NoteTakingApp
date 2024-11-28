@@ -10,6 +10,7 @@ import javafx.scene.control.*;
 import javafx.scene.text.Font;
 import org.springframework.web.client.RestTemplate;
 
+import java.awt.event.KeyEvent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,6 +43,9 @@ public class NoteController {
     @FXML
     private TextField editTextField;
 
+    @FXML
+    private MenuItem saveNoteButton;
+
     private boolean isEditing = false;
     private Note selectedNote = null;
 
@@ -53,7 +57,7 @@ public class NoteController {
     @FXML
     public void clickNewNote() {
         String title = titleTextBox.getText();
-        String text = "blank - not yet implemented";
+        String text = "This is a new note.";
         if(title.isEmpty()){
             title = "Untitled Note";
         }
@@ -116,6 +120,8 @@ public class NoteController {
                         editButton.setVisible(true);
                         editButton.setText("✍");
                         editButton.setFont(Font.font(25));
+
+                        descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
                         descriptionTextBox.setVisible(true);
                         isEditing = false;
                     } else {
@@ -155,6 +161,17 @@ public class NoteController {
     }
 
     /**
+     * Saves the selectedNote to database (part of function taken from handleeditTextFieldAction)
+     * This function can also be invoked by saving via the MenuBar > File > Save
+     */
+    public void saveNoteToDatabase(){
+        selectedNote.setText(descriptionTextBox.getText());
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+        restTemplate.postForObject(dataBase, selectedNote, Void.class);
+    }
+
+    /**
      * When a person is ready with what he wants to edit he can press enter
      * This sets the title of the current note, saves it to the database
      * resets the table view we can see the new title
@@ -164,12 +181,15 @@ public class NoteController {
     public void handleeditTextFieldAction(ActionEvent actionEvent) {
         titleLabel.setText(editTitleField.getText());
         selectedNote.setTitle(titleLabel.getText());
-        RestTemplate restTemplate = new RestTemplate();
-        String dataBase = "http://localhost:8080/notes";
-        restTemplate.postForObject(dataBase, selectedNote, Void.class);
 
+        saveNoteToDatabase();
         refreshNotes();
         noteContainer.getSelectionModel().select(selectedNote);
+    }
+
+    public void saveNote(ActionEvent actionEvent) {
+        System.out.println("Saving note");
+        saveNoteToDatabase();
     }
 
     @FXML
@@ -240,4 +260,5 @@ public class NoteController {
 
         refreshNotes();
     }
+
 }
