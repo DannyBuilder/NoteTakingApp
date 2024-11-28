@@ -14,6 +14,14 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
 import java.util.List;
+import java.awt.event.KeyEvent;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.commonmark.node.*;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
 
 
 public class NoteController {
@@ -50,6 +58,9 @@ public class NoteController {
 
     @FXML
     private TextField editTextField;
+
+    @FXML
+    private MenuItem saveNoteButton;
 
     private boolean isEditing = false;
     private Note selectedNote = null;
@@ -107,7 +118,7 @@ public class NoteController {
     @FXML
     public void clickNewNote() {
         String title = titleTextBox.getText();
-        String text = "blank - not yet implemented";
+        String text = "This is a new note.";
         if(title.isEmpty()){
             title = "Untitled Note";
         }
@@ -170,6 +181,8 @@ public class NoteController {
                         editButton.setVisible(true);
                         editButton.setText("✍");
                         editButton.setFont(Font.font(25));
+
+                        descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
                         descriptionTextBox.setVisible(true);
                         isEditing = false;
                     } else {
@@ -209,6 +222,17 @@ public class NoteController {
     }
 
     /**
+     * Saves the selectedNote to database (part of function taken from handleeditTextFieldAction)
+     * This function can also be invoked by saving via the MenuBar > File > Save
+     */
+    public void saveNoteToDatabase(){
+        selectedNote.setText(descriptionTextBox.getText());
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+        restTemplate.postForObject(dataBase, selectedNote, Void.class);
+    }
+
+    /**
      * When a person is ready with what he wants to edit he can press enter
      * This sets the title of the current note, saves it to the database
      * resets the table view we can see the new title
@@ -218,11 +242,98 @@ public class NoteController {
     public void handleeditTextFieldAction(ActionEvent actionEvent) {
         titleLabel.setText(editTitleField.getText());
         selectedNote.setTitle(titleLabel.getText());
-        RestTemplate restTemplate = new RestTemplate();
-        String dataBase = "http://localhost:8080/notes";
-        restTemplate.postForObject(dataBase, selectedNote, Void.class);
 
+        saveNoteToDatabase();
         refreshNotes();
         noteContainer.getSelectionModel().select(selectedNote);
     }
+
+    public void saveNote(ActionEvent actionEvent) {
+        System.out.println("Saving note");
+        saveNoteToDatabase();
+    }
+
+    @FXML
+    private TableColumn<Note, Void> deleteColumn;
+
+    @FXML
+    public void initialize() {
+        setupDeleteColumn();
+        refreshNotes();
+    }
+
+    /**
+     * Sets up the delete column with buttons for each row to delete the corresponding note.
+     */
+    private void setupDeleteColumn() {
+        deleteColumn.setCellFactory(col -> new TableCell<>() {
+            private final Button deleteButton = new Button("Delete");
+
+            {
+                deleteButton.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                deleteButton.setOnAction(event -> {
+                    Note note = getTableView().getItems().get(getIndex());
+                    deleteNote(note);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(deleteButton);
+                }
+            }
+        });
+    }
+
+    /** Markdown to HTML to String
+     * Function that takes a String as input (note text) and converts this to HTML,
+     * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
+     * @param markdown String input by user, formatted as Common markdown
+     * @return returns the HTML markdown
+     */
+    public String markdownToHtml(String markdown){
+        Parser parser = Parser.builder().build();
+        Node document = parser.parse(markdown);
+        HtmlRenderer renderer = HtmlRenderer.builder().build();
+        return renderer.render(document);
+    }
+
+
+    /**
+     * Deletes the given note from the database and refreshes the table.
+     * @param note The note to delete.
+     */
+    private void deleteNote(Note note) {
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+
+        try {
+            // Fetch all notes
+            Note[] notes = restTemplate.getForObject(dataBase, Note[].class);
+            if (notes == null) return;
+
+            // Filter out the note to delete
+            List<Note> updatedNotes = Arrays.stream(notes)
+                    .filter(n -> n.getId() != note.getId())
+                    .collect(Collectors.toList());
+
+            // Clear the backend and re-add the updated list
+            restTemplate.delete(dataBase); // Assuming delete all is allowed
+            for (Note updatedNote : updatedNotes) {
+                restTemplate.postForObject(dataBase, updatedNote, Void.class);
+            }
+
+            System.out.println("Successfully deleted note with ID: " + note.getId());
+        } catch (Exception e) {
+            System.err.println("Failed to delete note with ID: " + note.getId());
+            e.printStackTrace();
+        }
+
+        refreshNotes();
+    }
+
 }
