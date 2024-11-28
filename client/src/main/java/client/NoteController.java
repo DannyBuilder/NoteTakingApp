@@ -11,6 +11,9 @@ import javafx.scene.text.Font;
 import org.springframework.web.client.RestTemplate;
 
 import java.awt.event.KeyEvent;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 
 public class NoteController {
@@ -187,6 +190,75 @@ public class NoteController {
     public void saveNote(ActionEvent actionEvent) {
         System.out.println("Saving note");
         saveNoteToDatabase();
+    }
+
+    @FXML
+    private TableColumn<Note, Void> deleteColumn;
+
+    @FXML
+    public void initialize() {
+        setupDeleteColumn();
+        refreshNotes();
+    }
+
+    /**
+     * Sets up the delete column with buttons for each row to delete the corresponding note.
+     */
+    private void setupDeleteColumn() {
+        deleteColumn.setCellFactory(col -> new TableCell<>() {
+            private final Button deleteButton = new Button("Delete");
+
+            {
+                deleteButton.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                deleteButton.setOnAction(event -> {
+                    Note note = getTableView().getItems().get(getIndex());
+                    deleteNote(note);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(deleteButton);
+                }
+            }
+        });
+    }
+
+    /**
+     * Deletes the given note from the database and refreshes the table.
+     * @param note The note to delete.
+     */
+    private void deleteNote(Note note) {
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/notes";
+
+        try {
+            // Fetch all notes
+            Note[] notes = restTemplate.getForObject(dataBase, Note[].class);
+            if (notes == null) return;
+
+            // Filter out the note to delete
+            List<Note> updatedNotes = Arrays.stream(notes)
+                    .filter(n -> n.getId() != note.getId())
+                    .collect(Collectors.toList());
+
+            // Clear the backend and re-add the updated list
+            restTemplate.delete(dataBase); // Assuming delete all is allowed
+            for (Note updatedNote : updatedNotes) {
+                restTemplate.postForObject(dataBase, updatedNote, Void.class);
+            }
+
+            System.out.println("Successfully deleted note with ID: " + note.getId());
+        } catch (Exception e) {
+            System.err.println("Failed to delete note with ID: " + note.getId());
+            e.printStackTrace();
+        }
+
+        refreshNotes();
     }
 
 }
