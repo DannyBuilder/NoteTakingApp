@@ -9,7 +9,6 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.text.Font;
-import javafx.scene.web.WebView;
 import org.checkerframework.checker.units.qual.C;
 import org.springframework.web.client.RestTemplate;
 
@@ -62,9 +61,6 @@ public class NoteController {
 
     @FXML
     private MenuItem saveNoteButton;
-
-    @FXML
-    private WebView htmlPreview;
 
     private boolean isEditing = false;
     private Note selectedNote = null;
@@ -264,12 +260,6 @@ public class NoteController {
     public void initialize() {
         setupDeleteColumn();
         refreshNotes();
-
-        descriptionTextBox.textProperty().addListener((observable, oldValue, newValue) -> {
-            saveNote(null);
-            String htmlContent = markdownToHtml(selectedNote.getText());  // Update the HTML content string
-            htmlPreview.getEngine().loadContent(htmlContent, "text/html");  // Update WebView
-        });
     }
 
     /**
