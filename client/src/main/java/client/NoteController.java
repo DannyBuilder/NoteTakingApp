@@ -232,6 +232,19 @@ public class NoteController {
         });
     }
 
+    /** Markdown to HTML to String
+     * Function that takes a String as input (note text) and converts this to HTML,
+     * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
+     * @param markdown String input by user, formatted as Common markdown
+     */
+    public String markdownToHtml(String markdown){
+        Parser parser = Parser.builder().build();
+        Node document = parser.parse(markdown);
+        HtmlRenderer renderer = HtmlRenderer.builder().build();
+        return renderer.render(document);
+    }
+
+
     /**
      * Deletes the given note from the database and refreshes the table.
      * @param note The note to delete.
@@ -263,20 +276,6 @@ public class NoteController {
         }
 
         refreshNotes();
-    }
-
-
-
-    /** Markdown to HTML to String
-     * Function that takes a String as input (note text) and converts this to HTML,
-     * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
-     * @param markdown String input by user, formatted as Common markdown
-     */
-    public String markdownToHtml(String markdown){
-        Parser parser = Parser.builder().build();
-        Node document = parser.parse(markdown);
-        HtmlRenderer renderer = HtmlRenderer.builder().build();
-        return renderer.render(document);
     }
 
 }
