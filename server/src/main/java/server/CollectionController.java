@@ -21,24 +21,43 @@ public class CollectionController {
         this.noteRepository = noteRepository;
     }
 
+    /**
+     * This method is used to get all collections form database
+     * @return a list of collections
+     */
     @GetMapping
     @ResponseBody
     public List<Collection> getAllCollections(){
         return cr.findAll();
     }
 
+    /**
+     * This method post a new Collection to the database
+     * @return collection
+     */
     @PostMapping
     @ResponseBody
     public Collection addCollection(@RequestBody Collection c){
         return cr.save(c);
     }
 
+
+    /**
+     * This mapping is used to delete a collection with
+     * a given ID from database
+     * @param id
+     */
     @DeleteMapping("/{id}")
     @ResponseBody
     public void deleteCollection(@PathVariable Long id){
         cr.deleteById(id);
     }
 
+    /**
+     * This method returns a
+     * @param id
+     * @return
+     */
     @GetMapping("/{id}/notes")
     @ResponseBody
     public List<Note> getNotes(@PathVariable Long id){
@@ -46,6 +65,12 @@ public class CollectionController {
         return c.getNotes();
     }
 
+    /**
+     * This method is used to connect a note to a collection
+     * @param id
+     * @param noteId
+     * @return note
+     */
     @PostMapping("/{id}/notes/{noteId}")
     @ResponseBody
     public Note addNote(@PathVariable Long id, @PathVariable Long noteId){

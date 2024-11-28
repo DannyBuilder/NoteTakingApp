@@ -75,7 +75,7 @@ public class Collection {
     }
 
     /**
-     * This methos removes a note from the collection
+     * This method removes a note from the collection
      * @param note
      */
     public void removeNote(Note note){
