@@ -15,10 +15,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.commonmark.node.*;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
-
 
 public class NoteController {
 
@@ -263,20 +259,6 @@ public class NoteController {
         }
 
         refreshNotes();
-    }
-
-
-
-    /** Markdown to HTML to String
-     * Function that takes a String as input (note text) and converts this to HTML,
-     * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
-     * @param markdown String input by user, formatted as Common markdown
-     */
-    public String markdownToHtml(String markdown){
-        Parser parser = Parser.builder().build();
-        Node document = parser.parse(markdown);
-        HtmlRenderer renderer = HtmlRenderer.builder().build();
-        return renderer.render(document);
     }
 
 }
