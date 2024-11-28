@@ -1,8 +1,5 @@
 package commons ;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 
 import java.util.Objects;
@@ -16,6 +13,10 @@ public class Note {
 
     private String title;
     private String text;
+
+    @ManyToOne
+    @JoinColumn(name = "collection_id")
+    private Collection collection;
 
     /**
      * A default constructor - Make sure that the code compiles
@@ -63,6 +64,23 @@ public class Note {
     public long getId() {
         return id;
     }
+
+    /**
+     * A regular setter for collection
+     * @param collection
+     */
+    public void setCollection(Collection collection) {
+        this.collection = collection;
+    }
+
+    /**
+     *A regular getter for collection
+     * @return collection of the note
+     */
+    public Collection getCollection() {
+        return collection;
+    }
+
 
     /**
      * A regular equals method based on ID of the note

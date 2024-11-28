@@ -1,5 +1,6 @@
 package client;
 
+import commons.Collection;
 import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -8,8 +9,11 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.text.Font;
+import org.checkerframework.checker.units.qual.C;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Arrays;
+import java.util.List;
 import java.awt.event.KeyEvent;
 import java.util.Arrays;
 import java.util.List;
@@ -22,6 +26,14 @@ import org.commonmark.renderer.html.HtmlRenderer;
 
 public class NoteController {
 
+    @FXML
+    private TextArea collectionText;
+
+    @FXML
+    private MenuButton collectionMenu;
+
+    @FXML
+    private Button newCollectionButton;
 
     @FXML
     private TextArea titleTextBox;
@@ -52,6 +64,51 @@ public class NoteController {
 
     private boolean isEditing = false;
     private Note selectedNote = null;
+
+
+    /**
+     * This method takes the text from
+     * the collectionText component and creates
+     * new empty collection with the name that was specified
+     * in this component.
+     */
+    @FXML
+    public void clickNewCollection() {
+        String name = collectionText.getText();
+
+        Collection c = new Collection();
+        c.setName(name);
+
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/collections";
+        restTemplate.postForObject(dataBase,c, Void.class);
+        refreshNotes();
+    }
+
+    /**
+     *This method sends an request to database and receive all collections
+     * @return an arrayList of collections that are in the database
+     */
+    public Collection[] getAllCollections(){
+        RestTemplate restTemplate = new RestTemplate();
+        String dataBase = "http://localhost:8080/collections";
+        Collection[] c = restTemplate.getForObject(dataBase, Collection[].class);
+        return c;
+    }
+
+    /**
+     * This methods refreshes the collections that should be shown in the collectionMenu component,
+     * this functionality should still be added to UI
+     */
+    public void refreshCollections(){
+        collectionMenu.getItems().clear();
+
+        List<Collection> collections = Arrays.stream(getAllCollections()).toList();
+        for(Collection c : collections){
+            MenuItem item = new MenuItem(c.getName());
+            collectionMenu.getItems().add(item);
+        }
+    }
 
 
     /**
