@@ -54,6 +54,13 @@ public class NoteController {
     private boolean isEditing = false;
     private Note selectedNote = null;
 
+
+    /**
+     * This method takes the text from
+     * the collectionText component and creates
+     * new empty collection with the name that was specified
+     * in this component.
+     */
     @FXML
     public void clickNewCollection() {
         String name = collectionText.getText();
@@ -67,6 +74,10 @@ public class NoteController {
         refreshNotes();
     }
 
+    /**
+     *This method sends an request to database and receive all collections
+     * @return an arrayList of collections that are in the database
+     */
     public Collection[] getAllCollections(){
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/collections";
@@ -74,27 +85,20 @@ public class NoteController {
         return c;
     }
 
+    /**
+     * This methods refreshes the collections that should be shown in the collectionMenu component,
+     * this functionality should still be added to UI
+     */
     public void refreshCollections(){
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
         for(Collection c : collections){
             MenuItem item = new MenuItem(c.getName());
-            item.setOnAction(event -> onCollectionSelected(c)); // Obsługa wyboru kolekcji
             collectionMenu.getItems().add(item);
         }
     }
 
-
-
-    private void onCollectionSelected(Collection collection) {
-        System.out.println("Wybrano kolekcję: " + collection.getName());
-        refreshNotesForCollection(collection);
-    }
-
-    private void refreshNotesForCollection(Collection collection) {
-        noteContainer.setItems(FXCollections.observableArrayList(collection.getNotes()));
-    }
 
     /**
      * This method creates a new Note with the
