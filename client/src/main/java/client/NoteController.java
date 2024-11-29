@@ -10,15 +10,12 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.text.Font;
 import javafx.scene.web.WebView;
-import org.checkerframework.checker.units.qual.C;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
 import java.util.List;
-import java.awt.event.KeyEvent;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
 
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
@@ -69,6 +66,9 @@ public class NoteController {
     private boolean isEditing = false;
     private Note selectedNote = null;
 
+    //logger for the exception used in the deleteNote method
+    static final Logger logger = LoggerFactory.getLogger(NoteController.class);
+
 
     /**
      * This method takes the text from
@@ -96,8 +96,7 @@ public class NoteController {
     public Collection[] getAllCollections(){
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/collections";
-        Collection[] c = restTemplate.getForObject(dataBase, Collection[].class);
-        return c;
+        return restTemplate.getForObject(dataBase, Collection[].class);
     }
 
     /**
@@ -135,7 +134,23 @@ public class NoteController {
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
         restTemplate.postForObject(dataBase, newNote, Void.class);
+
+        // Clear the titleTextBox so the user can input a new title
+        titleTextBox.clear();
+
         refreshNotes();
+
+        // Select the newly created note in the TableView
+        ObservableList<Note> allNotes = noteContainer.getItems();
+        if (allNotes != null && !allNotes.isEmpty()) {
+            // Find the new note by matching the title (or other properties if needed)
+            for (Note note : allNotes) {
+                if (note.getTitle().equals(newNote.getTitle())) {
+                    noteContainer.getSelectionModel().select(note);
+                    break;
+                }
+            }
+        }
     }
 
     /**
@@ -160,9 +175,7 @@ public class NoteController {
     public Note[] getNotesDB(){
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
-        Note[] notes = restTemplate.getForObject(dataBase, Note[].class);
-
-        return notes;
+        return restTemplate.getForObject(dataBase, Note[].class);
     }
 
     /**
@@ -243,7 +256,7 @@ public class NoteController {
      * and selects the note again so label can show up and everything is cleaned
      * @param actionEvent clicking enter
      */
-    public void handleeditTextFieldAction(ActionEvent actionEvent) {
+    public void handleEditTextFieldAction(ActionEvent actionEvent) {
         titleLabel.setText(editTitleField.getText());
         selectedNote.setTitle(titleLabel.getText());
 
@@ -265,38 +278,21 @@ public class NoteController {
         setupDeleteColumn();
         refreshNotes();
 
+        // Add listener for the description text box to clear the default text
+        descriptionTextBox.setText("This is a new note."); // Set default text
+        descriptionTextBox.setOnMouseClicked(event -> {
+            // Clear the default text when the user clicks inside
+            if (descriptionTextBox.getText().equals("This is a new note.")) {
+                descriptionTextBox.clear();
+            }
+        });
+
+        // Automatically saves the note and updates the preview when the description changes
         descriptionTextBox.textProperty().addListener((observable, oldValue, newValue) -> {
             saveNote(null);
             String htmlContent = markdownToHtml(selectedNote.getText());  // Update the HTML content string
             if(htmlPreview != null)
                 htmlPreview.getEngine().loadContent(htmlContent, "text/html");  // Update WebView
-        });
-    }
-
-    /**
-     * Sets up the delete column with buttons for each row to delete the corresponding note.
-     */
-    private void setupDeleteColumn() {
-        deleteColumn.setCellFactory(col -> new TableCell<>() {
-            private final Button deleteButton = new Button("Delete");
-
-            {
-                deleteButton.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
-                deleteButton.setOnAction(event -> {
-                    Note note = getTableView().getItems().get(getIndex());
-                    deleteNote(note);
-                });
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty) {
-                    setGraphic(null);
-                } else {
-                    setGraphic(deleteButton);
-                }
-            }
         });
     }
 
@@ -313,12 +309,46 @@ public class NoteController {
         return renderer.render(document);
     }
 
+    /**
+     * Sets up the delete button in the delete column of the notes table.
+     * Each row displays a "Delete" button, which, when clicked, deletes the corresponding note.
+     * The button is styled with red text and bold font. It only appears when the row is not empty.
+     */
+    public void setupDeleteColumn() {
+        deleteColumn.setCellFactory(col -> new TableCell<>() {
+            private final Button deleteButton = new Button("Delete");
+
+            {
+                // Style the button to make it stand out as a delete action
+                deleteButton.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                deleteButton.setOnAction(event -> {
+                    // Get the note corresponding to the current row index and delete it
+                    Note note = getTableView().getItems().get(getIndex());
+                    deleteNote(note);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    // Hide the button if the cell is empty
+                    setGraphic(null);
+                } else {
+                    // Display the delete button if the cell is not empty
+                    setGraphic(deleteButton);
+                }
+            }
+        });
+    }
 
     /**
-     * Deletes the given note from the database and refreshes the table.
-     * @param note The note to delete.
+     * Deletes the specified note from the database and refreshes the notes table.
+     * It fetches all notes, removes the specified note,
+     * deletes all the notes in the database and then puts them back without the one that needs to be deleted.
+     * @param note The note to be deleted.
      */
-    private void deleteNote(Note note) {
+    public void deleteNote(Note note) {
         RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
 
@@ -330,7 +360,7 @@ public class NoteController {
             // Filter out the note to delete
             List<Note> updatedNotes = Arrays.stream(notes)
                     .filter(n -> n.getId() != note.getId())
-                    .collect(Collectors.toList());
+                    .toList();
 
             // Clear the backend and re-add the updated list
             restTemplate.delete(dataBase); // Assuming delete all is allowed
@@ -340,8 +370,8 @@ public class NoteController {
 
             System.out.println("Successfully deleted note with ID: " + note.getId());
         } catch (Exception e) {
-            System.err.println("Failed to delete note with ID: " + note.getId());
-            e.printStackTrace();
+            // Use the logger to log the exception
+            logger.error("Failed to delete note with ID: {}", note.getId(), e);
         }
 
         refreshNotes();
