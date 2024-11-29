@@ -58,6 +58,14 @@ public class Note {
     }
 
     /**
+     * A setter for id. Only use for testing!
+     * @param id
+     */
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    /**
      * A regular getter
      * @return id
      */
