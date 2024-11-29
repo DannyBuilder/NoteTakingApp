@@ -47,7 +47,7 @@ public class SomeController {
      * Deletes all notes from the database.
      * @return HTTP 200 once all notes are deleted.
      */
-    @DeleteMapping("/notes")
+    @DeleteMapping
     @ResponseBody
     public ResponseEntity<Void> deleteAllNotes() {
         db.deleteAll(); // Deletes all notes
