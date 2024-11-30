@@ -130,7 +130,7 @@
                               <Font name="Book Antiqua Bold" size="37.0" />
                            </font>
                         </Label>
-                        <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleeditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
+                        <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
                         <TextFlow layoutX="146.0" layoutY="13.0" prefHeight="25.0" prefWidth="108.0" textAlignment="CENTER">
                            <children>
                               <Label alignment="CENTER" prefHeight="25.0" prefWidth="97.0" text="Collection:">
