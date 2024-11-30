@@ -159,11 +159,10 @@ public class NoteController {
      */
     @FXML
     public void refreshNotes() {
-
+        System.out.println("Notes refreshed");
         ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
         noteContainer.getItems().clear();
         noteContainer.setItems(noteList);
-
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
@@ -190,6 +189,7 @@ public class NoteController {
         tableView.getSelectionModel().
                 selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                     if (newValue != null) {
+                        System.out.println("Note selected: " + newValue.getTitle());
                         selectedNote = newValue;
                         editTitleField.setVisible(false);
                         editTitleField.setText("");
@@ -198,11 +198,11 @@ public class NoteController {
                         editButton.setVisible(true);
                         editButton.setText("✍");
                         editButton.setFont(Font.font(25));
-
                         descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
                         descriptionTextBox.setVisible(true);
                         isEditing = false;
                     } else {
+                        System.out.println("You haven't selected a note");
                         titleLabel.setVisible(true);
                         titleLabel.setText("Select a note");
                         descriptionTextBox.setVisible(false);
@@ -220,6 +220,7 @@ public class NoteController {
      */
     public void editButton(ActionEvent actionEvent) {
         if(!isEditing){
+            System.out.println("You started editing");
             editTitleField.setText(titleLabel.getText());
             editTitleField.setVisible(true);
             titleLabel.setVisible(false);
@@ -229,6 +230,7 @@ public class NoteController {
             isEditing = true;
         }
         else{
+            System.out.println("Canceling editing");
             editButton.setText("✍");
             editButton.setFont(Font.font(25));
             editTitleField.setVisible(false);
