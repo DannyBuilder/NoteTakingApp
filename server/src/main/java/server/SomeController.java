@@ -9,22 +9,16 @@ import server.database.NoteRepository;
 import java.util.List;
 
 @Controller
-@RequestMapping(    "/")
+@RequestMapping("/notes")
 public class SomeController {
 
     private NoteRepository db ;
-
-    @GetMapping("/")
-    @ResponseBody
-    public String index() {
-        return "Hello world!";
-    }
 
     /**
      * This method is used to post a note on DB
      * @param n
      */
-    @PostMapping("/notes")
+    @PostMapping
     @ResponseBody
     public void fileDB(@RequestBody Note n) {
         db.save(n);
@@ -34,12 +28,16 @@ public class SomeController {
      * This method is used to retrieve all entities of type Note from the db
      * @return returns a list of Notes
      */
-    @GetMapping("/notes")
+    @GetMapping
     @ResponseBody
     public List<Note> getNotes() {
         return db.findAll();
     }
 
+    /**
+     * constructor
+     * @param db
+     */
     public SomeController (NoteRepository db) {
         this.db = db;
     }
@@ -49,7 +47,7 @@ public class SomeController {
      * Deletes all notes from the database.
      * @return HTTP 200 once all notes are deleted.
      */
-    @DeleteMapping("/notes")
+    @DeleteMapping
     @ResponseBody
     public ResponseEntity<Void> deleteAllNotes() {
         db.deleteAll(); // Deletes all notes

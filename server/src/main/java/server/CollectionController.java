@@ -1,0 +1,89 @@
+package server;
+
+import commons.Collection;
+import commons.Note;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import server.database.CollectionRepository;
+import server.database.NoteRepository;
+
+import java.util.List;
+
+@Controller
+@RequestMapping("/collections")
+public class CollectionController {
+
+    private final NoteRepository noteRepository;
+    private CollectionRepository cr;
+
+    /**
+     * Constructor
+     * @param cr - CollectionRepository
+     * @param noteRepository -NoteRepository
+     */
+    public CollectionController(CollectionRepository cr, NoteRepository noteRepository) {
+        this.cr = cr;
+        this.noteRepository = noteRepository;
+    }
+
+    /**
+     * This method is used to get all collections form database
+     * @return a list of collections
+     */
+    @GetMapping
+    @ResponseBody
+    public List<Collection> getAllCollections(){
+        return cr.findAll();
+    }
+
+    /**
+     * This method post a new Collection to the database
+     * @param c
+     * @return collection
+     */
+    @PostMapping
+    @ResponseBody
+    public Collection addCollection(@RequestBody Collection c){
+        return cr.save(c);
+    }
+
+
+    /**
+     * This mapping is used to delete a collection with
+     * a given ID from database
+     * @param id
+     */
+    @DeleteMapping("/{id}")
+    @ResponseBody
+    public void deleteCollection(@PathVariable Long id){
+        cr.deleteById(id);
+    }
+
+    /**
+     * This method returns a
+     * @param id
+     * @return List of notes
+     */
+    @GetMapping("/{id}/notes")
+    @ResponseBody
+    public List<Note> getNotes(@PathVariable Long id){
+        Collection c = cr.findById(id).get();
+        return c.getNotes();
+    }
+
+    /**
+     * This method is used to connect a note to a collection
+     * @param id
+     * @param noteId
+     * @return note
+     */
+    @PostMapping("/{id}/notes/{noteId}")
+    @ResponseBody
+    public Note addNote(@PathVariable Long id, @PathVariable Long noteId){
+        Collection c = cr.findById(id).get();
+        Note n = noteRepository.findById(noteId).get();
+
+        n.setCollection(c);
+        return noteRepository.save(n);
+    }
+}

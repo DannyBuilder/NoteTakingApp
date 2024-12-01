@@ -1,0 +1,123 @@
+package commons;
+
+import jakarta.persistence.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+@Entity
+public class Collection {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private long id;
+
+    private String name;
+
+    @OneToMany
+    private List<Note> notes = new ArrayList<>();
+
+
+    /**
+     * A default constructor for Collection.
+     */
+    public Collection() {}
+
+
+    /**
+     * A default getter for ID
+     * @return id
+     */
+    public Long getId(){
+        return id;
+    }
+
+    /**
+     * Adefault getter for name
+     * @return name
+     */
+    public String getName(){
+        return name;
+    }
+
+    /**
+     * A regular setter for name
+     * @param name
+     */
+    public void setName(String name){
+        this.name = name;
+    }
+
+    /**
+     * A getter for the notes in a collection
+     * @return notes
+     */
+    public List<Note> getNotes(){
+        return notes;
+    }
+
+    /**
+     * The regular setter for notes in collection
+     * @param notes
+     */
+    public void setNotes(List<Note> notes){
+        this.notes = notes;
+    }
+
+    /**
+     * This method adds a note to the collection
+     * @param note
+     */
+    public void addNote(Note note){
+        notes.add(note);
+        note.setCollection(this);
+    }
+
+    /**
+     * This method removes a note from the collection
+     * @param note
+     */
+    public void removeNote(Note note){
+        notes.remove(note);
+        note.setCollection(null);
+    }
+
+    /**
+     * Equals method that uses id for checking whethe 2 collections are equal
+     * @param o
+     * @return A boolean representing whether 2 objects are equal
+     */
+    @Override
+    public boolean equals(Object o){
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Collection that = (Collection) o;
+        return id == that.id;
+    }
+
+
+    /**
+     * A hashcode method for collections
+     * @return hashcode
+     */
+    @Override
+    public int hashCode(){
+        return Objects.hashCode(id);
+    }
+
+
+    /**
+     *A to String method or collection
+     * @return The string representing a collection
+     */
+    @Override
+    public String toString(){
+        String result = "Collection: " + name + "\nContains following notes:\n";
+        for (Note note : notes){
+            result += note.toString() + "\n";
+        }
+        return result;
+    }
+
+}

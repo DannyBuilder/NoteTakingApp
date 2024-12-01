@@ -38,6 +38,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SeparatorMenuItem?>
@@ -52,10 +53,12 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.paint.Color?>
 <?import javafx.scene.text.Font?>
+<?import javafx.scene.text.TextFlow?>
+<?import javafx.scene.web.WebView?>
 
 <VBox prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.NoteController">
     <children>
-        <MenuBar VBox.vgrow="NEVER">
+        <MenuBar prefHeight="22.0" prefWidth="900.0" VBox.vgrow="NEVER">
             <menus>
                 <Menu mnemonicParsing="false" text="File">
                     <items>
@@ -98,49 +101,56 @@
             <items>
                 <AnchorPane>
                     <children>
-                  <Button fx:id="newNote" layoutX="30.0" layoutY="437.0" mnemonicParsing="false" onAction="#clickNewNote" text="New Note" />
-                  <TextArea fx:id="titleTextBox" layoutX="11.0" layoutY="494.0" prefHeight="27.0" prefWidth="200.0" />
-                  <Label layoutX="100.0" layoutY="477.0" text="Title" />
-                  <Button fx:id="refresh" layoutX="135.0" layoutY="437.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
-                  <TableView fx:id="noteContainer" prefHeight="432.0" prefWidth="222.0">
-                    <columns>
-                      <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
-                        <TableColumn fx:id="deleteColumn" prefWidth="79.0" text="delete" />
+                        <Button fx:id="newNote" layoutX="30.0" layoutY="437.0" mnemonicParsing="false" onAction="#clickNewNote" text="New Note" />
+                        <TextArea fx:id="titleTextBox" layoutX="11.0" layoutY="494.0" prefHeight="27.0" prefWidth="200.0" />
+                        <Label layoutX="100.0" layoutY="477.0" text="Title" />
+                        <Button fx:id="refresh" layoutX="135.0" layoutY="437.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
+                        <TableView fx:id="noteContainer" prefHeight="432.0" prefWidth="222.0">
+                            <columns>
+                                <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
+                                <TableColumn fx:id="deleteColumn" prefWidth="79.0" text="delete" />
 
-                    </columns>
-                  </TableView>
+                            </columns>
+                        </TableView>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefHeight="-1.0" prefWidth="-1.0">
                     <content>
                         <AnchorPane id="Content" minHeight="-1.0" minWidth="-1.0" prefHeight="545.0" prefWidth="430.0">
                             <children>
-                        <Group layoutY="-1.0" />
-                        <TextArea fx:id="descriptionTextBox" layoutY="47.0" prefHeight="501.0" prefWidth="443.0" promptText="Type something..." />
-                        <Button fx:id="editButton" graphicTextGap="0.0" layoutX="385.0" mnemonicParsing="false" onAction="#editButton" prefHeight="47.0" prefWidth="58.0" style="-fx-background-color: transparent;" text="✍">
-                           <font>
-                              <Font name="Agency FB" size="25.0" />
-                           </font>
-                        </Button>
-                        <Label fx:id="titleLabel" alignment="CENTER" layoutX="-1.0" layoutY="1.0" prefHeight="50.0" prefWidth="395.0" textAlignment="CENTER">
-                           <font>
-                              <Font name="Book Antiqua Bold" size="37.0" />
-                           </font>
-                        </Label>
-                        <TextField fx:id="editTitleField" layoutX="-1.0" layoutY="2.0" onAction="#handleeditTextFieldAction" prefHeight="45.0" prefWidth="382.0" visible="false" />
+                                <Group layoutY="-1.0" />
+                                <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="139.0" prefHeight="400.0" prefWidth="443.0" promptText="Type something..." />
+                                <Label fx:id="titleLabel" alignment="CENTER" layoutX="5.0" layoutY="88.0" prefHeight="50.0" prefWidth="431.0" textAlignment="CENTER">
+                                    <font>
+                                        <Font name="Book Antiqua Bold" size="37.0" />
+                                    </font>
+                                </Label>
+                                <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
+                                <TextFlow layoutX="146.0" layoutY="13.0" prefHeight="25.0" prefWidth="108.0" textAlignment="CENTER">
+                                    <children>
+                                        <Label alignment="CENTER" prefHeight="25.0" prefWidth="97.0" text="Collection:">
+                                            <font>
+                                                <Font size="14.0" />
+                                            </font>
+                                        </Label>
+                                    </children>
+                                </TextFlow>
+                                <Button fx:id="newCollectionButton" layoutX="385.0" layoutY="1.0" mnemonicParsing="false" onAction="#clickNewCollection" prefHeight="25.0" prefWidth="50.0" text="ADD" />
+                                <Button layoutX="383.0" layoutY="34.0" mnemonicParsing="false" text="DELETE" />
+                                <TextArea fx:id="collectionText" layoutX="299.0" layoutY="-1.0" prefHeight="23.0" prefWidth="81.0" />
+                                <MenuButton fx:id="collectionMenu" layoutX="242.0" layoutY="6.0" mnemonicParsing="false" onAction="#refreshCollections" text="ALL">
+                                    <items>
+                                        <MenuItem mnemonicParsing="false" text="Action 1" />
+                                        <MenuItem mnemonicParsing="false" text="Action 2" />
+                                    </items>
+                                </MenuButton>
                             </children>
                         </AnchorPane>
                     </content>
                 </ScrollPane>
                 <AnchorPane>
                     <children>
-                        <Label alignment="CENTER" layoutX="14.0" layoutY="14.0" style="&#10;" text="Details" textAlignment="CENTER" wrapText="false">
-                     <textFill>
-                                <Color red="0.624" green="0.624" blue="0.624" fx:id="x2" />
-                     </textFill>
-                     <font>
-                                <Font size="18.0" fx:id="x1" />
-                     </font></Label>
+                        <WebView fx:id="htmlPreview" prefHeight="551.0" prefWidth="222.0" />
                     </children>
                 </AnchorPane>
             </items>
