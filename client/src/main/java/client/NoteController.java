@@ -52,9 +52,6 @@ public class NoteController {
     private Label titleLabel;
 
     @FXML
-    private Button editButton;
-
-    @FXML
     private TextField editTextField;
 
     @FXML
@@ -69,6 +66,16 @@ public class NoteController {
     //logger for the exception used in the deleteNote method
     static final Logger logger = LoggerFactory.getLogger(NoteController.class);
 
+    public RestTemplate restTemplate;
+
+    public NoteController() {
+        this.restTemplate = new RestTemplate();
+    }
+
+    // Constructor for testing purposes
+    public NoteController(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
 
     /**
      * This method takes the text from
@@ -83,7 +90,6 @@ public class NoteController {
         Collection c = new Collection();
         c.setName(name);
 
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/collections";
         restTemplate.postForObject(dataBase,c, Void.class);
         refreshNotes();
@@ -94,7 +100,6 @@ public class NoteController {
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/collections";
         return restTemplate.getForObject(dataBase, Collection[].class);
     }
@@ -131,7 +136,6 @@ public class NoteController {
         System.out.println("Creating " + newNote.toString());
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
@@ -172,7 +176,6 @@ public class NoteController {
      * @return an arrayList of titles of all the notes
      */
     public Note[] getNotesDB(){
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
         return restTemplate.getForObject(dataBase, Note[].class);
     }
@@ -183,70 +186,34 @@ public class NoteController {
      * Everytime he presses on a new note it resets the visual effects
      */
     public void getSelectedNote() {
-        editButton.setVisible(false);
         descriptionTextBox.setVisible(false);
         TableView<Note> tableView = noteContainer;
-        tableView.getSelectionModel().
-                selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-                    if (newValue != null) {
-                        System.out.println("Note selected: " + newValue.getTitle());
-                        selectedNote = newValue;
-                        editTitleField.setVisible(false);
-                        editTitleField.setText("");
-                        titleLabel.setText(newValue.getTitle());
-                        titleLabel.setVisible(true);
-                        editButton.setVisible(true);
-                        editButton.setText("✍");
-                        editButton.setFont(Font.font(25));
-                        descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
-                        descriptionTextBox.setVisible(true);
-                        isEditing = false;
-                    } else {
-                        System.out.println("You haven't selected a note");
-                        titleLabel.setVisible(true);
-                        titleLabel.setText("Select a note");
-                        descriptionTextBox.setVisible(false);
-                        editButton.setVisible(false);
-                    }
-                });
+        tableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                selectedNote = newValue;
+                editTitleField.setVisible(false);
+                editTitleField.setText("");
+                titleLabel.setText(newValue.getTitle()); // Update titleLabel when a new note is selected
+                titleLabel.setVisible(true);
+
+                descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
+                descriptionTextBox.setVisible(true);
+                isEditing = false;
+            } else {
+                titleLabel.setVisible(true);
+                titleLabel.setText("Select a note");
+                descriptionTextBox.setVisible(false);
+            }
+        });
     }
 
-    /**
-     * Clicking on a button disables editing more, and converts the label
-     * to an editable text field that a person can write
-     * While writing the button turns to cancel. When clicking cancel
-     * the editing is canceled and everything is return as it should be
-     * @param actionEvent clicking on the edit icon
-     */
-    public void editButton(ActionEvent actionEvent) {
-        if(!isEditing){
-            System.out.println("You started editing");
-            editTitleField.setText(titleLabel.getText());
-            editTitleField.setVisible(true);
-            titleLabel.setVisible(false);
-            editTitleField.requestFocus();
-            editButton.setText("Cancel");
-            editButton.setFont(Font.font(10));
-            isEditing = true;
-        }
-        else{
-            System.out.println("Canceling editing");
-            editButton.setText("✍");
-            editButton.setFont(Font.font(25));
-            editTitleField.setVisible(false);
-            editTitleField.setText("");
-            titleLabel.setVisible(true);
-            isEditing = false;
-        }
-    }
 
     /**
-     * Saves the selectedNote to database (part of function taken from handleeditTextFieldAction)
+     * Saves the selectedNote to database (part of function taken from handleEditTextFieldAction)
      * This function can also be invoked by saving via the MenuBar > File > Save
      */
     public void saveNoteToDatabase(){
         selectedNote.setText(descriptionTextBox.getText());
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
         restTemplate.postForObject(dataBase, selectedNote, Void.class);
     }
@@ -260,7 +227,7 @@ public class NoteController {
      */
     public void handleEditTextFieldAction(ActionEvent actionEvent) {
         titleLabel.setText(editTitleField.getText());
-        selectedNote.setTitle(titleLabel.getText());
+        selectedNote.setTitle(editTitleField.getText());
 
         saveNoteToDatabase();
         refreshNotes();
@@ -278,6 +245,7 @@ public class NoteController {
     @FXML
     public void initialize() {
         setupDeleteColumn();
+        setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
 
         // Add listener for the description text box to clear the default text
@@ -291,10 +259,10 @@ public class NoteController {
 
         // Automatically saves the note and updates the preview when the description changes
         descriptionTextBox.textProperty().addListener((observable, oldValue, newValue) -> {
-            saveNote(null);
-            String htmlContent = markdownToHtml(selectedNote.getText());  // Update the HTML content string
-            if(htmlPreview != null)
-                htmlPreview.getEngine().loadContent(htmlContent, "text/html");  // Update WebView
+            saveNoteToDatabase();
+            if (htmlPreview != null && selectedNote != null) {
+                htmlPreview.getEngine().loadContent(markdownToHtml(selectedNote.getText()), "text/html");
+            }
         });
     }
 
@@ -351,7 +319,6 @@ public class NoteController {
      * @param note The note to be deleted.
      */
     public void deleteNote(Note note) {
-        RestTemplate restTemplate = new RestTemplate();
         String dataBase = "http://localhost:8080/notes";
 
         try {
@@ -378,5 +345,118 @@ public class NoteController {
 
         refreshNotes();
     }
+
+    private void setupEditableNotesColumn() {
+        // Make the TableView editable
+        noteContainer.setEditable(true);
+
+        notesColumn.setCellFactory(column -> new TableCell<>() {
+            private final TextField textField = new TextField();
+
+            {
+                // Update the database in real time as the user types
+                textField.textProperty().addListener((observable, oldValue, newValue) -> {
+                    if (isEditing() && getItem() != null) {
+                        Note note = getTableView().getItems().get(getIndex());
+                        note.setTitle(newValue); // Update the note title
+                        updateNoteInDatabase(note); // Save changes to the database
+
+                        // Update the titleLabel if the edited note is selected
+                        if (selectedNote != null && selectedNote.getId() == note.getId()) {
+                            titleLabel.setText(newValue);
+                        }
+                    }
+                });
+
+                // Save the updated title when Enter is pressed
+                textField.setOnAction(event -> commitEdit(textField.getText()));
+
+                // Commit changes when focus is lost
+                textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+                    if (!newValue) { // Lost focus
+                        commitEdit(textField.getText());
+                    }
+                });
+
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setGraphic(null); // Hide TextField for empty cells
+                    setText(null);
+                } else {
+                    if (isEditing()) {
+                        textField.setText(item); // Set TextField content to the current value
+                        setGraphic(textField); // Show TextField
+                        setText(null); // Hide regular text
+                    } else {
+                        setGraphic(null); // Hide TextField
+                        setText(item); // Show regular text
+                    }
+                }
+            }
+
+            @Override
+            public void startEdit() {
+                super.startEdit();
+                textField.setText(getItem()); // Set TextField content to the current value
+                setGraphic(textField); // Show TextField
+                setText(null); // Hide regular text
+                textField.requestFocus(); // Focus on the TextField
+            }
+
+            @Override
+            public void cancelEdit() {
+                super.cancelEdit();
+                setGraphic(null); // Hide TextField
+                setText(getItem()); // Restore the regular text
+            }
+
+            @Override
+            public void commitEdit(String newValue) {
+                super.commitEdit(newValue);
+
+                // Update the note title and save to the database
+                Note note = getTableView().getItems().get(getIndex());
+                note.setTitle(newValue);
+                updateNoteInDatabase(note);
+
+                // Update the titleLabel if the edited note is selected
+                if (selectedNote != null && selectedNote.getId() == note.getId()) {
+                    titleLabel.setText(newValue);
+                }
+            }
+        });
+
+        notesColumn.setOnEditCommit(event -> {
+            Note note = event.getRowValue();
+            note.setTitle(event.getNewValue()); // Update the note's title
+            updateNoteInDatabase(note); // Save the updated note to the database
+
+            // Update titleLabel if the current note is selected
+            if (selectedNote != null && selectedNote.getId() == note.getId()) {
+                titleLabel.setText(note.getTitle());
+            }
+        });
+
+
+        notesColumn.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getTitle()));
+    }
+
+
+    private void updateNoteInDatabase(Note note) {
+        String dataBase = "http://localhost:8080/notes";
+        try {
+            restTemplate.postForObject(dataBase, note, Void.class);
+            System.out.println("Updated note with ID: " + note.getId());
+        } catch (Exception e) {
+            logger.error("Failed to update note with ID: {}", note.getId(), e);
+        }
+    }
+
+
 
 }
