@@ -163,11 +163,10 @@ public class NoteController {
      */
     @FXML
     public void refreshNotes() {
-
+        System.out.println("Notes refreshed");
         ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
         noteContainer.getItems().clear();
         noteContainer.setItems(noteList);
-
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
