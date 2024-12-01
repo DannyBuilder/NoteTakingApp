@@ -203,6 +203,7 @@ public class NoteController {
     public void initialize() {
         setupDeleteColumn();
         refreshNotes();
+        setupKeybindListener();
     }
 
     /**
@@ -277,6 +278,10 @@ public class NoteController {
         }
 
         refreshNotes();
+    }
+
+    private void setupKeybindListener() {
+        new KeyBindListener(descriptionTextBox);
     }
 
 }
