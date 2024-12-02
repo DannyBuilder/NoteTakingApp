@@ -49,9 +49,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.paint.Color?>
 <?import javafx.scene.text.Font?>
 <?import javafx.scene.text.TextFlow?>
 <?import javafx.scene.web.WebView?>
@@ -97,21 +95,42 @@
                 </Menu>
             </menus>
         </MenuBar>
-        <SplitPane dividerPositions="0.2505567928730512, 0.7505567928730512" focusTraversable="true" prefHeight="-1.0" prefWidth="-1.0" VBox.vgrow="ALWAYS">
+        <SplitPane dividerPositions="0.2505567928730512, 0.7505567928730512" focusTraversable="true" prefHeight="599.0" prefWidth="900.0" VBox.vgrow="ALWAYS">
             <items>
-                <AnchorPane>
+                <AnchorPane prefHeight="546.0" prefWidth="222.0">
                     <children>
-                        <Button fx:id="newNote" layoutX="30.0" layoutY="437.0" mnemonicParsing="false" onAction="#clickNewNote" text="New Note" />
-                        <TextArea fx:id="titleTextBox" layoutX="11.0" layoutY="494.0" prefHeight="27.0" prefWidth="200.0" />
-                        <Label layoutX="100.0" layoutY="477.0" text="Title" />
-                        <Button fx:id="refresh" layoutX="135.0" layoutY="437.0" mnemonicParsing="false" onAction="#refreshNotes" text="Refresh" />
-                        <TableView fx:id="noteContainer" prefHeight="432.0" prefWidth="222.0">
+                        <TableView fx:id="noteContainer" prefHeight="506.0" prefWidth="222.0">
                             <columns>
                                 <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
                                 <TableColumn fx:id="deleteColumn" prefWidth="79.0" text="delete" />
 
                             </columns>
                         </TableView>
+                  <Button fx:id="arrowRight" alignment="CENTER" contentDisplay="CENTER" layoutX="176.0" layoutY="520.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowRight" prefHeight="33.0" prefWidth="33.0" text="→" textAlignment="CENTER">
+                     <font>
+                        <Font name="Wide Latin" size="14.0" />
+                     </font>
+                  </Button>
+                  <Button fx:id="arrowDown" alignment="CENTER" contentDisplay="CENTER" layoutX="127.0" layoutY="520.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowDown" prefHeight="33.0" prefWidth="33.0" text="↓" textAlignment="CENTER">
+                     <font>
+                        <Font name="Wide Latin" size="14.0" />
+                     </font>
+                  </Button>
+                  <Button fx:id="arrowUp" alignment="CENTER" contentDisplay="CENTER" layoutX="94.0" layoutY="520.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowUp" prefHeight="33.0" prefWidth="33.0" text="↑" textAlignment="CENTER">
+                     <font>
+                        <Font name="Wide Latin" size="14.0" />
+                     </font>
+                  </Button>
+                  <Button fx:id="delNote" alignment="CENTER" contentDisplay="CENTER" layoutX="47.0" layoutY="520.0" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickDelNote" prefHeight="33.0" prefWidth="33.0" text="-" textAlignment="CENTER">
+                     <font>
+                        <Font name="Segoe UI" size="18.0" />
+                     </font>
+                  </Button>
+                  <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" layoutX="14.0" layoutY="520.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="+" textAlignment="CENTER">
+                     <font>
+                        <Font name="Segoe UI" size="16.0" />
+                     </font>
+                  </Button>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefHeight="-1.0" prefWidth="-1.0">
@@ -155,19 +174,7 @@
                 </AnchorPane>
             </items>
         </SplitPane>
-        <HBox id="HBox" alignment="CENTER_LEFT" spacing="5.0" VBox.vgrow="NEVER">
-            <children>
-                <Label maxHeight="1.7976931348623157E308" maxWidth="-1.0" text="Left status" HBox.hgrow="ALWAYS">
-                    <font>
-                        <Font size="11.0" fx:id="x3" />
-                    </font>
-                    <textFill>
-                        <Color red="0.625" green="0.625" blue="0.625" fx:id="x4" />
-                    </textFill>
-                </Label>
-                <Pane prefHeight="-1.0" prefWidth="-1.0" HBox.hgrow="ALWAYS" />
-                <Label font="$x3" maxWidth="-1.0" text="Right status" textFill="$x4" HBox.hgrow="NEVER" />
-            </children>
+        <HBox id="HBox" alignment="CENTER_LEFT" prefHeight="0.0" prefWidth="900.0" spacing="5.0" VBox.vgrow="NEVER">
             <padding>
                 <Insets bottom="3.0" left="3.0" right="3.0" top="3.0" />
             </padding>

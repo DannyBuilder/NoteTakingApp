@@ -28,13 +28,22 @@ public class NoteController {
     private TextArea collectionText;
 
     @FXML
+    private Button arrowDown;
+
+    @FXML
+    private Button arrowUp;
+
+    @FXML
+    private Button arrowRight;
+
+    @FXML
+    private Button clickDelNote;
+
+    @FXML
     private MenuButton collectionMenu;
 
     @FXML
     private Button newCollectionButton;
-
-    @FXML
-    private TextArea titleTextBox;
 
     @FXML
     private TableView<Note> noteContainer;
@@ -96,7 +105,43 @@ public class NoteController {
     }
 
     /**
-     *This method sends an request to database and receive all collections
+     * Note yet implemented
+     * This method moves a note one place down in the collection list
+     */
+    @FXML
+    public void arrowDown() {
+
+    }
+
+    /**
+     * Note yet implemented
+     * This method moves a note one place up in the collection list
+     */
+    @FXML
+    public void arrowUp() {
+
+    }
+
+    /**
+     * Note yet implemented
+     * This method moves a note to a different collection
+     */
+    @FXML
+    public void arrowRight() {
+
+    }
+
+    /**
+     * Note yet implemented
+     * This method is used to delete a chosen note
+     */
+    @FXML
+    public void clickDelNote() {
+
+    }
+
+    /**
+     *This method sends a request to database and receive all collections
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
@@ -105,7 +150,7 @@ public class NoteController {
     }
 
     /**
-     * This methods refreshes the collections that should be shown in the collectionMenu component,
+     * This method refreshes the collections that should be shown in the collectionMenu component,
      * this functionality should still be added to UI
      */
     public void refreshCollections(){
@@ -125,11 +170,9 @@ public class NoteController {
      */
     @FXML
     public void clickNewNote() {
-        String title = titleTextBox.getText();
+        String title = "Untitled Note";
         String text = "This is a new note.";
-        if(title.isEmpty()){
-            title = "Untitled Note";
-        }
+
         Note newNote = new Note();
         newNote.setText(text);
         newNote.setTitle(title);
@@ -138,9 +181,6 @@ public class NoteController {
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
         String dataBase = "http://localhost:8080/notes";
         restTemplate.postForObject(dataBase, newNote, Void.class);
-
-        // Clear the titleTextBox so the user can input a new title
-        titleTextBox.clear();
 
         refreshNotes();
 
@@ -161,7 +201,6 @@ public class NoteController {
      * This method accepts a list of titles and prints them out as
      * labels into the NotesContainer when the refresh button is clicked
      */
-    @FXML
     public void refreshNotes() {
         System.out.println("Notes refreshed");
         ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
