@@ -247,6 +247,7 @@ public class NoteController {
         setupDeleteColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
+        setupKeybindListener();
 
         // Add listener for the description text box to clear the default text
         descriptionTextBox.setText("This is a new note."); // Set default text
@@ -344,6 +345,10 @@ public class NoteController {
         }
 
         refreshNotes();
+    }
+
+    private void setupKeybindListener() {
+        new KeyBindListener(descriptionTextBox);
     }
 
     private void setupEditableNotesColumn() {
@@ -456,7 +461,5 @@ public class NoteController {
             logger.error("Failed to update note with ID: {}", note.getId(), e);
         }
     }
-
-
 
 }
