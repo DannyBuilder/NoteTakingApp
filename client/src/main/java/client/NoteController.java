@@ -12,9 +12,11 @@ import javafx.scene.text.Font;
 import javafx.scene.web.WebView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import org.commonmark.node.*;
@@ -105,25 +107,65 @@ public class NoteController {
     }
 
     /**
-     * Note yet implemented
      * This method moves a note one place down in the collection list
      */
     @FXML
     public void arrowDown() {
-
+        ObservableList<Note> notes = noteContainer.getItems();
+        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        int notesSize = notes.size();
+        if(selectedNote == null){return;}
+        int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
+        if (currentSelectionIndex + 1 < notes.size()) {
+            notes.set(currentSelectionIndex, notes.get(currentSelectionIndex + 1));
+            notes.set(currentSelectionIndex + 1, selectedNote);
+        }
+        updatePosition();
+        refreshNotes();
+        if(currentSelectionIndex == notesSize - 1){
+            noteContainer.getSelectionModel().select(currentSelectionIndex);
+        }else if(currentSelectionIndex >= 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex + 1);
+        }
     }
 
     /**
-     * Note yet implemented
      * This method moves a note one place up in the collection list
      */
     @FXML
     public void arrowUp() {
-
+        ObservableList<Note> notes = noteContainer.getItems();
+        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        if(selectedNote == null){return;}
+        int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
+        if (currentSelectionIndex > 0) {
+            notes.set(currentSelectionIndex, notes.get(currentSelectionIndex - 1));
+            notes.set(currentSelectionIndex - 1, selectedNote);
+        }
+        updatePosition();
+        refreshNotes();
+        if(currentSelectionIndex == 0){
+            noteContainer.getSelectionModel().select(0);
+        }else if(currentSelectionIndex >= 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+        }
     }
 
     /**
-     * Note yet implemented
+     * this method updates the positions of notes
+     * in a collection and pushes them to the database
+     */
+    public void updatePosition(){
+        String dataBaseUrl = "http://localhost:8080/notes";
+        ObservableList<Note> notes = noteContainer.getItems();
+        for(int i = 0; i < notes.size(); i++){
+            notes.get(i).setPosition(i);
+            restTemplate.put(dataBaseUrl + "/" + notes.get(i).getId(), notes.get(i));
+        }
+    }
+
+    /**
+     * Not yet Implemented
      * This method moves a note to a different collection
      */
     @FXML
@@ -132,12 +174,50 @@ public class NoteController {
     }
 
     /**
-     * Note yet implemented
-     * This method is used to delete a chosen note
+     * This method is used to delete a chosen note. It also helps with resetting the selected note index
+     * after deletion to the next index (so that a few notes can be deleted in a row easily)
      */
     @FXML
     public void clickDelNote() {
+        if (noteContainer.getItems().isEmpty()){
+            return;
+        }
+        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
+        if(currentSelectionIndex > 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+        }else if(currentSelectionIndex == 0){
+            noteContainer.getSelectionModel().select(1);
+        }
+        if (selectedNote != null) {
+            System.out.println("Selected:\n" + selectedNote.toString() + " ID: " + selectedNote.getId());
+            deleteNote(selectedNote);
+        } else {
+            System.out.println("None");
+        }
+        if(currentSelectionIndex > 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+        }else if(currentSelectionIndex == 0){
+            noteContainer.getSelectionModel().select(0);
+        }
+    }
 
+    /**
+     * Deletes the specified note from the database and refreshes the notes table.
+     * It sends a request to delete only one, specific note.
+     * @param note The note to be deleted.
+     */
+    public void deleteNote(Note note){
+        long id = note.getId();
+
+        String dataBaseNoteDelete = "http://localhost:8080/notes/" + id;
+        try {
+            restTemplate.delete(dataBaseNoteDelete);
+            System.out.println("Successfully deleted note with ID: " + id);
+        } catch (Exception e) {
+            logger.error("Failed to delete note with ID: {}", id, e);
+        }
+        refreshNotes();
     }
 
     /**
@@ -176,6 +256,7 @@ public class NoteController {
         Note newNote = new Note();
         newNote.setText(text);
         newNote.setTitle(title);
+        newNote.setPosition(getNotesDB().length + 1);
         System.out.println("Creating " + newNote.toString());
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
@@ -184,7 +265,9 @@ public class NoteController {
 
         refreshNotes();
 
-        // Select the newly created note in the TableView
+        noteContainer.getSelectionModel().select(getNotesDB().length - 1);
+        noteContainer.edit(getNotesDB().length - 1, notesColumn);
+        /* This does not really work, as a few notes may have the same name
         ObservableList<Note> allNotes = noteContainer.getItems();
         if (allNotes != null && !allNotes.isEmpty()) {
             // Find the new note by matching the title (or other properties if needed)
@@ -195,6 +278,7 @@ public class NoteController {
                 }
             }
         }
+         */
     }
 
     /**
@@ -204,6 +288,7 @@ public class NoteController {
     public void refreshNotes() {
         System.out.println("Notes refreshed");
         ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
+        noteList.sort(Comparator.comparingInt(Note::getPosition));
         noteContainer.getItems().clear();
         noteContainer.setItems(noteList);
         notesColumn.setCellValueFactory(cellData ->
@@ -325,6 +410,7 @@ public class NoteController {
      * The button is styled with red text and bold font. It only appears when the row is not empty.
      */
     public void setupDeleteColumn() {
+        /*
         deleteColumn.setCellFactory(col -> new TableCell<>() {
             private final Button deleteButton = new Button("Delete");
 
@@ -350,40 +436,8 @@ public class NoteController {
                 }
             }
         });
-    }
 
-    /**
-     * Deletes the specified note from the database and refreshes the notes table.
-     * It fetches all notes, removes the specified note,
-     * deletes all the notes in the database and then puts them back without the one that needs to be deleted.
-     * @param note The note to be deleted.
-     */
-    public void deleteNote(Note note) {
-        String dataBase = "http://localhost:8080/notes";
-
-        try {
-            // Fetch all notes
-            Note[] notes = restTemplate.getForObject(dataBase, Note[].class);
-            if (notes == null) return;
-
-            // Filter out the note to delete
-            List<Note> updatedNotes = Arrays.stream(notes)
-                    .filter(n -> n.getId() != note.getId())
-                    .toList();
-
-            // Clear the backend and re-add the updated list
-            restTemplate.delete(dataBase); // Assuming delete all is allowed
-            for (Note updatedNote : updatedNotes) {
-                restTemplate.postForObject(dataBase, updatedNote, Void.class);
-            }
-
-            System.out.println("Successfully deleted note with ID: " + note.getId());
-        } catch (Exception e) {
-            // Use the logger to log the exception
-            logger.error("Failed to delete note with ID: {}", note.getId(), e);
-        }
-
-        refreshNotes();
+         */
     }
 
     private void setupKeybindListener() {
@@ -462,7 +516,8 @@ public class NoteController {
             @Override
             public void commitEdit(String newValue) {
                 super.commitEdit(newValue);
-
+                //I sometimes got an index out of bounds exception while testing, so I added this if statement
+                if (getIndex() >= 0 && getIndex() < getNotesDB().length) {
                 // Update the note title and save to the database
                 Note note = getTableView().getItems().get(getIndex());
                 note.setTitle(newValue);
@@ -471,6 +526,7 @@ public class NoteController {
                 // Update the titleLabel if the edited note is selected
                 if (selectedNote != null && selectedNote.getId() == note.getId()) {
                     titleLabel.setText(newValue);
+                }
                 }
             }
         });
