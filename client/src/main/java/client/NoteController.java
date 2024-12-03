@@ -16,6 +16,8 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
@@ -67,21 +69,33 @@ public class NoteController {
     private MenuItem saveNoteButton;
 
     @FXML
+    private TextField searchField;
+
+    @FXML
     private WebView htmlPreview;
 
     private boolean isEditing = false;
     private Note selectedNote = null;
 
+    private ObservableList<Note> allNotes = FXCollections.observableArrayList();
+    private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
+
     //logger for the exception used in the deleteNote method
     static final Logger logger = LoggerFactory.getLogger(NoteController.class);
 
-    public RestTemplate restTemplate;
+    private RestTemplate restTemplate;
 
+    /**
+     * An empty constructor for the NoteController
+     */
     public NoteController() {
         this.restTemplate = new RestTemplate();
     }
 
-    // Constructor for testing purposes
+    /**
+     * Constructor for testing purposes
+     * @param restTemplate RestTemplate database
+     */
     public NoteController(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
@@ -150,7 +164,8 @@ public class NoteController {
     }
 
     /**
-     * This method refreshes the collections that should be shown in the collectionMenu component,
+     * This method refreshes the collections that should
+     * be shown in the collectionMenu component,
      * this functionality should still be added to UI
      */
     public void refreshCollections(){
@@ -203,6 +218,7 @@ public class NoteController {
      */
     public void refreshNotes() {
         System.out.println("Notes refreshed");
+        allNotes = FXCollections.observableArrayList(getNotesDB());
         ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
         noteContainer.getItems().clear();
         noteContainer.setItems(noteList);
@@ -227,28 +243,32 @@ public class NoteController {
     public void getSelectedNote() {
         descriptionTextBox.setVisible(false);
         TableView<Note> tableView = noteContainer;
-        tableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue != null) {
-                selectedNote = newValue;
-                editTitleField.setVisible(false);
-                editTitleField.setText("");
-                titleLabel.setText(newValue.getTitle()); // Update titleLabel when a new note is selected
-                titleLabel.setVisible(true);
+        tableView.getSelectionModel().selectedItemProperty().
+                addListener((observable, oldValue, newValue) -> {
+                    if (newValue != null) {
+                        selectedNote = newValue;
+                        editTitleField.setVisible(false);
+                        editTitleField.setText("");
+                        // Update titleLabel when a new note is selected
+                        titleLabel.setText(newValue.getTitle());
+                        titleLabel.setVisible(true);
 
-                descriptionTextBox.setText(newValue.getText()); // set the textField to the note's text
-                descriptionTextBox.setVisible(true);
-                isEditing = false;
-            } else {
-                titleLabel.setVisible(true);
-                titleLabel.setText("Select a note");
-                descriptionTextBox.setVisible(false);
-            }
-        });
+                        // set the textField to the note's text
+                        descriptionTextBox.setText(newValue.getText());
+                        descriptionTextBox.setVisible(true);
+                        isEditing = false;
+                    } else {
+                        titleLabel.setVisible(true);
+                        titleLabel.setText("Select a note");
+                        descriptionTextBox.setVisible(false);
+                    }
+                });
     }
 
 
     /**
-     * Saves the selectedNote to database (part of function taken from handleEditTextFieldAction)
+     * Saves the selectedNote to database
+     * (part of function taken from handleEditTextFieldAction)
      * This function can also be invoked by saving via the MenuBar > File > Save
      */
     public void saveNoteToDatabase(){
@@ -273,14 +293,14 @@ public class NoteController {
         noteContainer.getSelectionModel().select(selectedNote);
     }
 
-    public void saveNote(ActionEvent actionEvent) {
-        System.out.println("Saving note");
-        saveNoteToDatabase();
-    }
 
     @FXML
     private TableColumn<Note, Void> deleteColumn;
 
+    /**
+     * This is ran when the NoteController is innitiliazed.
+     * The app is loaded, refreshed and everything is fetched
+     */
     @FXML
     public void initialize() {
         setupDeleteColumn();
@@ -288,22 +308,138 @@ public class NoteController {
         refreshNotes();
         setupKeybindListener();
 
+        // Listen for changes in the search field
+        searchField.textProperty().addListener((observable, oldValue, newValue) -> {
+            filterNotes(); // Filter and highlight notes dynamically
+        });
+
         // Add listener for the description text box to clear the default text
         descriptionTextBox.setText("This is a new note."); // Set default text
         descriptionTextBox.setOnMouseClicked(event -> {
             // Clear the default text when the user clicks inside
-            if (descriptionTextBox.getText().equals("This is a new note.")) {
-                descriptionTextBox.clear();
+            if(!(descriptionTextBox.getText()==null))
+            {
+                if (descriptionTextBox.getText().equals("This is a new note.")) {
+                    descriptionTextBox.clear();
+                }
             }
         });
 
-        // Automatically saves the note and updates the preview when the description changes
-        descriptionTextBox.textProperty().addListener((observable, oldValue, newValue) -> {
-            saveNoteToDatabase();
-            if (htmlPreview != null && selectedNote != null) {
-                htmlPreview.getEngine().loadContent(markdownToHtml(selectedNote.getText()), "text/html");
+        // Automatically saves the note and updates the preview
+        // when the description changes
+        descriptionTextBox.textProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                saveNoteToDatabase();
+                if(searchField.getText().equals("")) {
+                    if (htmlPreview != null && selectedNote != null) {
+                        htmlPreview.getEngine().
+                                loadContent(markdownToHtml(selectedNote.getText()),
+                                        "text/html");
+                    }
+                }
+                else{
+                    if (htmlPreview != null && selectedNote != null) {
+                        htmlPreview.getEngine().
+                                loadContent(markdownToHtml(
+                                        highlightTextInNotes(selectedNote,
+                                                searchField.getText())), "text/html");
+                    }
+                }
+                });
+    }
+
+    /**
+     * This method filters all notes and returns a list of all notes
+     * that contain the searchQuery in its title or text
+     * @param searchQuery String to filter on
+     * @return A list of observable notes of only the notes
+     * that contain the thing we searched for
+     */
+    private ObservableList <Note> filtering(String searchQuery) {
+        ObservableList<Note> filteredNotes = allNotes.filtered(note -> {
+            String title = note.getTitle();
+            String text = note.getText();
+            return (title != null && title.contains(searchQuery)) ||
+                    (text != null && text.contains(searchQuery));
+        }
+        );
+        return filteredNotes;
+    }
+
+    /**
+     * This method is called everytime a person types something in the searchbar
+     * First, it checks if we didn't delete everything from the search bar - if so
+     * it updates all notes to show
+     * If we typed something new, it sets the noteContainer to the filtered list
+     * it selects the note again and refreshes the description box so the html refreshes
+     */
+    private void filterNotes() {
+        String searchQuery = searchField.getText();
+        if(searchQuery.isEmpty()) {
+            noteContainer.setItems(allNotes);
+            if(selectedNote == null) {
+                return;
             }
-        });
+            else {
+                descriptionTextBox.setText(selectedNote.getText() + " ");
+                descriptionTextBox.setText(selectedNote.getText());
+            }
+            return;
+        }
+        // Update TableView to display filtered notes
+        //highlightTextInNotes(filteredNotes,searchQuery);
+        filteredNotess = filtering(searchQuery);
+        noteContainer.setItems(filteredNotess);
+        noteContainer.getSelectionModel().select(selectedNote);
+        if(selectedNote == null) {
+            return;
+        }
+        else {
+            descriptionTextBox.setText(selectedNote.getText() + " ");
+            descriptionTextBox.setText(selectedNote.getText().substring
+                    (0, selectedNote.getText().length()-1));
+        }
+
+    }
+
+    /**
+     * This method receives a note and a string for which to search in
+     * the text of the note. Then it highlights every place where
+     * the searchQuery is found except if it is not wrapped with
+     * () - because this is an url for a file and we do not want
+     * to mess that up
+     * @param note A note on which to highlight the text
+     * @param searchQuery the string which needs to be highlighted
+     * @return String with the highlighted string
+     */
+    public String highlightTextInNotes(Note note, String searchQuery) {
+
+        String noteText = note.getText();
+        StringBuffer highlightedText = new StringBuffer();
+
+        if (noteText != null && noteText.contains(searchQuery)) {
+            // Regex to check if the search query is fully enclosed in parentheses
+            Pattern pattern = Pattern.compile(
+                    "\\([^)]*" + Pattern.quote(searchQuery) +
+                            "[^)]*\\)|(" + Pattern.quote(searchQuery) + ")"
+            );
+            Matcher matcher = pattern.matcher(noteText);
+
+            while (matcher.find()) {
+                // If the search query is within parentheses, leave it unchanged
+                if (matcher.group(1) != null) {
+                    matcher.appendReplacement(highlightedText, "<mark>"
+                            + matcher.group(1) + "</mark>");
+                } else {
+                    matcher.appendReplacement(highlightedText, matcher.group(0));
+                }
+            }
+            matcher.appendTail(highlightedText);
+        }
+        if(highlightedText.toString().equals("")) {
+            return noteText;
+        }
+        return highlightedText.toString();
     }
 
     /** Markdown to HTML to String
@@ -313,6 +449,7 @@ public class NoteController {
      * @return returns the HTML markdown
      */
     public String markdownToHtml(String markdown){
+        if(markdown == null){return "";}
         Parser parser = Parser.builder().build();
         Node document = parser.parse(markdown);
         HtmlRenderer renderer = HtmlRenderer.builder().build();
@@ -321,8 +458,10 @@ public class NoteController {
 
     /**
      * Sets up the delete button in the delete column of the notes table.
-     * Each row displays a "Delete" button, which, when clicked, deletes the corresponding note.
-     * The button is styled with red text and bold font. It only appears when the row is not empty.
+     * Each row displays a "Delete" button, which, when clicked,
+     * deletes the corresponding note.
+     * The button is styled with red text and bold font.
+     * It only appears when the row is not empty.
      */
     public void setupDeleteColumn() {
         deleteColumn.setCellFactory(col -> new TableCell<>() {
@@ -355,7 +494,8 @@ public class NoteController {
     /**
      * Deletes the specified note from the database and refreshes the notes table.
      * It fetches all notes, removes the specified note,
-     * deletes all the notes in the database and then puts them back without the one that needs to be deleted.
+     * deletes all the notes in the database and then puts them
+     * back without the one that needs to be deleted.
      * @param note The note to be deleted.
      */
     public void deleteNote(Note note) {
@@ -406,7 +546,8 @@ public class NoteController {
                         updateNoteInDatabase(note); // Save changes to the database
 
                         // Update the titleLabel if the edited note is selected
-                        if (selectedNote != null && selectedNote.getId() == note.getId()) {
+                        if (selectedNote != null &&
+                                selectedNote.getId() == note.getId()) {
                             titleLabel.setText(newValue);
                         }
                     }
@@ -416,7 +557,8 @@ public class NoteController {
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
                 // Commit changes when focus is lost
-                textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+                textField.focusedProperty().addListener((observable, oldValue, newValue)
+                        -> {
                     if (!newValue) { // Lost focus
                         commitEdit(textField.getText());
                     }
@@ -433,7 +575,8 @@ public class NoteController {
                     setText(null);
                 } else {
                     if (isEditing()) {
-                        textField.setText(item); // Set TextField content to the current value
+                        // Set TextField content to the current value
+                        textField.setText(item);
                         setGraphic(textField); // Show TextField
                         setText(null); // Hide regular text
                     } else {
@@ -446,7 +589,8 @@ public class NoteController {
             @Override
             public void startEdit() {
                 super.startEdit();
-                textField.setText(getItem()); // Set TextField content to the current value
+                // Set TextField content to the current value
+                textField.setText(getItem());
                 setGraphic(textField); // Show TextField
                 setText(null); // Hide regular text
                 textField.requestFocus(); // Focus on the TextField
@@ -487,7 +631,8 @@ public class NoteController {
         });
 
 
-        notesColumn.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getTitle()));
+        notesColumn.setCellValueFactory(cellData ->
+                new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
 
