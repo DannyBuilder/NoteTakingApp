@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import server.database.NoteRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/notes")
@@ -45,12 +46,39 @@ public class SomeController {
 
     /**
      * Deletes all notes from the database.
-     * @return HTTP 200 once all notes are deleted.
      */
     @DeleteMapping
     @ResponseBody
-    public ResponseEntity<Void> deleteAllNotes() {
+    public void deleteAllNotes() {
         db.deleteAll(); // Deletes all notes
-        return ResponseEntity.ok().build();
+        ResponseEntity.ok().build();
+    }
+
+    /**
+     * Deletes a note from the database.
+     * @param id - id of the note
+     */
+    @ResponseBody
+    @DeleteMapping("/{id}")
+    public void deleteNote(@PathVariable Long id) {
+        if (db.existsById(id)) {
+            db.deleteById(id);
+        }
+    }
+
+    /**
+     * Updates a position of the note
+     * @param id
+     * @param updatedNote
+     * @return
+     */
+    @PutMapping("/{id}")
+    @ResponseBody
+    public void updateNote(@PathVariable Long id, @RequestBody Note updatedNote) {
+        Optional<Note> noteToUpdate = db.findById(id);
+        if(noteToUpdate.isEmpty()){return;}
+        Note updated = noteToUpdate.get();
+        updated.setPosition(updatedNote.getPosition());
+        db.save(updated);
     }
 }

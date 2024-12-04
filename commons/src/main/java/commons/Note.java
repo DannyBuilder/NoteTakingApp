@@ -13,6 +13,8 @@ public class Note {
 
     private String title;
     private String text;
+    private int position;
+
 
     @ManyToOne
     @JoinColumn(name = "collection_id")
@@ -49,6 +51,7 @@ public class Note {
         this.title = title;
     }
 
+
     /**
      * A regular setter for text
      * @param text
@@ -72,6 +75,24 @@ public class Note {
     public long getId() {
         return id;
     }
+
+    /**
+     * A setter for position
+     * @param position
+     */
+    public void setPosition(int position) {
+        this.position = position;
+    }
+
+    /**
+     * A regular getter
+     *
+     * @return position
+     */
+    public int getPosition() {
+        return position;
+    }
+
 
     /**
      * A regular setter for collection
