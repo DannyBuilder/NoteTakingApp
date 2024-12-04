@@ -459,6 +459,7 @@ public class NoteController {
      * it selects the note again and refreshes the description box so the html refreshes
      */
     private void filterNotes() {
+        allNotes = FXCollections.observableArrayList(getNotesDB());
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
             noteContainer.setItems(allNotes);
