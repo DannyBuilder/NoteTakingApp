@@ -220,11 +220,12 @@ public class NoteController {
      */
     @FXML
     public void clickDelNote() {
+        String temp = "";
 
         if(isSearching){
-            createWarning("You can't add a new note while searching. "+
-                    "\nPlease delete everything from the search bar.");
-            return;
+            temp = searchField.getText();
+            searchField.clear();
+            isSearching = true;
         }
 
         if (noteContainer.getItems().isEmpty()){
@@ -247,6 +248,9 @@ public class NoteController {
             noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
         }else if(currentSelectionIndex == 0){
             noteContainer.getSelectionModel().select(0);
+        }
+        if(isSearching){
+            searchField.setText(temp);
         }
     }
 
