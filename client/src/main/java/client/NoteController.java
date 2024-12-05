@@ -18,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -87,6 +88,10 @@ public class NoteController {
 
     private RestTemplate restTemplate;
 
+    private boolean isSearching = false;
+
+    private final NoteService noteService = new NoteService();
+
     /**
      * An empty constructor for the NoteController
      */
@@ -125,6 +130,11 @@ public class NoteController {
      */
     @FXML
     public void arrowDown() {
+        if(isSearching){
+            createWarning("You can't move notes down in priority while searching. "+
+                    "\nPlease delete everything from the search bar.");
+            return;
+        }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
         int notesSize = notes.size();
@@ -148,6 +158,11 @@ public class NoteController {
      */
     @FXML
     public void arrowUp() {
+        if(isSearching){
+            createWarning("You can't prioritize notes while searching."+
+                    "\nPlease delete everything from the search bar.");
+            return;
+        }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
         if(selectedNote == null){return;}
@@ -188,11 +203,31 @@ public class NoteController {
     }
 
     /**
+     * This method creates a warning that stays on the screen with the
+     * provided String
+     * @param s String text of a warning
+     */
+    public void createWarning(String s){
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Warning");
+        alert.setContentText(s);
+        Optional<ButtonType> result = alert.showAndWait();
+    }
+
+    /**
      * This method is used to delete a chosen note. It also helps with resetting the selected note index
      * after deletion to the next index (so that a few notes can be deleted in a row easily)
      */
     @FXML
     public void clickDelNote() {
+        String temp = "";
+
+        if(isSearching){
+            temp = searchField.getText();
+            searchField.clear();
+            isSearching = true;
+        }
+
         if (noteContainer.getItems().isEmpty()){
             return;
         }
@@ -214,6 +249,9 @@ public class NoteController {
         }else if(currentSelectionIndex == 0){
             noteContainer.getSelectionModel().select(0);
         }
+        if(isSearching){
+            searchField.setText(temp);
+        }
     }
 
     /**
@@ -222,6 +260,7 @@ public class NoteController {
      * @param note The note to be deleted.
      */
     public void deleteNote(Note note){
+
         long id = note.getId();
 
         String dataBaseNoteDelete = "http://localhost:8080/notes/" + id;
@@ -265,6 +304,13 @@ public class NoteController {
      */
     @FXML
     public void clickNewNote() {
+
+        if(isSearching){
+            createWarning("You can't add a new note while searching. "+
+                    "\nPlease delete everything from the search bar.");
+            return;
+        }
+
         String title = "Untitled Note";
         String text = "This is a new note.";
 
@@ -426,29 +472,11 @@ public class NoteController {
                     if (htmlPreview != null && selectedNote != null) {
                         htmlPreview.getEngine().
                                 loadContent(markdownToHtml(
-                                        highlightTextInNotes(selectedNote,
+                                        noteService.highlightTextInNotes(selectedNote,
                                                 searchField.getText())), "text/html");
                     }
                 }
                 });
-    }
-
-    /**
-     * This method filters all notes and returns a list of all notes
-     * that contain the searchQuery in its title or text
-     * @param searchQuery String to filter on
-     * @return A list of observable notes of only the notes
-     * that contain the thing we searched for
-     */
-    private ObservableList <Note> filtering(String searchQuery) {
-        ObservableList<Note> filteredNotes = allNotes.filtered(note -> {
-            String title = note.getTitle();
-            String text = note.getText();
-            return (title != null && title.contains(searchQuery)) ||
-                    (text != null && text.contains(searchQuery));
-        }
-        );
-        return filteredNotes;
     }
 
     /**
@@ -460,8 +488,11 @@ public class NoteController {
      */
     private void filterNotes() {
         allNotes = FXCollections.observableArrayList(getNotesDB());
+        isSearching = true;
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
+            isSearching = false;
+            allNotes.sort(Comparator.comparingInt(Note::getPosition));
             noteContainer.setItems(allNotes);
             if(selectedNote == null) {
                 return;
@@ -474,7 +505,8 @@ public class NoteController {
         }
         // Update TableView to display filtered notes
         //highlightTextInNotes(filteredNotes,searchQuery);
-        filteredNotess = filtering(searchQuery);
+        allNotes.sort(Comparator.comparingInt(Note::getPosition));
+        filteredNotess = noteService.filtering(allNotes,searchQuery);
         noteContainer.setItems(filteredNotess);
         noteContainer.getSelectionModel().select(selectedNote);
         if(selectedNote == null) {
@@ -488,45 +520,6 @@ public class NoteController {
 
     }
 
-    /**
-     * This method receives a note and a string for which to search in
-     * the text of the note. Then it highlights every place where
-     * the searchQuery is found except if it is not wrapped with
-     * () - because this is an url for a file and we do not want
-     * to mess that up
-     * @param note A note on which to highlight the text
-     * @param searchQuery the string which needs to be highlighted
-     * @return String with the highlighted string
-     */
-    public String highlightTextInNotes(Note note, String searchQuery) {
-
-        String noteText = note.getText();
-        StringBuffer highlightedText = new StringBuffer();
-
-        if (noteText != null && noteText.contains(searchQuery)) {
-            // Regex to check if the search query is fully enclosed in parentheses
-            Pattern pattern = Pattern.compile(
-                    "\\([^)]*" + Pattern.quote(searchQuery) +
-                            "[^)]*\\)|(" + Pattern.quote(searchQuery) + ")"
-            );
-            Matcher matcher = pattern.matcher(noteText);
-
-            while (matcher.find()) {
-                // If the search query is within parentheses, leave it unchanged
-                if (matcher.group(1) != null) {
-                    matcher.appendReplacement(highlightedText, "<mark>"
-                            + matcher.group(1) + "</mark>");
-                } else {
-                    matcher.appendReplacement(highlightedText, matcher.group(0));
-                }
-            }
-            matcher.appendTail(highlightedText);
-        }
-        if(highlightedText.toString().equals("")) {
-            return noteText;
-        }
-        return highlightedText.toString();
-    }
 
     /** Markdown to HTML to String
      * Function that takes a String as input (note text) and converts this to HTML,
