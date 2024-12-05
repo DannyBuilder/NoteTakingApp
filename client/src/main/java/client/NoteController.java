@@ -15,10 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,6 +76,9 @@ public class NoteController {
 
     private boolean isEditing = false;
     private Note selectedNote = null;
+    private Collection currentCollection = null;
+
+    private Collection defaultCollection = null;
 
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
@@ -91,6 +91,7 @@ public class NoteController {
     private boolean isSearching = false;
 
     private final NoteService noteService = new NoteService();
+
 
     /**
      * An empty constructor for the NoteController
@@ -287,14 +288,26 @@ public class NoteController {
      * be shown in the collectionMenu component,
      * this functionality should still be added to UI
      */
+    @FXML
     public void refreshCollections(){
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
+        collectionMenu.getItems().add(new MenuItem("ALL"));
         for(Collection c : collections){
             MenuItem item = new MenuItem(c.getName());
+            item.setId(c.getId().toString());
+            item.setOnAction(event -> selectCollection(item.getId()));
             collectionMenu.getItems().add(item);
         }
+        refreshNotes();
+    }
+
+    @FXML
+    public void selectCollection(String id){
+        String dataBase = "http://localhost:8080/collections/" + id;
+        currentCollection = restTemplate.getForObject(dataBase, Collection.class);
+        collectionMenu.setText(currentCollection.getName());
     }
 
 
@@ -321,13 +334,15 @@ public class NoteController {
         System.out.println("Creating " + newNote.toString());
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        String dataBase = "http://localhost:8080/notes";
+        //String dataBase2 = "http://localhost:8080/notes";
+        //restTemplate.postForObject(dataBase2, newNote, Void.class);
+        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
         refreshNotes();
 
-        noteContainer.getSelectionModel().select(getNotesDB().length - 1);
-        noteContainer.edit(getNotesDB().length - 1, notesColumn);
+        noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
+        noteContainer.edit(currentCollection.getNotes().size() - 1, notesColumn);
         /* This does not really work, as a few notes may have the same name
         ObservableList<Note> allNotes = noteContainer.getItems();
         if (allNotes != null && !allNotes.isEmpty()) {
@@ -340,6 +355,7 @@ public class NoteController {
             }
         }
          */
+        System.out.println("WHDIUHADUUW");
     }
 
     /**
@@ -349,7 +365,8 @@ public class NoteController {
     public void refreshNotes() {
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesDB());
-        ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
+        List<Note> currentCollectionNotesList = currentCollection.getNotes();
+        ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
         noteList.sort(Comparator.comparingInt(Note::getPosition));
         noteContainer.getItems().clear();
         noteContainer.setItems(noteList);
@@ -434,6 +451,22 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
+
+        defaultCollection = new Collection();
+        defaultCollection.setName("ALL");
+
+        Note[] notesDB = getNotesDB();
+        if (notesDB == null) {
+            notesDB = new Note[0];
+        }
+        List<Note> allNoteList = Arrays.stream(notesDB).toList();
+        defaultCollection.setNotes(allNoteList);
+
+        String database = "http://localhost:8080/collections";
+        restTemplate.postForObject(database, defaultCollection, Void.class);
+
+        currentCollection = defaultCollection;
+
         setupDeleteColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
