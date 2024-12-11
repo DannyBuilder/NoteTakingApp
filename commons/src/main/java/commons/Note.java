@@ -2,7 +2,10 @@ package commons ;
 import jakarta.persistence.*;
 
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 public class Note {
@@ -14,6 +17,9 @@ public class Note {
     private String title;
     private String text;
     private int position;
+
+    @ManyToMany
+    private Set<Tag> tags = new HashSet<>();
 
 
     @ManyToOne
@@ -51,14 +57,6 @@ public class Note {
         this.title = title;
     }
 
-
-    /**
-     * A regular setter for text
-     * @param text
-     */
-    public void setText(String text) {
-        this.text = text;
-    }
 
     /**
      * A setter for id. Only use for testing!
@@ -142,6 +140,19 @@ public class Note {
                 "\ntitle: " + title +
                 "\ntext: " + text +
                 '\n';
+    }
+
+    public void setText(String text) {
+        this.text = text.replaceAll("\\B(#[a-zA-Z]\\w*)", "\\\\$1");
+    }
+
+    public void addTag(Tag tag) {
+        this.tags.add(tag);
+        this.text = this.text.replace(tag.getName(), "\\" + tag.getName());
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
     }
 }
 
