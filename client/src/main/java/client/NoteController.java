@@ -319,10 +319,6 @@ public class NoteController {
         newNote.setPosition(getNotesDB().length + 1);
         System.out.println("Creating " + newNote.toString());
 
-        // Tag
-        Tag defaultTag = new Tag();
-        defaultTag.setName("#defaultTag");
-        newNote.addTag(defaultTag);
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
         String dataBase = "http://localhost:8080/notes";
@@ -360,14 +356,6 @@ public class NoteController {
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
-//        notesColumn.setCellValueFactory(cellData ->
-//                { String title = cellData.getValue().getTitle(); Set<Tag> tagNames = cellData.getValue().getTags();
-//                    for(Tag tag : tagNames){
-//                        title = title.replace(tag.getName(), "");
-//                        System.out.println("Tag name: " + tag.getName());
-//                    }
-//                    return new SimpleStringProperty(title);
-//                });
     }
 
     /**

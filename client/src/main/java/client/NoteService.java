@@ -1,13 +1,27 @@
 package client;
 
 import commons.Note;
+import commons.Tag;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import server.database.NoteRepository;
+import server.database.TagRepository;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+@Service
 public class NoteService {
+
+    @Autowired
+    private TagRepository tagRepository;
+
+    @Autowired
+    private NoteRepository noteRepository;
 
     /**
      * Filters notes based on the search query.
@@ -65,4 +79,33 @@ public class NoteService {
         }
         return highlightedText.toString();
     }
+
+    public Note saveNoteWithTags(Note note) {
+        Set<Tag> tags = parseTags(note.getText());
+
+        // Save all the new Tags to the database
+        tagRepository.saveAll(tags);
+
+        // Link the tags to the note
+        note.setTags(tags);
+
+        // Save the note to the database
+        return noteRepository.save(note);
+    }
+
+    private Set<Tag> parseTags(String text) {
+        Pattern pattern = Pattern.compile("\\B#\\w+"); // Matches hashtags like #tag
+        Matcher matcher = pattern.matcher(text);
+
+        Set<Tag> tags = new HashSet<>();
+        while (matcher.find()) {
+            String tagName = matcher.group().substring(1); // Remove the '#' symbol
+            // Fetch or create the Tag entity. For the new tag, just creating it without saving now.
+            Tag tag = tagRepository.findByName(tagName)
+                    .orElse(new Tag(tagName));
+            tags.add(tag);
+        }
+        return tags;
+    }
+
 }

@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 @JsonIdentityInfo(generator = ObjectIdGenerators.IntSequenceGenerator.class, property = "@id")
@@ -83,8 +85,22 @@ public class Content {
     }
 
     public void setText(String text) {
-        this.text = text;
+        this.text = replaceTagsWithMarkdownLinks(text);
     }
+    private String replaceTagsWithMarkdownLinks(String text) {
+        Pattern pattern = Pattern.compile("(\\s|^)#(\\w+)");
+        Matcher matcher = pattern.matcher(text);
+        StringBuffer sb = new StringBuffer();
+
+        while (matcher.find()) {
+            // Matched hashtags are replaced by markdown links
+            matcher.appendReplacement(sb, " [" + matcher.group(2) + "](/tag/" + matcher.group(2) + ")");
+        }
+
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
 
     public String getFilePath() {
         return filePath;
