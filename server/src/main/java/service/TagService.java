@@ -28,5 +28,6 @@ public class TagService {
     public boolean doesTagExist(String name) {
         return tagRepository.existsByName(name);
     }
+
 }
 
