@@ -3,11 +3,10 @@ package client;
 import commons.Note;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import service.NoteService;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 

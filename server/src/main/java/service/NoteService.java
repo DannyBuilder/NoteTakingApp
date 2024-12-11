@@ -1,4 +1,4 @@
-package client;
+package service;
 
 import commons.Note;
 import commons.Tag;
@@ -10,6 +10,7 @@ import server.database.NoteRepository;
 import server.database.TagRepository;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -135,6 +136,15 @@ public class NoteService {
         }
         matcher.appendTail(sb);
         return sb.toString();
+    }
+
+
+    /*
+        * This method receives a list of tag names and returns all notes that have at least one of the tags.
+        * @param tagNames A list of tag names to search for.
+     */
+    public List<Note> findNotesByTags(List<String> tagNames) {
+        return noteRepository.findDistinctByTagsNameIn(tagNames);
     }
 
 }
