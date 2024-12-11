@@ -18,7 +18,7 @@ import java.util.*;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import service.NoteService;
+import server.service.NoteService;
 
 
 public class NoteController {

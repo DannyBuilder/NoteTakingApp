@@ -4,7 +4,7 @@ import commons.Note;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import org.junit.jupiter.api.Test;
-import service.NoteService;
+import server.service.NoteService;
 
 import java.util.ArrayList;
 

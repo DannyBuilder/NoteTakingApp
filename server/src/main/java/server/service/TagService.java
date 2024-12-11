@@ -1,4 +1,4 @@
-package service;
+package server.service;
 
 import commons.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
