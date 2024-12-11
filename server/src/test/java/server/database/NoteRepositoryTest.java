@@ -167,4 +167,9 @@ public class NoteRepositoryTest implements NoteRepository {
     public Page<Note> findAll(Pageable pageable) {
         return null;
     }
+
+    @Override
+    public Optional<Note> findByTitle(String title) {
+        return notes.stream().filter(note -> note.getTitle().equals(title)).findFirst();
+    }
 }
