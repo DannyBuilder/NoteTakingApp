@@ -27,6 +27,15 @@ public class CollectionController {
     }
 
     /**
+     * This method is used to get ONE collection from database
+     * @param id id of collection
+     * @return a single collection
+     */
+    @GetMapping("/{id}")
+    @ResponseBody
+    public Collection getCollection(@PathVariable Long id) { return cr.findById(id).orElse(null); }
+
+    /**
      * This method is used to get all collections form database
      * @return a list of collections
      */
@@ -84,6 +93,10 @@ public class CollectionController {
         Note n = noteRepository.findById(noteId).get();
 
         n.setCollection(c);
+        c.addNote(n);
+        cr.save(c);
         return noteRepository.save(n);
     }
 }
+
+

@@ -1,5 +1,6 @@
 package commons;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ public class Collection {
 
     private String name;
 
+    @JsonManagedReference
     @OneToMany
     private List<Note> notes = new ArrayList<>();
 
