@@ -86,7 +86,13 @@ public class SomeController {
         db.save(updated);
     }
 
-
+    /**
+     * Embeds a file into a note with the specified ID.
+     * @param id   The ID of the note to embed the file into.
+     * @param file The file to be embedded.
+     * @return A {@link ResponseEntity} containing the embedded file details
+     *         or an error message.
+     */
     @PutMapping("/{id}/embed-file")
     @ResponseBody
     public ResponseEntity<?> embedFile(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
@@ -124,7 +130,15 @@ public class SomeController {
         }
     }
 
-
+    /**
+     * Renames an embedded file within a note.
+     * @param id      The ID of the note containing the file.
+     * @param payload A map containing the old and new file names:
+     *                - "oldName": the current name of the file.
+     *                - "newName": the desired new name of the file.
+     * @return A {@link ResponseEntity} containing the updated file details
+     *         or an error message.
+     */
     @PutMapping("/{id}/embed-file/rename")
     public ResponseEntity<?> renameFile(@PathVariable Long id, @RequestBody Map<String, String> payload) {
         String oldName = payload.get("oldName");
@@ -158,6 +172,12 @@ public class SomeController {
         return ResponseEntity.ok(savedFile);
     }
 
+    /**
+     * Deletes an embedded file from a note.
+     * @param id       The ID of the note from which the file should be deleted.
+     * @param fileName The name of the file to be deleted.
+     * @return A {@link ResponseEntity} indicating the result of the delete operation.
+     */
     @DeleteMapping("/{id}/embed-file")
     public ResponseEntity<?> deleteFile(@PathVariable Long id, @RequestBody String fileName) {
         Optional<Note> noteOptional = db.findById(id);
@@ -176,7 +196,6 @@ public class SomeController {
         if (fileToDelete == null) {
             return ResponseEntity.badRequest().body("File with the name " + fileName + " not found.");
         }
-
         note.getEmbeddedFiles().remove(fileToDelete);
 
         // Save the updated note
@@ -184,6 +203,4 @@ public class SomeController {
 
         return ResponseEntity.ok().build();
     }
-
-
 }

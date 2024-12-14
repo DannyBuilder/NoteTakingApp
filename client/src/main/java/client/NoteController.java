@@ -11,12 +11,10 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
-import javafx.scene.text.Font;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
@@ -24,11 +22,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.sql.SQLOutput;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
@@ -84,6 +78,13 @@ public class NoteController {
 
     @FXML
     private WebView htmlPreview;
+
+    @FXML
+    private Button embedFileButton;
+
+    @FXML
+    private ListView<HBox> embeddedFilesList;
+
 
     private boolean isEditing = false;
     private Note selectedNote = null;
@@ -717,13 +718,12 @@ public class NoteController {
             logger.error("Failed to update note with ID: {}", note.getId(), e);
         }
     }
-    //___________________________________________________________________________________________________________________________________________________
-    @FXML
-    private Button embedFileButton;
 
-    @FXML
-    private ListView<HBox> embeddedFilesList;
-
+    /**
+     * Handles the embedding of a file into the currently selected note.
+     * Displays a file chooser to select a file, uploads it to the backend,
+     * updates the UI, and refreshes the embedded files list.
+     */
     @FXML
     public void embedFile() {
         if (selectedNote == null) {
@@ -774,6 +774,10 @@ public class NoteController {
         }
     }
 
+    /**
+     * Refreshes the list of embedded files displayed in the UI for the selected note.
+     * Clears the existing list and repopulates it with updated file data.
+     */
     @FXML
     private void refreshEmbeddedFiles() {
         if (selectedNote == null || selectedNote.getEmbeddedFiles() == null) {
@@ -816,7 +820,12 @@ public class NoteController {
         });
     }
 
-
+    /**
+     * Deletes a specified embedded file from the selected note.
+     * Sends a DELETE request to the backend, removes the file locally,
+     * updates the UI, and removes the file entry from the description text box.
+     * @param file The {@link EmbeddedFile} to be deleted.
+     */
     @FXML
     private void deleteFile(EmbeddedFile file) {
         if (selectedNote == null) return;
@@ -844,13 +853,22 @@ public class NoteController {
         }
     }
 
+    /**
+     * Removes a specific file entry from the description text box.
+     * @param fileEntry The string representing the file entry to be removed.
+     */
     private void removeEntryFromDescriptionTextBox(String fileEntry) {
         String currentText = descriptionTextBox.getText();
         String updatedText = currentText.replace(fileEntry + "\n", ""); // Remove the entry and newline
         descriptionTextBox.setText(updatedText);
     }
 
-
+    /**
+     * Renames an embedded file within the selected note.
+     * Prompts the user for a new name, sends a PUT request to the backend to rename the file,
+     * updates the local file name, and refreshes the embedded files list.
+     * @param file The {@link EmbeddedFile} to be renamed.
+     */
     @FXML
     private void renameFile(EmbeddedFile file) {
         if (selectedNote == null) return;
@@ -890,6 +908,11 @@ public class NoteController {
         });
     }
 
+    /**
+     * Replaces an old file entry in the description text box with a new entry.
+     * @param oldEntry The string representing the old file entry.
+     * @param newEntry The string representing the new file entry.
+     */
     private void renameEntryInDescriptionTextBox(String oldEntry, String newEntry) {
         String currentText = descriptionTextBox.getText();
         String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new

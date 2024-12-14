@@ -22,6 +22,9 @@ public class Note {
     @JoinColumn(name = "collection_id")
     private Collection collection;
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
+
     /**
      * A default constructor - Make sure that the code compiles
      * after creating any other constructors for this entity!!!
@@ -146,13 +149,18 @@ public class Note {
                 '\n';
     }
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
-
+    /**
+     * Gets the list of embedded files associated with the note.
+     * @return A {@link List} of {@link EmbeddedFile} objects.
+     */
     public List<EmbeddedFile> getEmbeddedFiles() {
         return embeddedFiles;
     }
 
+    /**
+     * Sets the list of embedded files associated with the note.
+     * @param embeddedFiles A {@link List} of {@link EmbeddedFile} objects to associate with the note.
+     */
     public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
         this.embeddedFiles = embeddedFiles;
     }
