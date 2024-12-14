@@ -35,6 +35,15 @@ public class Collection {
         return id;
     }
 
+
+    /**
+     * A default setter for id
+     * @param id
+     */
+    public void setId(Long id){
+        this.id = id;
+    }
+
     /**
      * Adefault getter for name
      * @return name

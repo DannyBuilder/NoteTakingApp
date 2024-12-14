@@ -1,5 +1,7 @@
 package client;
 
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import commons.Collection;
 import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
@@ -13,6 +15,7 @@ import javafx.scene.web.WebView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
@@ -118,12 +121,24 @@ public class NoteController {
     public void clickNewCollection() {
         String name = collectionText.getText();
 
-        Collection c = new Collection();
-        c.setName(name);
+        if(name.trim().equals("ALL")) {
+            System.out.println("Cant name a collection ALL");
+            createWarning("Cant name a collection ALL");
+        }
+        else{
+            Collection c = new Collection();
+            c.setName(name);
+            List<Note> notes = new ArrayList<>();
+            c.setNotes(notes);
 
-        String dataBase = "http://localhost:8080/collections";
-        restTemplate.postForObject(dataBase,c, Void.class);
-        refreshNotes();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
+
+            String dataBase = "http://localhost:8080/collections";
+            restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            refreshNotes();
+        }
     }
 
     /**
@@ -365,11 +380,12 @@ public class NoteController {
     public void refreshNotes() {
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesDB());
-        List<Note> currentCollectionNotesList = currentCollection.getNotes();
-        ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
+        //List<Note> currentCollectionNotesList = currentCollection.getNotes();
+        //ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
+        List<Note> noteList = allNotes;
         noteList.sort(Comparator.comparingInt(Note::getPosition));
         noteContainer.getItems().clear();
-        noteContainer.setItems(noteList);
+        noteContainer.setItems((ObservableList<Note>) noteList);
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
@@ -452,18 +468,31 @@ public class NoteController {
     @FXML
     public void initialize() {
 
-        defaultCollection = new Collection();
-        defaultCollection.setName("ALL");
+        Collection[] collections = getAllCollections();
+        if(collections.length == 0){
+            defaultCollection = new Collection();
+            defaultCollection.setName("ALL");
 
-        Note[] notesDB = getNotesDB();
-        if (notesDB == null) {
-            notesDB = new Note[0];
+            Note[] notesDB = getNotesDB();
+            if (notesDB == null) {
+                notesDB = new Note[0];
+            }
+            List<Note> allNoteList = Arrays.stream(notesDB).toList();
+            defaultCollection.setNotes(allNoteList);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
+
+            String database = "http://localhost:8080/collections";
+            restTemplate.postForObject(database, requestEntity, Void.class);
+        }else{
+            for(Collection c : collections){
+                if(c.getId() == 1){
+                    defaultCollection = c;
+                }
+            }
         }
-        List<Note> allNoteList = Arrays.stream(notesDB).toList();
-        defaultCollection.setNotes(allNoteList);
-
-        String database = "http://localhost:8080/collections";
-        restTemplate.postForObject(database, defaultCollection, Void.class);
 
         currentCollection = defaultCollection;
 

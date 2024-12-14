@@ -1,4 +1,5 @@
 package commons ;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -17,7 +18,7 @@ public class Note {
     private int position;
 
     @ManyToOne
-    @JsonIgnore
+    @JsonBackReference
     //@JoinColumn(name = "collection_id")
     private Collection collection;
 

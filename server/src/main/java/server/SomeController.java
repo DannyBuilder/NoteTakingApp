@@ -1,6 +1,7 @@
 package server;
 
 import commons.Note;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,7 @@ public class SomeController {
      * This method is used to post a note on DB
      * @param n
      */
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public void fileDB(@RequestBody Note n) {
         db.save(n);
@@ -72,7 +73,7 @@ public class SomeController {
      * @param updatedNote
      * @return
      */
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public void updateNote(@PathVariable Long id, @RequestBody Note updatedNote) {
         Optional<Note> noteToUpdate = db.findById(id);
