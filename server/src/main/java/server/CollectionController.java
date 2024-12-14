@@ -93,6 +93,8 @@ public class CollectionController {
         Note n = noteRepository.findById(noteId).get();
 
         n.setCollection(c);
+        c.addNote(n);
+        cr.save(c);
         return noteRepository.save(n);
     }
 }
