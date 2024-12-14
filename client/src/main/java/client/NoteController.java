@@ -95,6 +95,8 @@ public class NoteController {
 
     private final NoteService noteService = new NoteService();
 
+    private final String defaultCollectionName = "default";
+
 
     /**
      * An empty constructor for the NoteController
@@ -121,7 +123,7 @@ public class NoteController {
     public void clickNewCollection() {
         String name = collectionText.getText();
 
-        if(name.trim().equals("ALL")) {
+        if(name.trim().equals(defaultCollectionName)) {
             System.out.println("Cant name a collection ALL");
             createWarning("Cant name a collection ALL");
         }
@@ -308,7 +310,7 @@ public class NoteController {
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
-        collectionMenu.getItems().add(new MenuItem("ALL"));
+
         for(Collection c : collections){
             MenuItem item = new MenuItem(c.getName());
             item.setId(c.getId().toString());
@@ -320,9 +322,14 @@ public class NoteController {
 
     @FXML
     public void selectCollection(String id){
+        if (id == null){
+            throw new NullPointerException("id must be not null");
+        }
         String dataBase = "http://localhost:8080/collections/" + id;
         currentCollection = restTemplate.getForObject(dataBase, Collection.class);
+        currentCollection.setId((long) Integer.parseInt(id));
         collectionMenu.setText(currentCollection.getName());
+        refreshNotes();
     }
 
 
@@ -351,9 +358,22 @@ public class NoteController {
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
         //String dataBase2 = "http://localhost:8080/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
+
+        String database2 = "http://localhost:8080/notes";
+        restTemplate.postForObject(database2, newNote, Void.class);
+
+        Note[] notes = getNotesDB();
+        int nextId = (int) notes[notes.length-1].getId();
+        newNote.setId(nextId);
+
         String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
+        /*
+        if (currentCollection != defaultCollection){
+            String dataBase3 = "http://localhost:8080/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
+            restTemplate.postForObject(dataBase3, newNote, Void.class);
+        }*/
         refreshNotes();
 
         noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
@@ -370,7 +390,12 @@ public class NoteController {
             }
         }
          */
-        System.out.println("WHDIUHADUUW");
+    }
+
+
+    public Note[] getNotesFromCollectionsDatabase() {
+        String database = "http://localhost:8080/collections" + "/" + currentCollection.getId() + "/notes";
+        return restTemplate.getForObject(database, Note[].class);
     }
 
     /**
@@ -379,7 +404,7 @@ public class NoteController {
      */
     public void refreshNotes() {
         System.out.println("Notes refreshed");
-        allNotes = FXCollections.observableArrayList(getNotesDB());
+        allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
         //List<Note> currentCollectionNotesList = currentCollection.getNotes();
         //ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
         List<Note> noteList = allNotes;
@@ -471,7 +496,7 @@ public class NoteController {
         Collection[] collections = getAllCollections();
         if(collections.length == 0){
             defaultCollection = new Collection();
-            defaultCollection.setName("ALL");
+            defaultCollection.setName(defaultCollectionName);
 
             Note[] notesDB = getNotesDB();
             if (notesDB == null) {
@@ -486,6 +511,7 @@ public class NoteController {
 
             String database = "http://localhost:8080/collections";
             restTemplate.postForObject(database, requestEntity, Void.class);
+            defaultCollection.setId((long) 1);
         }else{
             for(Collection c : collections){
                 if(c.getId() == 1){
