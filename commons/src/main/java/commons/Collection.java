@@ -86,6 +86,20 @@ public class Collection {
     }
 
     /**
+     * Checker for checking if a collection contains a note by ID
+     * @param id the ID of the note that is to be checked
+     * @return returns Boolean, true if the collection contains the note with ID, false if it doesn't.
+     */
+    public Boolean contains(int id){
+        for (Note k : this.notes) {
+           if (k.getId() == id) {
+               return true;
+           }
+        }
+        return false;
+    }
+
+    /**
      * This method removes a note from the collection
      * @param note
      */

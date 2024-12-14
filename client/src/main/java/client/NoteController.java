@@ -79,7 +79,7 @@ public class NoteController {
     private WebView htmlPreview;
 
     @FXML
-    private TableColumn<Note, Void> collectionColumn;
+    private TableColumn<Note, String> collectionColumn;
 
     private boolean isEditing = false;
     private Note selectedNote = null;
@@ -310,6 +310,8 @@ public class NoteController {
 
         long id = note.getId();
 
+        currentCollection.removeNote(note); // fixes an important problem
+
         String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
@@ -327,6 +329,22 @@ public class NoteController {
     public Collection[] getAllCollections(){
         String dataBase = "http://localhost:8080/collections";
         return restTemplate.getForObject(dataBase, Collection[].class);
+    }
+
+
+    /**
+     * Function that gets the collection which contains a given note
+     * @param noteId ID of the note for which the collection should be found
+     * @return returns the Collection object which is parent to the note
+     */
+    public Collection getCollectionFromNoteInefficient(int noteId){
+        Collection[] allCollt = getAllCollections();
+        for (int i = 0; i < allCollt.length; i++) {
+            if (allCollt[i].contains(noteId)){
+                return allCollt[i];
+            }
+        }
+        return defaultCollection;
     }
 
     /**
@@ -405,20 +423,12 @@ public class NoteController {
         }*/
         refreshNotes();
 
+        currentCollection.addNote(newNote);
+
         noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
         noteContainer.edit(currentCollection.getNotes().size() - 1, notesColumn);
-        /* This does not really work, as a few notes may have the same name
-        ObservableList<Note> allNotes = noteContainer.getItems();
-        if (allNotes != null && !allNotes.isEmpty()) {
-            // Find the new note by matching the title (or other properties if needed)
-            for (Note note : allNotes) {
-                if (note.getTitle().equals(newNote.getTitle())) {
-                    noteContainer.getSelectionModel().select(note);
-                    break;
-                }
-            }
-        }
-         */
+
+        //System.out.println(currentCollection.getNotes().size());
     }
 
 
@@ -432,6 +442,15 @@ public class NoteController {
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
+
+        // sets visibility of collectionsColumn based on if the user is typing
+        if (searchField.getText().isEmpty()) {
+            collectionColumn.setVisible(false);
+        }
+        else {
+            collectionColumn.setVisible(true);
+        }
+
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
         //List<Note> currentCollectionNotesList = currentCollection.getNotes();
@@ -442,6 +461,25 @@ public class NoteController {
         noteContainer.setItems((ObservableList<Note>) noteList);
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
+
+        /*
+        String database = "http://localhost:8080/notes/c/";
+        Map<Integer, String> noteToCollectionMapping = new HashMap<>();
+        for (Note note : noteList) {
+            try {
+                Collection collection = restTemplate.getForObject(database + note.getId(), Collection.class);
+                assert collection != null;
+                noteToCollectionMapping.put((int) note.getId(), collection.getName());
+            } catch (Exception e) {
+                noteToCollectionMapping.put((int) note.getId(), "Unknown");
+                e.printStackTrace();
+            }
+        }*/
+
+        collectionColumn.setCellValueFactory(cellData -> {
+           int id = (int) cellData.getValue().getId();
+           return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
+        });
     }
 
     /**
@@ -546,6 +584,7 @@ public class NoteController {
             }
         }
 
+        collectionColumn.setVisible(false); // set collection to invisible
         currentCollection = defaultCollection;
 
         collectionMenu.setText(currentCollection.getName());
@@ -619,6 +658,15 @@ public class NoteController {
             }
             return;
         }
+
+        // sets visibility of collectionsColumn based on if the user is typing
+        if (searchField.getText().isEmpty()) {
+            collectionColumn.setVisible(false);
+        }
+        else {
+            collectionColumn.setVisible(true);
+        }
+
         // Update TableView to display filtered notes
         //highlightTextInNotes(filteredNotes,searchQuery);
         allNotes.sort(Comparator.comparingInt(Note::getPosition));
