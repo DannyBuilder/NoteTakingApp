@@ -60,7 +60,7 @@
                         <TableView fx:id="noteContainer" layoutY="39.0" prefHeight="483.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
                             <columns>
                                 <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
-                                <TableColumn fx:id="deleteColumn" prefWidth="81.0" text="delete" />
+                                <TableColumn fx:id="colelctionColumn" prefWidth="81.0" text="Collection" />
 
                             </columns>
                         </TableView>
@@ -106,7 +106,7 @@
                                 </Label>
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
                                 <Button fx:id="newCollectionButton" layoutX="298.0" layoutY="27.0" mnemonicParsing="false" onAction="#clickNewCollection" prefHeight="25.0" prefWidth="50.0" text="ADD" />
-                                <Button layoutX="363.0" layoutY="27.0" mnemonicParsing="false" text="DELETE" />
+                                <Button fx:id="collectionDeleteButton" layoutX="363.0" layoutY="27.0" mnemonicParsing="false" onAction="#clickDeleteCollection" text="DELETE" />
                                 <TextArea fx:id="collectionText" layoutX="221.0" layoutY="27.0" prefHeight="0.0" prefWidth="67.0" />
                                   <Label alignment="CENTER" layoutX="56.0" layoutY="27.0" prefHeight="25.0" prefWidth="97.0" text="Collection:">
                                       <font>

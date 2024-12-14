@@ -1,5 +1,6 @@
 package client;
 
+import javafx.scene.control.cell.PropertyValueFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import commons.Collection;
@@ -77,6 +78,9 @@ public class NoteController {
     @FXML
     private WebView htmlPreview;
 
+    @FXML
+    private TableColumn<Note, Void> collectionColumn;
+
     private boolean isEditing = false;
     private Note selectedNote = null;
     private Collection currentCollection = null;
@@ -111,6 +115,31 @@ public class NoteController {
      */
     public NoteController(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
+    }
+
+    @FXML
+    public void clickDeleteCollection(){
+        if(currentCollection.getId() == defaultCollection.getId()){
+            createWarning("Deleting default collection is not possible!");
+        }else{
+            List<Note> notes = currentCollection.getNotes();
+            for(Note note : notes){
+                deleteNote(note);
+            }
+            System.out.println("We have an arror here!");
+            String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
+            try {
+                restTemplate.delete(dataBase);
+                System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
+            } catch (Exception e) {
+                logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
+            }
+            currentCollection = defaultCollection;
+            currentCollection.setId(defaultCollection.getId());
+            collectionMenu.setText(currentCollection.getName());
+            refreshCollections();
+            refreshNotes();
+        }
     }
 
     /**
@@ -281,7 +310,7 @@ public class NoteController {
 
         long id = note.getId();
 
-        String dataBaseNoteDelete = "http://localhost:8080/notes/" + id;
+        String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
             System.out.println("Successfully deleted note with ID: " + id);
@@ -483,9 +512,6 @@ public class NoteController {
     }
 
 
-    @FXML
-    private TableColumn<Note, Void> deleteColumn;
-
     /**
      * This is ran when the NoteController is innitiliazed.
      * The app is loaded, refreshed and everything is fetched
@@ -522,7 +548,9 @@ public class NoteController {
 
         currentCollection = defaultCollection;
 
-        setupDeleteColumn();
+        collectionMenu.setText(currentCollection.getName());
+
+        //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
         setupKeybindListener();
@@ -623,6 +651,7 @@ public class NoteController {
         return renderer.render(document);
     }
 
+
     /**
      * Sets up the delete button in the delete column of the notes table.
      * Each row displays a "Delete" button, which, when clicked,
@@ -630,9 +659,9 @@ public class NoteController {
      * The button is styled with red text and bold font.
      * It only appears when the row is not empty.
      */
+    /*
     public void setupDeleteColumn() {
-        /*
-        deleteColumn.setCellFactory(col -> new TableCell<>() {
+        collectionColumn.setCellFactory(col -> new TableCell<>() {
             private final Button deleteButton = new Button("Delete");
 
             {
@@ -658,8 +687,14 @@ public class NoteController {
             }
         });
 
-         */
+
     }
+    */
+   /*
+    public void setupColletionColumn(){
+        notesColumn.setCellFactory(colulmn -> new TableCell<>());
+    }
+    */
 
     private void setupKeybindListener() {
         new KeyBindListener(descriptionTextBox);

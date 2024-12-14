@@ -63,10 +63,11 @@ public class CollectionController {
      * a given ID from database
      * @param id
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping(value = "/{id}")
     @ResponseBody
     public void deleteCollection(@PathVariable Long id){
-        cr.deleteById(id);
+        Collection c = cr.findById(id).get();
+        cr.delete(c);
     }
 
     /**
@@ -97,6 +98,17 @@ public class CollectionController {
         c.addNote(n);
         cr.save(c);
         return noteRepository.save(n);
+    }
+
+
+    @DeleteMapping(value ="/{id}/notes/{noteId}")
+    @ResponseBody
+    public void deleteNote(@PathVariable Long id, @PathVariable Long noteId){
+        Collection c = cr.findById(id).get();
+        Note n = noteRepository.findById(noteId).get();
+        c.removeNote(n);
+        cr.save(c);
+        noteRepository.delete(n);
     }
 }
 
