@@ -2,6 +2,8 @@ package commons ;
 import jakarta.persistence.*;
 
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -143,6 +145,18 @@ public class Note {
                 "\ntext: " + text +
                 '\n';
     }
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
+
+    public List<EmbeddedFile> getEmbeddedFiles() {
+        return embeddedFiles;
+    }
+
+    public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
+        this.embeddedFiles = embeddedFiles;
+    }
+
 }
 
 
