@@ -1,5 +1,8 @@
 package client;
 
+import javafx.scene.control.cell.PropertyValueFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import commons.Collection;
 import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
@@ -13,12 +16,10 @@ import javafx.scene.web.WebView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,8 +78,14 @@ public class NoteController {
     @FXML
     private WebView htmlPreview;
 
+    @FXML
+    private TableColumn<Note, Void> collectionColumn;
+
     private boolean isEditing = false;
     private Note selectedNote = null;
+    private Collection currentCollection = null;
+
+    private Collection defaultCollection = null;
 
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
@@ -91,6 +98,9 @@ public class NoteController {
     private boolean isSearching = false;
 
     private final NoteService noteService = new NoteService();
+
+    private final String defaultCollectionName = "default";
+
 
     /**
      * An empty constructor for the NoteController
@@ -107,6 +117,31 @@ public class NoteController {
         this.restTemplate = restTemplate;
     }
 
+    @FXML
+    public void clickDeleteCollection(){
+        if(currentCollection.getId() == defaultCollection.getId()){
+            createWarning("Deleting default collection is not possible!");
+        }else{
+            List<Note> notes = currentCollection.getNotes();
+            for(Note note : notes){
+                deleteNote(note);
+            }
+            System.out.println("We have an arror here!");
+            String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
+            try {
+                restTemplate.delete(dataBase);
+                System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
+            } catch (Exception e) {
+                logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
+            }
+            currentCollection = defaultCollection;
+            currentCollection.setId(defaultCollection.getId());
+            collectionMenu.setText(currentCollection.getName());
+            refreshCollections();
+            refreshNotes();
+        }
+    }
+
     /**
      * This method takes the text from
      * the collectionText component and creates
@@ -117,12 +152,24 @@ public class NoteController {
     public void clickNewCollection() {
         String name = collectionText.getText();
 
-        Collection c = new Collection();
-        c.setName(name);
+        if(name.trim().equals(defaultCollectionName)) {
+            System.out.println("Cant name a collection ALL");
+            createWarning("Cant name a collection ALL");
+        }
+        else{
+            Collection c = new Collection();
+            c.setName(name);
+            List<Note> notes = new ArrayList<>();
+            c.setNotes(notes);
 
-        String dataBase = "http://localhost:8080/collections";
-        restTemplate.postForObject(dataBase,c, Void.class);
-        refreshNotes();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
+
+            String dataBase = "http://localhost:8080/collections";
+            restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            refreshNotes();
+        }
     }
 
     /**
@@ -263,7 +310,7 @@ public class NoteController {
 
         long id = note.getId();
 
-        String dataBaseNoteDelete = "http://localhost:8080/notes/" + id;
+        String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
             System.out.println("Successfully deleted note with ID: " + id);
@@ -287,14 +334,31 @@ public class NoteController {
      * be shown in the collectionMenu component,
      * this functionality should still be added to UI
      */
+    @FXML
     public void refreshCollections(){
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
+
         for(Collection c : collections){
             MenuItem item = new MenuItem(c.getName());
+            item.setId(c.getId().toString());
+            item.setOnAction(event -> selectCollection(item.getId()));
             collectionMenu.getItems().add(item);
         }
+        refreshNotes();
+    }
+
+    @FXML
+    public void selectCollection(String id){
+        if (id == null){
+            throw new NullPointerException("id must be not null");
+        }
+        String dataBase = "http://localhost:8080/collections/" + id;
+        currentCollection = restTemplate.getForObject(dataBase, Collection.class);
+        currentCollection.setId((long) Integer.parseInt(id));
+        collectionMenu.setText(currentCollection.getName());
+        refreshNotes();
     }
 
 
@@ -321,13 +385,28 @@ public class NoteController {
         System.out.println("Creating " + newNote.toString());
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        String dataBase = "http://localhost:8080/notes";
+        //String dataBase2 = "http://localhost:8080/notes";
+        //restTemplate.postForObject(dataBase2, newNote, Void.class);
+
+        String database2 = "http://localhost:8080/notes";
+        restTemplate.postForObject(database2, newNote, Void.class);
+
+        Note[] notes = getNotesDB();
+        int nextId = (int) notes[notes.length-1].getId();
+        newNote.setId(nextId);
+
+        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
+        /*
+        if (currentCollection != defaultCollection){
+            String dataBase3 = "http://localhost:8080/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
+            restTemplate.postForObject(dataBase3, newNote, Void.class);
+        }*/
         refreshNotes();
 
-        noteContainer.getSelectionModel().select(getNotesDB().length - 1);
-        noteContainer.edit(getNotesDB().length - 1, notesColumn);
+        noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
+        noteContainer.edit(currentCollection.getNotes().size() - 1, notesColumn);
         /* This does not really work, as a few notes may have the same name
         ObservableList<Note> allNotes = noteContainer.getItems();
         if (allNotes != null && !allNotes.isEmpty()) {
@@ -342,17 +421,25 @@ public class NoteController {
          */
     }
 
+
+    public Note[] getNotesFromCollectionsDatabase() {
+        String database = "http://localhost:8080/collections" + "/" + currentCollection.getId() + "/notes";
+        return restTemplate.getForObject(database, Note[].class);
+    }
+
     /**
      * This method accepts a list of titles and prints them out as
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
         System.out.println("Notes refreshed");
-        allNotes = FXCollections.observableArrayList(getNotesDB());
-        ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
+        allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
+        //List<Note> currentCollectionNotesList = currentCollection.getNotes();
+        //ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
+        List<Note> noteList = allNotes;
         noteList.sort(Comparator.comparingInt(Note::getPosition));
         noteContainer.getItems().clear();
-        noteContainer.setItems(noteList);
+        noteContainer.setItems((ObservableList<Note>) noteList);
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
@@ -425,16 +512,45 @@ public class NoteController {
     }
 
 
-    @FXML
-    private TableColumn<Note, Void> deleteColumn;
-
     /**
      * This is ran when the NoteController is innitiliazed.
      * The app is loaded, refreshed and everything is fetched
      */
     @FXML
     public void initialize() {
-        setupDeleteColumn();
+
+        Collection[] collections = getAllCollections();
+        if(collections.length == 0){
+            defaultCollection = new Collection();
+            defaultCollection.setName(defaultCollectionName);
+
+            Note[] notesDB = getNotesDB();
+            if (notesDB == null) {
+                notesDB = new Note[0];
+            }
+            List<Note> allNoteList = Arrays.stream(notesDB).toList();
+            defaultCollection.setNotes(allNoteList);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
+
+            String database = "http://localhost:8080/collections";
+            restTemplate.postForObject(database, requestEntity, Void.class);
+            defaultCollection.setId((long) 1);
+        }else{
+            for(Collection c : collections){
+                if(c.getId() == 1){
+                    defaultCollection = c;
+                }
+            }
+        }
+
+        currentCollection = defaultCollection;
+
+        collectionMenu.setText(currentCollection.getName());
+
+        //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
         setupKeybindListener();
@@ -535,6 +651,7 @@ public class NoteController {
         return renderer.render(document);
     }
 
+
     /**
      * Sets up the delete button in the delete column of the notes table.
      * Each row displays a "Delete" button, which, when clicked,
@@ -542,9 +659,9 @@ public class NoteController {
      * The button is styled with red text and bold font.
      * It only appears when the row is not empty.
      */
+    /*
     public void setupDeleteColumn() {
-        /*
-        deleteColumn.setCellFactory(col -> new TableCell<>() {
+        collectionColumn.setCellFactory(col -> new TableCell<>() {
             private final Button deleteButton = new Button("Delete");
 
             {
@@ -570,8 +687,14 @@ public class NoteController {
             }
         });
 
-         */
+
     }
+    */
+   /*
+    public void setupColletionColumn(){
+        notesColumn.setCellFactory(colulmn -> new TableCell<>());
+    }
+    */
 
     private void setupKeybindListener() {
         new KeyBindListener(descriptionTextBox);

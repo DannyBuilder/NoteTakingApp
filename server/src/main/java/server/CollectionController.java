@@ -2,6 +2,7 @@ package server;
 
 import commons.Collection;
 import commons.Note;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import server.database.CollectionRepository;
@@ -27,6 +28,15 @@ public class CollectionController {
     }
 
     /**
+     * This method is used to get ONE collection from database
+     * @param id id of collection
+     * @return a single collection
+     */
+    @GetMapping("/{id}")
+    @ResponseBody
+    public Collection getCollection(@PathVariable Long id) { return cr.findById(id).orElse(null); }
+
+    /**
      * This method is used to get all collections form database
      * @return a list of collections
      */
@@ -41,7 +51,7 @@ public class CollectionController {
      * @param c
      * @return collection
      */
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Collection addCollection(@RequestBody Collection c){
         return cr.save(c);
@@ -53,10 +63,11 @@ public class CollectionController {
      * a given ID from database
      * @param id
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping(value = "/{id}")
     @ResponseBody
     public void deleteCollection(@PathVariable Long id){
-        cr.deleteById(id);
+        Collection c = cr.findById(id).get();
+        cr.delete(c);
     }
 
     /**
@@ -77,13 +88,28 @@ public class CollectionController {
      * @param noteId
      * @return note
      */
-    @PostMapping("/{id}/notes/{noteId}")
+    @PostMapping(value = "/{id}/notes/{noteId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Note addNote(@PathVariable Long id, @PathVariable Long noteId){
         Collection c = cr.findById(id).get();
         Note n = noteRepository.findById(noteId).get();
 
         n.setCollection(c);
+        c.addNote(n);
+        cr.save(c);
         return noteRepository.save(n);
     }
+
+
+    @DeleteMapping(value ="/{id}/notes/{noteId}")
+    @ResponseBody
+    public void deleteNote(@PathVariable Long id, @PathVariable Long noteId){
+        Collection c = cr.findById(id).get();
+        Note n = noteRepository.findById(noteId).get();
+        c.removeNote(n);
+        cr.save(c);
+        noteRepository.delete(n);
+    }
 }
+
+
