@@ -1,4 +1,6 @@
 package commons ;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
@@ -17,9 +19,9 @@ public class Note {
     private String text;
     private int position;
 
-
     @ManyToOne
-    @JoinColumn(name = "collection_id")
+    @JsonBackReference
+    //@JoinColumn(name = "collection_id")
     private Collection collection;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
@@ -98,23 +100,23 @@ public class Note {
         return position;
     }
 
-
     /**
-     * A regular setter for collection
-     * @param collection
+     * A setter for setting the collection
+     *
+     * @param collection collection
      */
     public void setCollection(Collection collection) {
         this.collection = collection;
     }
 
     /**
-     *A regular getter for collection
-     * @return collection of the note
+     * A getter for getting the collection
+     *
+     * @return collection
      */
     public Collection getCollection() {
         return collection;
     }
-
 
     /**
      * A regular equals method based on ID of the note
