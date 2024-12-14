@@ -65,33 +65,33 @@
 
                             </columns>
                         </TableView>
-                    <Button fx:id="arrowRight" alignment="CENTER" contentDisplay="CENTER" layoutX="175.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowRight" prefHeight="33.0" prefWidth="33.0" text="→" textAlignment="CENTER">
-                        <font>
-                            <Font name="Wide Latin" size="14.0" />
-                        </font>
-                    </Button>
-                    <Button fx:id="arrowDown" alignment="CENTER" contentDisplay="CENTER" layoutX="128.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowDown" prefHeight="33.0" prefWidth="33.0" text="↓" textAlignment="CENTER">
-                        <font>
-                            <Font name="Wide Latin" size="14.0" />
-                        </font>
-                    </Button>
-                    <Button fx:id="arrowUp" alignment="CENTER" contentDisplay="CENTER" layoutX="95.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowUp" prefHeight="33.0" prefWidth="33.0" text="↑" textAlignment="CENTER">
-                        <font>
-                            <Font name="Wide Latin" size="14.0" />
-                        </font>
-                    </Button>
-                    <Button fx:id="delNote" alignment="CENTER" contentDisplay="CENTER" layoutX="47.0" layoutY="537.0" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickDelNote" prefHeight="33.0" prefWidth="33.0" text="-" textAlignment="CENTER">
-                        <font>
-                            <Font name="Segoe UI" size="18.0" />
-                        </font>
-                    </Button>
-                    <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" layoutX="14.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="+" textAlignment="CENTER">
-                        <font>
-                            <Font name="Segoe UI" size="16.0" />
-                        </font>
-                    </Button>
-                    <TextField fx:id="searchField" layoutY="14.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
-                    <Label layoutX="208.0" layoutY="14.0" prefHeight="25.0" prefWidth="19.0" style="-fx-background-color: transparent;" text="🔍" />
+                        <Button fx:id="arrowRight" alignment="CENTER" contentDisplay="CENTER" layoutX="175.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowRight" prefHeight="33.0" prefWidth="33.0" text="→" textAlignment="CENTER">
+                            <font>
+                                <Font name="Wide Latin" size="14.0" />
+                            </font>
+                        </Button>
+                        <Button fx:id="arrowDown" alignment="CENTER" contentDisplay="CENTER" layoutX="128.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowDown" prefHeight="33.0" prefWidth="33.0" text="↓" textAlignment="CENTER">
+                            <font>
+                                <Font name="Wide Latin" size="14.0" />
+                            </font>
+                        </Button>
+                        <Button fx:id="arrowUp" alignment="CENTER" contentDisplay="CENTER" layoutX="95.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowUp" prefHeight="33.0" prefWidth="33.0" text="↑" textAlignment="CENTER">
+                            <font>
+                                <Font name="Wide Latin" size="14.0" />
+                            </font>
+                        </Button>
+                        <Button fx:id="delNote" alignment="CENTER" contentDisplay="CENTER" layoutX="47.0" layoutY="537.0" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickDelNote" prefHeight="33.0" prefWidth="33.0" text="-" textAlignment="CENTER">
+                            <font>
+                                <Font name="Segoe UI" size="18.0" />
+                            </font>
+                        </Button>
+                        <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" layoutX="14.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="+" textAlignment="CENTER">
+                            <font>
+                                <Font name="Segoe UI" size="16.0" />
+                            </font>
+                        </Button>
+                        <TextField fx:id="searchField" layoutY="14.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
+                        <Label layoutX="208.0" layoutY="14.0" prefHeight="25.0" prefWidth="19.0" style="-fx-background-color: transparent;" text="🔍" />
                     </children>
                 </AnchorPane>
                 <ScrollPane prefWidth="437.0">
