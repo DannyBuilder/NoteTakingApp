@@ -28,6 +28,18 @@ public class NoteTest {
     }
 
     @Test
+    public void equalsTest(){
+        var a = new Note();
+        var b = new Note();
+        a.setId(2);
+        b.setId(2);
+        assertEquals(a,b);
+        assertEquals(a.hashCode(),b.hashCode());
+        a.setTitle("TestCase");
+        assertEquals(a,b);
+    }
+
+    @Test
     public void notEqualsHashCode() {
         var a = new Note();
         var b = new Note();
@@ -45,5 +57,13 @@ public class NoteTest {
         n.setText("123");
         n.setTitle("123");
         assertEquals(n.toString(), "Note:\ntitle: 123\ntext: 123\n");
+    }
+
+    @Test
+    public void toStringTest2(){
+        var n = new Note();
+        n.setText("1234");
+        n.setTitle("123");
+        assertNotEquals(n.toString(), "Note:\ntitle: 123\ntext: 123\n");
     }
 }
