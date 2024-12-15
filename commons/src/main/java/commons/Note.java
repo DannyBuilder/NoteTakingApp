@@ -1,8 +1,11 @@
 package commons ;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -21,10 +24,13 @@ public class Note {
     @ManyToMany
     private Set<Tag> tags = new HashSet<>();
 
-
     @ManyToOne
-    @JoinColumn(name = "collection_id")
+    @JsonBackReference
+    //@JoinColumn(name = "collection_id")
     private Collection collection;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
 
     /**
      * A default constructor - Make sure that the code compiles
@@ -99,23 +105,23 @@ public class Note {
         return position;
     }
 
-
     /**
-     * A regular setter for collection
-     * @param collection
+     * A setter for setting the collection
+     *
+     * @param collection collection
      */
     public void setCollection(Collection collection) {
         this.collection = collection;
     }
 
     /**
-     *A regular getter for collection
-     * @return collection of the note
+     * A getter for getting the collection
+     *
+     * @return collection
      */
     public Collection getCollection() {
         return collection;
     }
-
 
     /**
      * A regular equals method based on ID of the note
@@ -168,6 +174,22 @@ public class Note {
     public void setTags(Set<Tag> tags) {
         this.tags = tags;
     }
+    /**
+     * Gets the list of embedded files associated with the note.
+     * @return A {@link List} of {@link EmbeddedFile} objects.
+     */
+    public List<EmbeddedFile> getEmbeddedFiles() {
+        return embeddedFiles;
+    }
+
+    /**
+     * Sets the list of embedded files associated with the note.
+     * @param embeddedFiles A {@link List} of {@link EmbeddedFile} objects to associate with the note.
+     */
+    public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
+        this.embeddedFiles = embeddedFiles;
+    }
+
 }
 
 

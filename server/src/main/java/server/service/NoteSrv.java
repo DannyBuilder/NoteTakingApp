@@ -23,6 +23,17 @@ public class NoteSrv {
     @Autowired
     private NoteRepository noteRepository;
 
+
+    /**
+     * This method is used to save a Note entity along with associated Tag entities.
+     *
+     * First, it parses the text of the note to identify tags. These new or existing tags get saved in the database.
+     * The tags are then linked to the note. Finally, the note, with its tags, is saved to the database.
+     *
+     * @param note The Note entity which is to be saved, with the text containing hashtags.
+     * @return Note This returns the saved Note entity, with associated tags.
+     *
+     */
     public Note saveNoteWithTags(Note note) {
         Set<Tag> tags = parseTags(note.getText());
 
@@ -36,6 +47,16 @@ public class NoteSrv {
         return noteRepository.save(note);
     }
 
+    /**
+     * This method is used to parse hashtags from a provided text.
+     *
+     * It identifies hashtags within the text, fetches or creates corresponding Tag entities,
+     * and returns a Set of these tags.
+     * For the new tag, it gets created and added to the set without being saved.
+     *
+     * @param text This is a string from where hashtags need to be extracted.
+     * @return Set<Tag> This returns a Set of tags identified from the input text.
+     */
     private Set<Tag> parseTags(String text) {
         Pattern pattern = Pattern.compile("\\B#\\w+"); // Matches hashtags like #tag
         Matcher matcher = pattern.matcher(text);
@@ -51,6 +72,19 @@ public class NoteSrv {
         return tags;
     }
 
+    /**
+     * This method processes the text of a Note entity, replacing note title markers with actual HTML links.
+     *
+     * More specifically, it looks for markers in the format [[Any Text]], attempting to match 'Any Text' with
+     * the title of an existing note. If a matching note is found, it replaces the marker with a clickable link
+     * to the note. If no matching note is found, the marker is replaced with a 'Note not found' message.
+     *
+     * Note links have the following format: http://localhost:8080/notes/<noteId>
+     *
+     * @param note The Note entity whose text is to be processed.
+     * @return String This returns the processed text with note title markers replaced as described.
+     *
+     */
     public String createLinksInNotes(Note note) {
         String noteText = note.getText();
 
@@ -80,9 +114,15 @@ public class NoteSrv {
     }
 
 
-    /*
-     * This method receives a list of tag names and returns all notes that have at least one of the tags.
-     * @param tagNames A list of tag names to search for.
+    /**
+     * This method fetches and returns all distinct notes associated with any of the specified tags.
+     *
+     * It uses the tag names provided in the input list to search for corresponding Tag entities in the repository.
+     * The method then fetches all Note entities associated with these tags, taking care to ensure that the
+     * returned list of notes doesn't contain any duplicates.
+     *
+     * @param tagNames A list of tag names for which associated notes are to be found.
+     * @return List<Note> This returns a list of distinct Note entities associated with any of the specified tags.
      */
     public List<Note> findNotesByTags(List<String> tagNames) {
         return noteRepository.findDistinctByTagsNameIn(tagNames);

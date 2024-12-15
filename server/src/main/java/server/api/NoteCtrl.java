@@ -17,6 +17,18 @@ public class NoteCtrl {
         this.noteService = noteService;
     }
 
+
+    /**
+     * This method is a GET request mapping that returns a list of Notes associated with the specified tags.
+     *
+     * It's accessible via the '/filter' endpoint and expects a list of tags as request parameters.
+     * It fetches the corresponding notes using the findNotesByTags method of the noteService,
+     * wraps them in a ResponseEntity with an HTTP status code of 200 (OK) and returns the result.
+     *
+     * @param tags A list of tags for which associated Note entities are to be fetched.
+     * @return ResponseEntity<List<Note>> This returns a ResponseEntity containing a list of Notes associated with the input tags and an HTTP status code.
+     *
+     */
     @RequestMapping(value = "/filter", method = RequestMethod.GET)
     public ResponseEntity<List<Note>> getNotesByTags(@RequestParam List<String> tags) {
         return new ResponseEntity<>(noteService.findNotesByTags(tags), HttpStatus.OK);

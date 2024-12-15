@@ -64,6 +64,32 @@ public class Content {
     }
 
 
+
+    /**
+     * This method processes the input text and replaces all hashtags with corresponding Markdown links.
+     *
+     * It first defines a regex pattern that matches hashtags in the text. Then it goes through the text and replaces
+     * each found hashtag with a Markdown link that leads to the "/tag/" page followed by the name of the tag.
+     *
+     * @param text The input string containing hashtags.
+     * @return String This returns the processed string with hashtags replaced by Markdown links.
+     */
+
+    private String replaceTagsWithMarkdownLinks(String text) {
+        Pattern pattern = Pattern.compile("(\\s|^)#(\\w+)");
+        Matcher matcher = pattern.matcher(text);
+        StringBuffer sb = new StringBuffer();
+
+        while (matcher.find()) {
+            // Matched hashtags are replaced by Markdown links
+            matcher.appendReplacement(sb, " [" + matcher.group(2) + "](/tag/" + matcher.group(2) + ")");
+        }
+
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
+
     public Long getContentID() {
         return contentID;
     }
@@ -86,19 +112,6 @@ public class Content {
 
     public void setText(String text) {
         this.text = replaceTagsWithMarkdownLinks(text);
-    }
-    private String replaceTagsWithMarkdownLinks(String text) {
-        Pattern pattern = Pattern.compile("(\\s|^)#(\\w+)");
-        Matcher matcher = pattern.matcher(text);
-        StringBuffer sb = new StringBuffer();
-
-        while (matcher.find()) {
-            // Matched hashtags are replaced by markdown links
-            matcher.appendReplacement(sb, " [" + matcher.group(2) + "](/tag/" + matcher.group(2) + ")");
-        }
-
-        matcher.appendTail(sb);
-        return sb.toString();
     }
 
 

@@ -1,20 +1,33 @@
 package client;
 
+import javafx.scene.control.cell.PropertyValueFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import commons.Collection;
+import commons.EmbeddedFile;
 import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
+import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestTemplate;
-
 import java.util.*;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 
+import java.io.File;
+import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -70,8 +83,19 @@ public class NoteController {
     @FXML
     private WebView htmlPreview;
 
+    @FXML
+    private Button embedFileButton;
+
+    @FXML
+    private ListView<HBox> embeddedFilesList;
+
+    private TableColumn<Note, Void> collectionColumn;
+
     private boolean isEditing = false;
     private Note selectedNote = null;
+    private Collection currentCollection = null;
+
+    private Collection defaultCollection = null;
 
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
@@ -84,6 +108,9 @@ public class NoteController {
     private boolean isSearching = false;
 
     private final NoteService noteService = new NoteService();
+
+    private final String defaultCollectionName = "default";
+
 
     /**
      * An empty constructor for the NoteController
@@ -100,6 +127,31 @@ public class NoteController {
         this.restTemplate = restTemplate;
     }
 
+    @FXML
+    public void clickDeleteCollection(){
+        if(currentCollection.getId() == defaultCollection.getId()){
+            createWarning("Deleting default collection is not possible!");
+        }else{
+            List<Note> notes = currentCollection.getNotes();
+            for(Note note : notes){
+                deleteNote(note);
+            }
+            System.out.println("We have an arror here!");
+            String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
+            try {
+                restTemplate.delete(dataBase);
+                System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
+            } catch (Exception e) {
+                logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
+            }
+            currentCollection = defaultCollection;
+            currentCollection.setId(defaultCollection.getId());
+            collectionMenu.setText(currentCollection.getName());
+            refreshCollections();
+            refreshNotes();
+        }
+    }
+
     /**
      * This method takes the text from
      * the collectionText component and creates
@@ -110,12 +162,24 @@ public class NoteController {
     public void clickNewCollection() {
         String name = collectionText.getText();
 
-        Collection c = new Collection();
-        c.setName(name);
+        if(name.trim().equals(defaultCollectionName)) {
+            System.out.println("Cant name a collection ALL");
+            createWarning("Cant name a collection ALL");
+        }
+        else{
+            Collection c = new Collection();
+            c.setName(name);
+            List<Note> notes = new ArrayList<>();
+            c.setNotes(notes);
 
-        String dataBase = "http://localhost:8080/collections";
-        restTemplate.postForObject(dataBase,c, Void.class);
-        refreshNotes();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
+
+            String dataBase = "http://localhost:8080/collections";
+            restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            refreshNotes();
+        }
     }
 
     /**
@@ -256,7 +320,7 @@ public class NoteController {
 
         long id = note.getId();
 
-        String dataBaseNoteDelete = "http://localhost:8080/notes/" + id;
+        String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
             System.out.println("Successfully deleted note with ID: " + id);
@@ -280,14 +344,31 @@ public class NoteController {
      * be shown in the collectionMenu component,
      * this functionality should still be added to UI
      */
+    @FXML
     public void refreshCollections(){
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
+
         for(Collection c : collections){
             MenuItem item = new MenuItem(c.getName());
+            item.setId(c.getId().toString());
+            item.setOnAction(event -> selectCollection(item.getId()));
             collectionMenu.getItems().add(item);
         }
+        refreshNotes();
+    }
+
+    @FXML
+    public void selectCollection(String id){
+        if (id == null){
+            throw new NullPointerException("id must be not null");
+        }
+        String dataBase = "http://localhost:8080/collections/" + id;
+        currentCollection = restTemplate.getForObject(dataBase, Collection.class);
+        currentCollection.setId((long) Integer.parseInt(id));
+        collectionMenu.setText(currentCollection.getName());
+        refreshNotes();
     }
 
 
@@ -315,13 +396,28 @@ public class NoteController {
 
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        String dataBase = "http://localhost:8080/notes";
+        //String dataBase2 = "http://localhost:8080/notes";
+        //restTemplate.postForObject(dataBase2, newNote, Void.class);
+
+        String database2 = "http://localhost:8080/notes";
+        restTemplate.postForObject(database2, newNote, Void.class);
+
+        Note[] notes = getNotesDB();
+        int nextId = (int) notes[notes.length-1].getId();
+        newNote.setId(nextId);
+
+        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
+        /*
+        if (currentCollection != defaultCollection){
+            String dataBase3 = "http://localhost:8080/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
+            restTemplate.postForObject(dataBase3, newNote, Void.class);
+        }*/
         refreshNotes();
 
-        noteContainer.getSelectionModel().select(getNotesDB().length - 1);
-        noteContainer.edit(getNotesDB().length - 1, notesColumn);
+        noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
+        noteContainer.edit(currentCollection.getNotes().size() - 1, notesColumn);
         /* This does not really work, as a few notes may have the same name
         ObservableList<Note> allNotes = noteContainer.getItems();
         if (allNotes != null && !allNotes.isEmpty()) {
@@ -336,17 +432,25 @@ public class NoteController {
          */
     }
 
+
+    public Note[] getNotesFromCollectionsDatabase() {
+        String database = "http://localhost:8080/collections" + "/" + currentCollection.getId() + "/notes";
+        return restTemplate.getForObject(database, Note[].class);
+    }
+
     /**
      * This method accepts a list of titles and prints them out as
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
         System.out.println("Notes refreshed");
-        allNotes = FXCollections.observableArrayList(getNotesDB());
-        ObservableList<Note> noteList = FXCollections.observableArrayList(getNotesDB());
+        allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
+        //List<Note> currentCollectionNotesList = currentCollection.getNotes();
+        //ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
+        List<Note> noteList = allNotes;
         noteList.sort(Comparator.comparingInt(Note::getPosition));
         noteContainer.getItems().clear();
-        noteContainer.setItems(noteList);
+        noteContainer.setItems((ObservableList<Note>) noteList);
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
@@ -420,16 +524,45 @@ public class NoteController {
     }
 
 
-    @FXML
-    private TableColumn<Note, Void> deleteColumn;
-
     /**
      * This is ran when the NoteController is innitiliazed.
      * The app is loaded, refreshed and everything is fetched
      */
     @FXML
     public void initialize() {
-        setupDeleteColumn();
+
+        Collection[] collections = getAllCollections();
+        if(collections.length == 0){
+            defaultCollection = new Collection();
+            defaultCollection.setName(defaultCollectionName);
+
+            Note[] notesDB = getNotesDB();
+            if (notesDB == null) {
+                notesDB = new Note[0];
+            }
+            List<Note> allNoteList = Arrays.stream(notesDB).toList();
+            defaultCollection.setNotes(allNoteList);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
+
+            String database = "http://localhost:8080/collections";
+            restTemplate.postForObject(database, requestEntity, Void.class);
+            defaultCollection.setId((long) 1);
+        }else{
+            for(Collection c : collections){
+                if(c.getId() == 1){
+                    defaultCollection = c;
+                }
+            }
+        }
+
+        currentCollection = defaultCollection;
+
+        collectionMenu.setText(currentCollection.getName());
+
+        //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
         setupKeybindListener();
@@ -455,23 +588,38 @@ public class NoteController {
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                saveNoteToDatabase();
-                if(searchField.getText().equals("")) {
-                    if (htmlPreview != null && selectedNote != null) {
-                        htmlPreview.getEngine().
-                                loadContent(markdownToHtml(selectedNote.getText()),
-                                        "text/html");
+                    saveNoteToDatabase();
+                    if(searchField.getText().equals("")) {
+                        if (htmlPreview != null && selectedNote != null) {
+                            htmlPreview.getEngine().
+                                    loadContent(markdownToHtml(selectedNote.getText()),
+                                            "text/html");
+                        }
                     }
-                }
-                else{
-                    if (htmlPreview != null && selectedNote != null) {
-                        htmlPreview.getEngine().
-                                loadContent(markdownToHtml(
-                                        noteService.highlightTextInNotes(selectedNote,
-                                                searchField.getText())), "text/html");
+                    else{
+                        if (htmlPreview != null && selectedNote != null) {
+                            htmlPreview.getEngine().
+                                    loadContent(markdownToHtml(
+                                            noteService.highlightTextInNotes(selectedNote,
+                                                    searchField.getText())), "text/html");
+                        }
                     }
-                }
                 });
+
+        // Add listener to note selection to toggle file UI elements
+        noteContainer.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            selectedNote = newValue;
+            refreshEmbeddedFiles();
+
+            // Show/Hide file-related UI elements based on whether a note is selected
+            boolean noteSelected = (selectedNote != null);
+            embedFileButton.setVisible(noteSelected);
+            embeddedFilesList.setVisible(noteSelected);
+        });
+
+        // Initially hide the file-related UI elements
+        embedFileButton.setVisible(false);
+        embeddedFilesList.setVisible(false);
     }
 
     /**
@@ -530,6 +678,7 @@ public class NoteController {
         return renderer.render(document);
     }
 
+
     /**
      * Sets up the delete button in the delete column of the notes table.
      * Each row displays a "Delete" button, which, when clicked,
@@ -537,9 +686,9 @@ public class NoteController {
      * The button is styled with red text and bold font.
      * It only appears when the row is not empty.
      */
+    /*
     public void setupDeleteColumn() {
-        /*
-        deleteColumn.setCellFactory(col -> new TableCell<>() {
+        collectionColumn.setCellFactory(col -> new TableCell<>() {
             private final Button deleteButton = new Button("Delete");
 
             {
@@ -565,8 +714,14 @@ public class NoteController {
             }
         });
 
-         */
+
     }
+    */
+   /*
+    public void setupColletionColumn(){
+        notesColumn.setCellFactory(colulmn -> new TableCell<>());
+    }
+    */
 
     private void setupKeybindListener() {
         new KeyBindListener(descriptionTextBox);
@@ -650,15 +805,15 @@ public class NoteController {
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
                 if (getIndex() >= 0 && getIndex() < getNotesDB().length) {
-                // Update the note title and save to the database
-                Note note = getTableView().getItems().get(getIndex());
-                note.setTitle(newValue);
-                updateNoteInDatabase(note);
+                    // Update the note title and save to the database
+                    Note note = getTableView().getItems().get(getIndex());
+                    note.setTitle(newValue);
+                    updateNoteInDatabase(note);
 
-                // Update the titleLabel if the edited note is selected
-                if (selectedNote != null && selectedNote.getId() == note.getId()) {
-                    titleLabel.setText(newValue);
-                }
+                    // Update the titleLabel if the edited note is selected
+                    if (selectedNote != null && selectedNote.getId() == note.getId()) {
+                        titleLabel.setText(newValue);
+                    }
                 }
             }
         });
@@ -690,6 +845,204 @@ public class NoteController {
         }
     }
 
+    /**
+     * Handles the embedding of a file into the currently selected note.
+     * Displays a file chooser to select a file, uploads it to the backend,
+     * updates the UI, and refreshes the embedded files list.
+     */
+    @FXML
+    public void embedFile() {
+        if (selectedNote == null) {
+            createWarning("Please select a note to embed a file.");
+            return;
+        }
 
+        FileChooser fileChooser = new FileChooser();
+        File selectedFile = fileChooser.showOpenDialog(null); // Opens file dialog
+
+        if (selectedFile != null) {
+            try {
+                // Prepare the URL for the backend API
+                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
+
+                // Create headers and body for the request
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+                MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+                body.add("file", new FileSystemResource(selectedFile));
+
+                HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+
+                // Send the request to the backend and get the response
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT, requestEntity, EmbeddedFile.class);
+
+                if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                    EmbeddedFile uploadedFile = response.getBody();
+
+                    // Add the uploaded file to the local embedded files list
+                    selectedNote.getEmbeddedFiles().add(uploadedFile);
+
+                    // Append the file name and ID to the descriptionTextBox
+                    String newEntry = "\"" + uploadedFile.getName() + "\"[" + uploadedFile.getId() + "]\n";
+                    descriptionTextBox.appendText("\n" + newEntry);
+
+                    // Refresh the embedded files list immediately
+                    refreshEmbeddedFiles(); // This ensures the UI is updated right after the file upload
+                } else {
+                    createWarning("Failed to upload file: Response was not OK.");
+                }
+
+            } catch (Exception e) {
+                createWarning("Failed to upload file: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+    }
+
+    /**
+     * Refreshes the list of embedded files displayed in the UI for the selected note.
+     * Clears the existing list and repopulates it with updated file data.
+     */
+    @FXML
+    private void refreshEmbeddedFiles() {
+        if (selectedNote == null || selectedNote.getEmbeddedFiles() == null) {
+            embeddedFilesList.getItems().clear();
+            return;
+        }
+
+        embeddedFilesList.getItems().clear();
+
+        // Loop through all embedded files and display them
+        selectedNote.getEmbeddedFiles().forEach(file -> {
+            // Create a horizontal box (HBox) to hold the file name and buttons
+            HBox fileItem = new HBox(10); // 10px spacing between elements
+            fileItem.setAlignment(Pos.CENTER_LEFT);
+
+            // Label to display the file name
+            Label fileNameLabel = new Label(file.getName());
+            fileNameLabel.setPrefWidth(200); // Set a fixed width for the label
+
+            // Rename button
+            Button renameButton = new Button("Rename");
+            renameButton.setOnAction(event -> renameFile(file));
+
+            // Delete button
+            Button deleteButton = new Button("-");
+            deleteButton.setStyle(
+                    "-fx-border-color: red; " +
+                            "-fx-border-width: 2px; " +
+                            "-fx-text-fill: red; " +
+                            "-fx-border-radius: 5px; " +
+                            "-fx-background-radius: 5px;"
+            );
+            deleteButton.setOnAction(event -> deleteFile(file));
+
+            // Add label and buttons to the HBox
+            fileItem.getChildren().addAll(fileNameLabel, renameButton, deleteButton);
+
+            // Add the HBox to the ListView (which displays the file item in the UI)
+            embeddedFilesList.getItems().add(fileItem);
+        });
+    }
+
+    /**
+     * Deletes a specified embedded file from the selected note.
+     * Sends a DELETE request to the backend, removes the file locally,
+     * updates the UI, and removes the file entry from the description text box.
+     * @param file The {@link EmbeddedFile} to be deleted.
+     */
+    @FXML
+    private void deleteFile(EmbeddedFile file) {
+        if (selectedNote == null) return;
+
+        try {
+            String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
+
+            // Send DELETE request with the file name as payload
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.TEXT_PLAIN);
+            HttpEntity<String> request = new HttpEntity<>(file.getName(), headers);
+
+            restTemplate.exchange(url, HttpMethod.DELETE, request, Void.class);
+
+            // Remove the file locally
+            selectedNote.getEmbeddedFiles().remove(file);
+            refreshEmbeddedFiles();
+
+            // Remove the file's entry from the descriptionTextBox
+            String fileEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
+            removeEntryFromDescriptionTextBox(fileEntry);
+
+        } catch (Exception e) {
+            createWarning("Failed to delete file: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Removes a specific file entry from the description text box.
+     * @param fileEntry The string representing the file entry to be removed.
+     */
+    private void removeEntryFromDescriptionTextBox(String fileEntry) {
+        String currentText = descriptionTextBox.getText();
+        String updatedText = currentText.replace(fileEntry + "\n", ""); // Remove the entry and newline
+        descriptionTextBox.setText(updatedText);
+    }
+
+    /**
+     * Renames an embedded file within the selected note.
+     * Prompts the user for a new name, sends a PUT request to the backend to rename the file,
+     * updates the local file name, and refreshes the embedded files list.
+     * @param file The {@link EmbeddedFile} to be renamed.
+     */
+    @FXML
+    private void renameFile(EmbeddedFile file) {
+        if (selectedNote == null) return;
+
+        // Prompt user for a new file name
+        TextInputDialog dialog = new TextInputDialog(file.getName());
+        dialog.setTitle("Rename File");
+        dialog.setHeaderText("Enter a new name for the file:");
+        Optional<String> result = dialog.showAndWait();
+
+        result.ifPresent(newFileName -> {
+            try {
+                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file/rename";
+
+                // Prepare request payload
+                Map<String, String> renamePayload = Map.of(
+                        "oldName", file.getName(),
+                        "newName", newFileName
+                );
+
+                HttpEntity<Map<String, String>> request = new HttpEntity<>(renamePayload);
+
+                // Send PUT request to rename the file
+                restTemplate.exchange(url, HttpMethod.PUT, request, Void.class);
+
+                // Update the file name locally
+                String oldEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
+                file.setName(newFileName);
+                String newEntry = "\"" + newFileName + "\"[" + file.getId() + "]";
+
+                renameEntryInDescriptionTextBox(oldEntry, newEntry);
+                refreshEmbeddedFiles();
+
+            } catch (Exception e) {
+                createWarning("Failed to rename file: " + e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Replaces an old file entry in the description text box with a new entry.
+     * @param oldEntry The string representing the old file entry.
+     * @param newEntry The string representing the new file entry.
+     */
+    private void renameEntryInDescriptionTextBox(String oldEntry, String newEntry) {
+        String currentText = descriptionTextBox.getText();
+        String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new
+        descriptionTextBox.setText(updatedText);
+    }
 
 }
