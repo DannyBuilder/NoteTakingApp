@@ -91,8 +91,6 @@ public class NoteController {
     @FXML
     private ListView<HBox> embeddedFilesList;
 
-    private TableColumn<Note, Void> collectionColumn;
-
     private boolean isEditing = false;
     private Note selectedNote = null;
     private Collection currentCollection = null;
