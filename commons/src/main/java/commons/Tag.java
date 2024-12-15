@@ -23,8 +23,13 @@ public class Tag {
     @ManyToMany(mappedBy = "tags")
     private Set<Content> contents = new HashSet<>();
 
+    @ManyToMany(mappedBy = "tags")
+    private Set<Note> notes = new HashSet<>();
 
     public Tag() {
+    }
+    public Tag(String name) {
+        this.name = name;
     }
     public Tag(String name, String color) {
         this.name = name;
@@ -43,6 +48,14 @@ public class Tag {
         this.color = color;
         this.contents = contents;
     }
+
+    public Tag(String name, String color, Set<Content> contents, Set<Note> notes) {
+        this.name = name;
+        this.color = color;
+        this.contents = contents;
+        this.notes = notes;
+    }
+
 
 
     public Long getId() {
@@ -77,7 +90,13 @@ public class Tag {
         this.contents = contents;
     }
 
+    public Set<Note> getNotes() {
+        return notes;
+    }
 
+    public void setNotes(Set<Note> notes) {
+        this.notes = notes;
+    }
 
     @Override
     public boolean equals(Object o) {

@@ -1,0 +1,41 @@
+package server.api;
+
+import commons.Note;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import server.service.NoteSrv;
+
+import java.util.List;
+
+public class NoteCtrl {
+    private final NoteSrv noteService;
+
+    /**
+     * This constructor injects the NoteService dependency into the NoteCtrl class.
+     *
+     * @param noteService The NoteService instance to be injected into the NoteCtrl class.
+     */
+    public NoteCtrl(NoteSrv noteService) {
+        this.noteService = noteService;
+    }
+
+
+    /**
+     * This method is a GET request mapping that returns a list of Notes associated with the specified tags.
+     *
+     * It's accessible via the '/filter' endpoint and expects a list of tags as request parameters.
+     * It fetches the corresponding notes using the findNotesByTags method of the noteService,
+     * wraps them in a ResponseEntity with an HTTP status code of 200 (OK) and returns the result.
+     *
+     * @param tags A list of tags for which associated Note entities are to be fetched.
+     * @return ResponseEntity<List<Note>> This returns a ResponseEntity containing a list of Notes associated with the input tags and an HTTP status code.
+     *
+     */
+    @RequestMapping(value = "/filter", method = RequestMethod.GET)
+    public ResponseEntity<List<Note>> getNotesByTags(@RequestParam List<String> tags) {
+        return new ResponseEntity<>(noteService.findNotesByTags(tags), HttpStatus.OK);
+    }
+}

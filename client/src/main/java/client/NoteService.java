@@ -1,7 +1,7 @@
 package client;
 
 import commons.Note;
-import javafx.collections.FXCollections;
+
 import javafx.collections.ObservableList;
 
 import java.util.regex.Matcher;
@@ -65,4 +65,7 @@ public class NoteService {
         }
         return highlightedText.toString();
     }
+
+
+
 }

@@ -167,4 +167,20 @@ public class NoteRepositoryTest implements NoteRepository {
     public Page<Note> findAll(Pageable pageable) {
         return null;
     }
+
+    @Override
+    public Optional<Note> findByTitle(String title) {
+        return notes.stream().filter(note -> note.getTitle().equals(title)).findFirst();
+    }
+
+    @Override
+    public List<Note> findDistinctByTagsNameIn(List<String> tagNames) {
+        Note note = new Note();
+        note.setId(1L);
+        note.setText("This is a note");
+        note.setTitle("title");
+
+        // Returning a list with note for the given tag names
+        return List.of(note);
+    }
 }

@@ -18,6 +18,8 @@ import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestTemplate;
+import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
@@ -25,12 +27,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
-import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
-import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -397,6 +394,7 @@ public class NoteController {
         newNote.setPosition(getNotesDB().length + 1);
         System.out.println("Creating " + newNote.toString());
 
+
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
         //String dataBase2 = "http://localhost:8080/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
@@ -455,6 +453,7 @@ public class NoteController {
         noteContainer.setItems((ObservableList<Note>) noteList);
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
+
     }
 
     /**
