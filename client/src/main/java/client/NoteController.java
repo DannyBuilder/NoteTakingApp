@@ -86,6 +86,7 @@ public class NoteController {
     @FXML
     private TableColumn<Note, String> collectionColumn;
 
+    @FXML
     private Button embedFileButton;
 
     @FXML
