@@ -1,6 +1,14 @@
 package client;
 
+import javafx.collections.ObservableListBase;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import commons.Collection;
@@ -17,6 +25,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
@@ -116,6 +126,79 @@ public class NoteController {
     public NoteController(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
+
+    /**
+     * This method moves a note to a different collection.
+     * Right after clicking the button, the previously selected note is saved.
+     * Afterward, a list of all collections is shown in a pop-up.
+     * When the user chooses a collection, the note relation is deleted
+     * from the previous collection. The note for a moment does not
+     * belong to any collection. Then, a relation with the chosen
+     * collection is created.
+     */
+    @FXML
+    public void arrowRight() {
+        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        Stage popup = new Stage();
+        popup.setTitle("Collections");
+
+        //A ListView used to display all Collections in DB
+        ListView<String> listOfCollections = new ListView<>();
+        Collection[] collections = getAllCollections();
+        //An Observable list is required for the List View, but
+        //it is an interface, so FXCollections is used.
+        ObservableList<String> collectionsListed = FXCollections.observableArrayList();
+        for(Collection collectionInDB : collections){
+            collectionsListed.add(collectionInDB.getName());
+        }
+        listOfCollections.setItems(collectionsListed);
+
+        // 2 Click action
+        listOfCollections.setOnMouseClicked((MouseEvent event) -> {
+            if (event.getClickCount() == 2) {
+                String selectedCollectionName = null;
+                Collection selectedCollection = null;
+                try {
+                    selectedCollectionName = listOfCollections.getSelectionModel().
+                            getSelectedItem();
+                } catch (Exception e) {
+                    popup.close();
+                }
+                if (selectedCollectionName != null) {
+                    for(Collection collectionInDB : collections){
+                        if(collectionInDB.getName().equals(selectedCollectionName)){
+                            selectedCollection = collectionInDB;
+                        }
+                    }
+                    if (selectedCollection != null && selectedNote != null) {
+                        String dataBaseDel = "http://localhost:8080/collections/" +
+                                currentCollection.getId() + "/notes/" +
+                                selectedNote.getId();
+                        String dataBasePost = "http://localhost:8080/collections/" +
+                                selectedCollection.getId() + "/notes/" +
+                                selectedNote.getId();
+                        restTemplate.delete(dataBaseDel);
+                        restTemplate.postForObject(dataBasePost, selectedNote,
+                                Void.class);
+                        refreshNotes();
+                    }else{
+                        createWarning("Note is not selected!"+
+                                "\nPlease, select a note to be " +
+                                "moved to the chosen Collection!");
+                    }
+                    popup.close();
+                }
+                popup.close();
+            }
+        });
+        //A VBox is used as a base for the pop-up
+        VBox listCollection = new VBox(listOfCollections);
+        Scene scene = new Scene(listCollection, 300, 350);
+        popup.setScene(scene);
+        popup.showAndWait();
+    }
+
+
 
     @FXML
     public void clickDeleteCollection(){
@@ -240,14 +323,7 @@ public class NoteController {
         }
     }
 
-    /**
-     * Not yet Implemented
-     * This method moves a note to a different collection
-     */
-    @FXML
-    public void arrowRight() {
 
-    }
 
     /**
      * This method creates a warning that stays on the screen with the
@@ -267,38 +343,63 @@ public class NoteController {
      */
     @FXML
     public void clickDelNote() {
-        String temp = "";
-
+        String temp;
         if(isSearching){
             temp = searchField.getText();
             searchField.clear();
             isSearching = true;
-        }
-
-        if (noteContainer.getItems().isEmpty()){
-            return;
-        }
-        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
-        int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
-        if(currentSelectionIndex > 0){
-            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
-        }else if(currentSelectionIndex == 0){
-            noteContainer.getSelectionModel().select(1);
-        }
-        if (selectedNote != null) {
-            System.out.println("Selected:\n" + selectedNote.toString() + " ID: " + selectedNote.getId());
-            deleteNote(selectedNote);
         } else {
-            System.out.println("None");
+            temp = "";
         }
-        if(currentSelectionIndex > 0){
-            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
-        }else if(currentSelectionIndex == 0){
-            noteContainer.getSelectionModel().select(0);
-        }
-        if(isSearching){
-            searchField.setText(temp);
-        }
+        if (noteContainer.getItems().isEmpty()){return;}
+        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        if (selectedNote == null){return;}
+        Stage popupStage = new Stage();
+        popupStage.setTitle("Warning");
+        Label confirmationText = new Label("Do you want to delete note \"" +
+                selectedNote.getTitle() + "\"?");
+        Label spaces = new Label("   ");
+        Button yesButton = new Button("yes");
+        Button noButton = new Button("no");
+        yesButton.setOnMouseClicked((MouseEvent event) -> {
+            if(event.getClickCount() == 1) {
+                int currentSelectionIndex = noteContainer.
+                        getSelectionModel().getSelectedIndex();
+                if(currentSelectionIndex > 0){
+                    noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+                }else if(currentSelectionIndex == 0){
+                    noteContainer.getSelectionModel().select(1);
+                }
+                System.out.println("Selected:\n" + selectedNote.toString() +
+                        " ID: " + selectedNote.getId());
+                deleteNote(selectedNote);
+                if(currentSelectionIndex > 0){
+                    noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+                }else if(currentSelectionIndex == 0){
+                    noteContainer.getSelectionModel().select(0);
+                }
+                if(isSearching){
+                    searchField.setText(temp);
+                }
+            }
+            popupStage.close();
+        });
+        noButton.setOnMouseClicked((MouseEvent event) -> {
+            popupStage.close();
+        });
+        HBox buttonLayout = new HBox();
+        buttonLayout.setAlignment(Pos.CENTER);
+        buttonLayout.getChildren().addAll(
+               yesButton,
+               spaces,
+               noButton
+        );
+        VBox confirmationLayout = new VBox(20);
+        confirmationLayout.setAlignment(Pos.CENTER);
+        confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
+        Scene scene = new Scene(confirmationLayout, 300, 100);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
     }
 
     /**
