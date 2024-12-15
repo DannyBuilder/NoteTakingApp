@@ -108,7 +108,7 @@ public class CollectionController {
         Note n = noteRepository.findById(noteId).get();
         c.removeNote(n);
         cr.save(c);
-        noteRepository.delete(n);
+        //noteRepository.delete(n);
     }
 }
 
