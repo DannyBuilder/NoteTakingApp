@@ -4,7 +4,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
+import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 public class Note {
@@ -17,11 +21,16 @@ public class Note {
     private String text;
     private int position;
 
+    @ManyToMany
+    private Set<Tag> tags = new HashSet<>();
+
     @ManyToOne
     @JsonBackReference
     //@JoinColumn(name = "collection_id")
     private Collection collection;
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
 
     /**
      * A default constructor - Make sure that the code compiles
@@ -54,7 +63,6 @@ public class Note {
         this.title = title;
     }
 
-
     /**
      * A regular setter for text
      * @param text
@@ -62,6 +70,7 @@ public class Note {
     public void setText(String text) {
         this.text = text;
     }
+
 
     /**
      * A setter for id. Only use for testing!
@@ -146,6 +155,74 @@ public class Note {
                 "\ntext: " + text +
                 '\n';
     }
+
+    /**
+     * This method retrieves all the tags associated with this entity.
+     *
+     * @return Set<Tag> This returns a Set containing all the
+     * Tag entities associated with this entity.
+     */
+    public Set<Tag> getTags() {
+        return tags;
+    }
+
+
+    /**
+     * This method adds a Tag entity to the set of tags associated with this entity.
+     *
+     * It also ensures consistency by adding this entity to the list of
+     * Notes in the provided Tag entity.
+     *
+     * @param tag The Tag entity to be associated with this entity.
+     */
+    public void addTag(Tag tag) {
+        tags.add(tag);
+        tag.getNotes().add(this);
+    }
+
+
+    /**
+     * This method removes a Tag entity from the set of tags associated with this entity.
+     *
+     * It also ensures consistency by removing this entity from the list of
+     * Notes in the removed Tag entity.
+     *
+     * @param tag The Tag entity to be dissociated from this entity.
+     */
+
+    public void removeTag(Tag tag) {
+        tags.remove(tag);
+        tag.getNotes().remove(this);
+    }
+
+    /**
+     * This method sets (replaces) the set of Tag entities associated with this entity.
+     *
+     * It does not ensure the consistency on the side of the individual Tag entities,
+     * i.e., this entity is not added to the list of Notes in the provided Tag entities.
+     *
+     * @param tags The new Set of Tag entities to be associated with this entity.
+     */
+    public void setTags(Set<Tag> tags) {
+        this.tags = tags;
+    }
+    /**
+     * Gets the list of embedded files associated with the note.
+     * @return A {@link List} of {@link EmbeddedFile} objects.
+     */
+    public List<EmbeddedFile> getEmbeddedFiles() {
+        return embeddedFiles;
+    }
+
+    /**
+     * Sets the list of embedded files associated with the note.
+     * @param embeddedFiles A {@link List} of {@link EmbeddedFile}
+     *                      objects to associate with the note.
+     */
+    public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
+        this.embeddedFiles = embeddedFiles;
+    }
+
 }
 
 
