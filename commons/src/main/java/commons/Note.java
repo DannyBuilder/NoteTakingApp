@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -22,6 +24,8 @@ public class Note {
     //@JoinColumn(name = "collection_id")
     private Collection collection;
 
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
 
     /**
      * A default constructor - Make sure that the code compiles
@@ -146,6 +150,23 @@ public class Note {
                 "\ntext: " + text +
                 '\n';
     }
+
+    /**
+     * Gets the list of embedded files associated with the note.
+     * @return A {@link List} of {@link EmbeddedFile} objects.
+     */
+    public List<EmbeddedFile> getEmbeddedFiles() {
+        return embeddedFiles;
+    }
+
+    /**
+     * Sets the list of embedded files associated with the note.
+     * @param embeddedFiles A {@link List} of {@link EmbeddedFile} objects to associate with the note.
+     */
+    public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
+        this.embeddedFiles = embeddedFiles;
+    }
+
 }
 
 
