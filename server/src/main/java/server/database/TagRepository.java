@@ -14,7 +14,8 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
      * This method retrieves a Tag entity by its name from the repository.
      *
      * The underlying Spring Data JPA implementation will create and execute the equivalent SQL query to fetch the Tag.
-     * It returns an Optional<Tag> which may be empty if a Tag with the specified name was not found; if such Tag is found, it is included in the Optional.
+     * It returns an Optional<Tag> which may be empty if a Tag with the specified name was not found; if such Tag is found,
+     * it is included in the Optional.
      *
      * @param name The name of the Tag entity to be fetched from the repository.
      * @return Optional<Tag> This returns an Optional that contains the found Tag entity if any; if no such Tag is found, the Optional is empty.

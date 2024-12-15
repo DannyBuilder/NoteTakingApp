@@ -22,10 +22,12 @@ public interface NoteRepository extends JpaRepository <Note, Long> {
      * This method retrieves all distinct Note entities that have any of the tags whose names are in the provided list.
      *
      * It calls the underlying JPA framework's `findDistinctByTagsNameIn` method with the provided list of tag names.
-     * It returns a list of distinct Notes that are associated with any of the tags in the provided list; the list may be empty if no such Notes exist.
+     * It returns a list of distinct Notes that are associated with any of the tags in the provided list;
+     * the list may be empty if no such Notes exist.
      *
      * @param tagNames The list of tag names to match against the Notes' associated tags in the repository.
-     * @return List<Note> This returns a list of distinct Note entities that possess any of the specified tags. Empty List if there is no Note entity associated with any of the provided tags.
+     * @return List<Note> This returns a list of distinct Note entities that possess any of the specified tags.
+     * Empty List if there is no Note entity associated with any of the provided tags.
      */
     List<Note> findDistinctByTagsNameIn(List<String> tagNames);
 

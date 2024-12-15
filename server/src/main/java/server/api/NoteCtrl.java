@@ -13,6 +13,11 @@ import java.util.List;
 public class NoteCtrl {
     private final NoteSrv noteService;
 
+    /**
+     * This constructor injects the NoteService dependency into the NoteCtrl class.
+     *
+     * @param noteService The NoteService instance to be injected into the NoteCtrl class.
+     */
     public NoteCtrl(NoteSrv noteService) {
         this.noteService = noteService;
     }

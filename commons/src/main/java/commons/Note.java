@@ -156,21 +156,53 @@ public class Note {
                 '\n';
     }
 
-
+    /**
+     * This method retrieves all the tags associated with this entity.
+     *
+     * @return Set<Tag> This returns a Set containing all the
+     * Tag entities associated with this entity.
+     */
     public Set<Tag> getTags() {
         return tags;
     }
 
+
+    /**
+     * This method adds a Tag entity to the set of tags associated with this entity.
+     *
+     * It also ensures consistency by adding this entity to the list of
+     * Notes in the provided Tag entity.
+     *
+     * @param tag The Tag entity to be associated with this entity.
+     */
     public void addTag(Tag tag) {
         tags.add(tag);
         tag.getNotes().add(this);
     }
+
+
+    /**
+     * This method removes a Tag entity from the set of tags associated with this entity.
+     *
+     * It also ensures consistency by removing this entity from the list of
+     * Notes in the removed Tag entity.
+     *
+     * @param tag The Tag entity to be dissociated from this entity.
+     */
 
     public void removeTag(Tag tag) {
         tags.remove(tag);
         tag.getNotes().remove(this);
     }
 
+    /**
+     * This method sets (replaces) the set of Tag entities associated with this entity.
+     *
+     * It does not ensure the consistency on the side of the individual Tag entities,
+     * i.e., this entity is not added to the list of Notes in the provided Tag entities.
+     *
+     * @param tags The new Set of Tag entities to be associated with this entity.
+     */
     public void setTags(Set<Tag> tags) {
         this.tags = tags;
     }
@@ -184,7 +216,8 @@ public class Note {
 
     /**
      * Sets the list of embedded files associated with the note.
-     * @param embeddedFiles A {@link List} of {@link EmbeddedFile} objects to associate with the note.
+     * @param embeddedFiles A {@link List} of {@link EmbeddedFile}
+     *                      objects to associate with the note.
      */
     public void setEmbeddedFiles(List<EmbeddedFile> embeddedFiles) {
         this.embeddedFiles = embeddedFiles;
