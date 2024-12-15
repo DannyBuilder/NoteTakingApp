@@ -584,7 +584,6 @@ public class NoteController {
             }
         }
 
-        collectionColumn.setVisible(false); // set collection to invisible
         currentCollection = defaultCollection;
 
         collectionMenu.setText(currentCollection.getName());
@@ -597,6 +596,13 @@ public class NoteController {
         // Listen for changes in the search field
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             filterNotes(); // Filter and highlight notes dynamically
+        });
+
+        // Listen for changes on FocusProperty of searchField (true when client is focused on textField and false if it is otherwise)
+        searchField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+            if (searchField.getText().isEmpty()) {
+                refreshCollections();
+            }
         });
 
         // Add listener for the description text box to clear the default text
@@ -646,6 +652,7 @@ public class NoteController {
         isSearching = true;
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
+            // below code might be obsolete, please check if it is truely
             isSearching = false;
             allNotes.sort(Comparator.comparingInt(Note::getPosition));
             noteContainer.setItems(allNotes);
@@ -656,6 +663,8 @@ public class NoteController {
                 descriptionTextBox.setText(selectedNote.getText() + " ");
                 descriptionTextBox.setText(selectedNote.getText());
             }
+
+            refreshCollections(); // refreshing notes
             return;
         }
 
