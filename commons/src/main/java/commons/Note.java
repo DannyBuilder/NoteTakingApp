@@ -120,7 +120,7 @@ public class Note {
      * @return collection
      */
     public Collection getCollection() {
-        return collection;
+        return this.collection;
     }
 
     /**

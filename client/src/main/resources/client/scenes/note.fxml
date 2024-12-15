@@ -61,7 +61,7 @@
                         <TableView fx:id="noteContainer" layoutY="39.0" prefHeight="483.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
                             <columns>
                                 <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
-                                <TableColumn fx:id="colelctionColumn" prefWidth="81.0" text="Collection" />
+                                <TableColumn fx:id="collectionColumn" prefWidth="81.0" text="Collection" visible="false" />
 
                             </columns>
                         </TableView>

@@ -2,6 +2,7 @@ package server;
 
 import commons.EmbeddedFile;
 import commons.Note;
+import commons.Collection;
 import org.springframework.http.*;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -71,6 +72,30 @@ public class SomeController {
             db.deleteById(id);
         }
     }
+
+    /**
+     * Gets a specific note by id
+     * @param id - id of the note
+     * @return - returns the Note object
+     */
+    @GetMapping("/{id}")
+    @ResponseBody
+    public Note getNote(@PathVariable Long id) {
+        return db.findById(id).orElse(null);
+    }
+
+    /**
+     * Gets a specific collection by note ID (depreciated)
+     * @param id id of the note whose parent Collection should be returned
+     * @return returns collection 
+     */
+    @GetMapping("/c/{id}")
+    @ResponseBody
+    public Collection getCollection(@PathVariable Long id) {
+        Note note = db.findById(id).orElse(null);
+        return note.getCollection();
+    }
+
 
     /**
      * Updates a position of the note

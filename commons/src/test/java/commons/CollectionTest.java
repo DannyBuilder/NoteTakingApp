@@ -101,4 +101,14 @@ public class CollectionTest {
         assertEquals(collection.toString(), collection2.toString());
     }
 
+    @Test
+    public void testSetId(){
+        Collection collection = new Collection();
+        collection.setName("test");
+        Long a = 10L;
+        collection.setId(a);
+        assertEquals(a, collection.getId());
+        assertEquals(10, a);
+    }
+
 }
