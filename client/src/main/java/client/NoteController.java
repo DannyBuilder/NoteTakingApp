@@ -215,7 +215,9 @@ public class NoteController {
             createWarning("Deleting default collection is not possible!");
         }else{
             List<Note> notes = currentCollection.getNotes();
-            for(Note note : notes){
+            ArrayList<Note> notesToDelete = new ArrayList<>(notes);
+            for(Note note : notesToDelete){
+                System.out.println(note.getId());
                 deleteNote(note);
             }
             System.out.println("We have an arror here!");
@@ -423,8 +425,10 @@ public class NoteController {
         currentCollection.removeNote(note); // fixes an important problem
 
         String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
+        String database = "http://localhost:8080/notes/" +id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
+            restTemplate.delete(database);
             System.out.println("Successfully deleted note with ID: " + id);
         } catch (Exception e) {
             logger.error("Failed to delete note with ID: {}", id, e);
