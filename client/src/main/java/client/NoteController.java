@@ -120,7 +120,16 @@ public class NoteController {
 
     private final String defaultCollectionName = "default";
 
-
+    // Tags Filter
+    @FXML
+    private ComboBox<String> tagComboBox1;
+    @FXML
+    private ComboBox<String> tagComboBox2;
+    @FXML
+    private ComboBox<String> tagComboBox3;
+    @FXML
+    private Button clearTagsButton;
+    private Set<String> selectedTags = new HashSet<>();
     /**
      * An empty constructor for the NoteController
      */
@@ -768,6 +777,125 @@ public class NoteController {
         // Initially hide the file-related UI elements
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
+
+        // Setup the tag filter
+        initializeTags();
+
+        // Add a listener to the ComboBoxs for tag selection
+        tagComboBox1.setOnAction(event -> handleMultipleTagSelections());
+        tagComboBox2.setOnAction(event -> handleMultipleTagSelections());
+        tagComboBox3.setOnAction(event -> handleMultipleTagSelections());
+
+
+        // Add a listener or onAction in FXML for the clear button
+        clearTagsButton.setOnAction(event -> clearAllTags());
+    }
+
+    private void initializeTags() {
+        // Extract all tags from all notes
+        Set<String> allTags = new HashSet<>();
+        for (Note note : allNotes) {
+            allTags.addAll(extractTags(note.getText()));
+        }
+
+        // Clear and populate each ComboBox
+        tagComboBox1.getItems().clear();
+        tagComboBox1.getItems().addAll(allTags);
+
+        tagComboBox2.getItems().clear();
+        tagComboBox2.getItems().addAll(allTags);
+
+        tagComboBox3.getItems().clear();
+        tagComboBox3.getItems().addAll(allTags);
+    }
+
+    private Set<String> extractTags(String text) {
+        Set<String> tags = new HashSet<>();
+        if (text == null) return tags;
+
+        // Regex for tags: # followed by word characters
+        String regex = "#(\\w+)";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
+        java.util.regex.Matcher matcher = pattern.matcher(text);
+
+        while (matcher.find()) {
+            String tag = matcher.group(1);
+            tags.add(tag);
+        }
+        return tags;
+    }
+    private void handleMultipleTagSelections() {
+        // Clear the previously selected tags
+        selectedTags.clear();
+
+        // Get selected tags from each ComboBox if any
+        String tag1 = tagComboBox1.getValue();
+        String tag2 = tagComboBox2.getValue();
+        String tag3 = tagComboBox3.getValue();
+
+        // Add non-empty tags to selectedTags set
+        if (tag1 != null && !tag1.isEmpty()) {
+            selectedTags.add(tag1);
+        }
+        if (tag2 != null && !tag2.isEmpty()) {
+            selectedTags.add(tag2);
+        }
+        if (tag3 != null && !tag3.isEmpty()) {
+            selectedTags.add(tag3);
+        }
+
+        // Now filter notes based on the currently selected tags
+        applyFilters();
+    }
+    private void applyFilters() {
+        // Start with all notes
+        ObservableList<Note> filtered = FXCollections.observableArrayList(getNotesDB());
+        String searchQuery = searchField.getText().toLowerCase().trim();
+
+        // Apply search filter if searchQuery is not empty
+        if (!searchQuery.isEmpty()) {
+            filtered = filtered.filtered(note ->
+                    note.getTitle().toLowerCase().contains(searchQuery)
+                            || note.getText().toLowerCase().contains(searchQuery)
+            );
+        }
+
+        // Apply tag filters if selectedTags is not empty
+        if (!selectedTags.isEmpty()) {
+            filtered = filtered.filtered(note -> {
+                Set<String> noteTags = extractTags(note.getText()); // from previous code
+                return noteTags.containsAll(selectedTags);
+            });
+        }
+
+        // Sort notes by position if needed
+        filtered.sort(Comparator.comparingInt(Note::getPosition));
+
+        // Update the UI
+        noteContainer.setItems(filtered);
+
+        // Optionally, re-select the previously selected note if it still exists
+        if (selectedNote != null && filtered.contains(selectedNote)) {
+            noteContainer.getSelectionModel().select(selectedNote);
+        } else if (!filtered.isEmpty()) {
+            noteContainer.getSelectionModel().select(0);
+        }
+    }
+    private void clearAllTags() {
+        selectedTags.clear();
+        tagComboBox1.getSelectionModel().clearSelection();
+        tagComboBox2.getSelectionModel().clearSelection();
+        tagComboBox3.getSelectionModel().clearSelection();
+        applyFilters();
+    }
+
+    @FXML
+    private void handleClearTags(ActionEvent event) {
+        selectedTags.clear();
+        tagComboBox1.getSelectionModel().clearSelection();
+        tagComboBox2.getSelectionModel().clearSelection();
+        tagComboBox3.getSelectionModel().clearSelection();
+        applyFilters();
     }
 
     /**
