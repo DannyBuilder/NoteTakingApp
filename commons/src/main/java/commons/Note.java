@@ -223,6 +223,13 @@ public class Note {
         this.embeddedFiles = embeddedFiles;
     }
 
+    public String getContent() {
+        return text;
+    }
+
+    public void setContent(String string) {
+        this.text = string;
+    }
 }
 
 

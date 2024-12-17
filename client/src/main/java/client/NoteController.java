@@ -9,6 +9,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import netscape.javascript.JSObject;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import commons.Collection;
@@ -26,6 +27,7 @@ import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import java.util.*;
 import org.springframework.core.io.FileSystemResource;
@@ -35,6 +37,10 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
 import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
@@ -119,6 +125,8 @@ public class NoteController {
     private final NoteService noteService = new NoteService();
 
     private final String defaultCollectionName = "default";
+
+
 
     // Tags Filter
     @FXML
@@ -586,6 +594,9 @@ public class NoteController {
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
+        initializeTags(); // Update tags dynamically
+
+
         /*
         String database = "http://localhost:8080/notes/c/";
         Map<Integer, String> noteToCollectionMapping = new HashMap<>();
@@ -708,6 +719,9 @@ public class NoteController {
             }
         }
 
+        htmlPreview.getEngine().setJavaScriptEnabled(true);
+        JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
+        window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
         currentCollection = defaultCollection;
 
         collectionMenu.setText(currentCollection.getName());
@@ -746,20 +760,59 @@ public class NoteController {
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
                     saveNoteToDatabase();
-                    if(searchField.getText().equals("")) {
-                        if (htmlPreview != null && selectedNote != null) {
-                            htmlPreview.getEngine().
-                                    loadContent(markdownToHtml(selectedNote.getText()),
-                                            "text/html");
+
+                    if (htmlPreview != null && selectedNote != null) {
+                        String html;
+
+                        if (searchField.getText().isEmpty()) {
+                            html = parseAndReplaceTagsInText(markdownToHtml(selectedNote.getText()));
+                        } else {
+                            String highlightedText = noteService.highlightTextInNotes(selectedNote, searchField.getText());
+                            html = parseAndReplaceTagsInText(markdownToHtml(highlightedText));
                         }
-                    }
-                    else{
-                        if (htmlPreview != null && selectedNote != null) {
-                            htmlPreview.getEngine().
-                                    loadContent(markdownToHtml(
-                                            noteService.highlightTextInNotes(selectedNote,
-                                                    searchField.getText())), "text/html");
-                        }
+
+                        String htmlContent = markdownToHtml(newValue);
+                        String styledContent = parseAndReplaceTagsInText(htmlContent);
+
+                        String fullHtml = "<html><head><style>"
+                                + ".tag {"
+                                + "  display: inline-block;"
+                                + "  background-color: #d0d0d0;"  // Darker gray background
+                                + "  color: #000000;"             // Black text
+                                + "  border: 1px solid #000000;"  // Dark gray border
+                                + "  border-radius: 8px;"         // Rounded corners
+                                + "  padding: 2px 6px;"           // Inner padding
+                                + "  margin: 2px;"                // Spacing around tags
+                                + "  font-size: 12px;"            // Font size
+                                + "  font-family: Arial, sans-serif;" // Font style
+                                + "  cursor: pointer;"            // Pointer on hover
+                                + "}"
+                                + ".tag:hover {"
+                                + "  background-color: #a0a0a0;"  // Slightly darker gray on hover
+                                + "  color: #ffffff;"             // White text on hover
+                                + "  border: 1px solid #000000;"  // Border remains black
+                                + "}"
+                                + "</style></head><body>"
+                                + styledContent
+                                + "<script>"
+                                + "document.addEventListener('click', function(event) {"
+                                + "  if (event.target.classList.contains('tag')) {"
+                                + "    window.thisApplicationBridge.onTagClicked(event.target.dataset.tag);"
+                                + "  }"
+                                + "});"
+                                + "</script></body></html>";
+
+                        htmlPreview.getEngine().loadContent(fullHtml, "text/html");
+                        // Inject JS event listener after loading content
+                        htmlPreview.getEngine().executeScript(
+                                "document.addEventListener('click', function(event) {" +
+                                        "  var target = event.target;" +
+                                        "  if (target.classList && target.classList.contains('tag')) {" +
+                                        "    var tag = target.getAttribute('data-tag');" +
+                                        "    window.thisApplicationBridge.onTagClicked(tag);" +
+                                        "  }" +
+                                        "});"
+                        );
                     }
                 });
 
@@ -791,95 +844,104 @@ public class NoteController {
         clearTagsButton.setOnAction(event -> clearAllTags());
     }
 
+    public void filterNotesByTag(String tag) {
+        String cleanTag = tag.startsWith("#") ? tag : "#" + tag;
+
+        // Filter notes that contain the specified tag
+        filteredNotess = allNotes.filtered(note -> note.getText().contains(cleanTag));
+        noteContainer.setItems(filteredNotess);
+
+        if (!filteredNotess.isEmpty()) {
+            noteContainer.getSelectionModel().select(0);
+        }
+    }
+
+    public String parseAndReplaceTagsInText(String content) {
+        if (content == null || content.isEmpty()) return "";
+
+        // Handle Markdown headings (# Title)
+        content = content.replaceAll("(?m)^#\\s(.+)", "<h1>$1</h1>");
+        content = content.replaceAll("(?m)^##\\s(.+)", "<h2>$1</h2>");
+        content = content.replaceAll("(?m)^###\\s(.+)", "<h3>$1</h3>");
+
+        // Regex to detect standalone tags (e.g., #tag)
+        Pattern tagPattern = Pattern.compile("(?<!\\w)#(\\w+)");
+        Matcher matcher = tagPattern.matcher(content);
+        StringBuffer sb = new StringBuffer();
+
+        while (matcher.find()) {
+            String tag = matcher.group(1); // Extract the tag text without the #
+            String replacement = "<span class='tag' data-tag='" + tag + "'>" + tag + "</span>";
+            matcher.appendReplacement(sb, replacement);
+        }
+        matcher.appendTail(sb);
+
+        return sb.toString();
+    }
     private void initializeTags() {
-        // Extract all tags from all notes
+        Note[] allNotesFromServer = getNotesDB();
         Set<String> allTags = new HashSet<>();
-        for (Note note : allNotes) {
-            allTags.addAll(extractTags(note.getText()));
+
+        if (allNotesFromServer != null) {
+            for (Note note : allNotesFromServer) {
+                allTags.addAll(extractTags(note.getText()));
+            }
         }
 
-        // Clear and populate each ComboBox
-        tagComboBox1.getItems().clear();
-        tagComboBox1.getItems().addAll(allTags);
-
-        tagComboBox2.getItems().clear();
-        tagComboBox2.getItems().addAll(allTags);
-
-        tagComboBox3.getItems().clear();
-        tagComboBox3.getItems().addAll(allTags);
+        tagComboBox1.getItems().setAll(allTags);
+        tagComboBox2.getItems().setAll(allTags);
+        tagComboBox3.getItems().setAll(allTags);
     }
 
     private Set<String> extractTags(String text) {
         Set<String> tags = new HashSet<>();
-        if (text == null) return tags;
+        if (text == null || text.isEmpty()) return tags;
 
-        // Regex for tags: # followed by word characters
-        String regex = "#(\\w+)";
-        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
-        java.util.regex.Matcher matcher = pattern.matcher(text);
+        // Improved regex: Match valid hashtags like #tag123 but not #invalid!
+        Pattern pattern = Pattern.compile("(?<!\\w)#(\\w+)");
+        Matcher matcher = pattern.matcher(text);
 
         while (matcher.find()) {
-            String tag = matcher.group(1);
-            tags.add(tag);
+            tags.add(matcher.group(1)); // Only extract the word after #
         }
         return tags;
     }
     private void handleMultipleTagSelections() {
-        // Clear the previously selected tags
         selectedTags.clear();
 
-        // Get selected tags from each ComboBox if any
-        String tag1 = tagComboBox1.getValue();
-        String tag2 = tagComboBox2.getValue();
-        String tag3 = tagComboBox3.getValue();
+        Stream.of(tagComboBox1, tagComboBox2, tagComboBox3)
+                .map(ComboBox::getValue)
+                .filter(Objects::nonNull)
+                .forEach(selectedTags::add);
 
-        // Add non-empty tags to selectedTags set
-        if (tag1 != null && !tag1.isEmpty()) {
-            selectedTags.add(tag1);
-        }
-        if (tag2 != null && !tag2.isEmpty()) {
-            selectedTags.add(tag2);
-        }
-        if (tag3 != null && !tag3.isEmpty()) {
-            selectedTags.add(tag3);
-        }
-
-        // Now filter notes based on the currently selected tags
         applyFilters();
     }
+
+
+
+
     private void applyFilters() {
-        // Start with all notes
-        ObservableList<Note> filtered = FXCollections.observableArrayList(getNotesDB());
+        List<Note> filteredNotes = new ArrayList<>(allNotes);
+
         String searchQuery = searchField.getText().toLowerCase().trim();
 
-        // Apply search filter if searchQuery is not empty
+        // Apply text-based filtering
         if (!searchQuery.isEmpty()) {
-            filtered = filtered.filtered(note ->
-                    note.getTitle().toLowerCase().contains(searchQuery)
-                            || note.getText().toLowerCase().contains(searchQuery)
-            );
+            filteredNotes = filteredNotes.stream()
+                    .filter(note -> note.getTitle().toLowerCase().contains(searchQuery)
+                            || note.getText().toLowerCase().contains(searchQuery))
+                    .toList();
         }
 
-        // Apply tag filters if selectedTags is not empty
+        // Apply tag-based filtering
         if (!selectedTags.isEmpty()) {
-            filtered = filtered.filtered(note -> {
-                Set<String> noteTags = extractTags(note.getText()); // from previous code
-                return noteTags.containsAll(selectedTags);
-            });
+            filteredNotes = filteredNotes.stream()
+                    .filter(note -> selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag)))
+                    .toList();
         }
 
-        // Sort notes by position if needed
-        filtered.sort(Comparator.comparingInt(Note::getPosition));
-
-        // Update the UI
-        noteContainer.setItems(filtered);
-
-        // Optionally, re-select the previously selected note if it still exists
-        if (selectedNote != null && filtered.contains(selectedNote)) {
-            noteContainer.getSelectionModel().select(selectedNote);
-        } else if (!filtered.isEmpty()) {
-            noteContainer.getSelectionModel().select(0);
-        }
+        // Update the TableView
+        noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
     }
     private void clearAllTags() {
         selectedTags.clear();
@@ -1333,4 +1395,6 @@ public class NoteController {
         descriptionTextBox.setText(updatedText);
     }
 
+    public void handleNoteLinkClick(String noteId) {
+    }
 }
