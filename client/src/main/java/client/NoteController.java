@@ -1,6 +1,7 @@
 package client;
 
 import javafx.collections.ObservableListBase;
+import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -125,6 +126,9 @@ public class NoteController {
     private final NoteService noteService = new NoteService();
 
     private final String defaultCollectionName = "default";
+
+    private boolean isUpdating = false;
+
 
 
 
@@ -694,7 +698,7 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
-
+        htmlPreview.getEngine().setJavaScriptEnabled(true);
         Collection[] collections = getAllCollections();
         if(collections.length == 0){
             defaultCollection = new Collection();
@@ -722,9 +726,6 @@ public class NoteController {
             }
         }
 
-        htmlPreview.getEngine().setJavaScriptEnabled(true);
-        JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
-        window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
         currentCollection = defaultCollection;
 
         collectionMenu.setText(currentCollection.getName());
@@ -776,16 +777,7 @@ public class NoteController {
 
                         refreshTagsAndPreview(newValue);
 
-                        // Inject JS event listener after loading content
-                        htmlPreview.getEngine().executeScript(
-                                "document.addEventListener('click', function(event) {" +
-                                        "  var target = event.target;" +
-                                        "  if (target.classList && target.classList.contains('tag')) {" +
-                                        "    var tag = target.getAttribute('data-tag');" +
-                                        "    window.thisApplicationBridge.onTagClicked(tag);" +
-                                        "  }" +
-                                        "});"
-                        );
+
                     }
                 });
 
@@ -807,6 +799,7 @@ public class NoteController {
         // Setup the tag filter
         initializeTags();
 
+
         // Add a listener to the ComboBoxs for tag selection
         tagComboBox1.setOnAction(event -> handleMultipleTagSelections());
         tagComboBox2.setOnAction(event -> handleMultipleTagSelections());
@@ -817,69 +810,194 @@ public class NoteController {
         clearTagsButton.setOnAction(event -> clearAllTags());
     }
 
-    private void refreshTagsAndPreview(String content) {
-        if (htmlPreview != null && selectedNote != null) {
-            // Update WebView with parsed Markdown and replaced tags
-            String styledContent = parseAndReplaceTagsInText(markdownToHtml(content));
-            loadContentIntoWebView(styledContent);
+    public void handleNoteLinkClick(String noteTitle) {
+        System.out.println("Navigating to note: " + noteTitle);
+
+        // Find and select the note based on its title
+        Note linkedNote = findNoteByTitle(noteTitle);
+        if (linkedNote != null) {
+            // Update the selected note
+            selectedNote = linkedNote;
+
+            // Update UI elements
+            descriptionTextBox.setText(linkedNote.getText());
+            titleLabel.setText(linkedNote.getTitle());
+            noteContainer.getSelectionModel().select(linkedNote);
+
+            // Re-parse and refresh the WebView content
+            String parsedContent = parseAndReplaceTagsInText(markdownToHtml(linkedNote.getText()));
+            loadContentIntoWebView(parsedContent);
+
+            // Refresh tags dynamically
+            initializeTags();
+        } else {
+            createWarning("Note titled \"" + noteTitle + "\" not found.");
         }
-        initializeTags(); // Dynamically refresh tag ComboBoxes
+    }
+
+    private Note findNoteByTitle(String title) {
+        return allNotes.stream()
+                .filter(note -> note.getTitle().equalsIgnoreCase(title))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void refreshHTMLPreview() {
+        String styledContent = parseAndReplaceTagsInText(markdownToHtml(selectedNote.getText()));
+        htmlPreview.getEngine().loadContent(styledContent);
+    }
+
+    private void refreshTagsAndPreview(String content) {
+        if (content == null || content.isEmpty()) {
+            loadContentIntoWebView("");
+            return;
+        }
+
+        // Convert Markdown to HTML first
+        String htmlContent = markdownToHtml(content);
+
+        // Replace tags and links in the HTML content
+        String styledContent = parseAndReplaceTagsInText(htmlContent);
+
+        // Load the final styled content into the WebView
+        loadContentIntoWebView(styledContent);
+
+        // Dynamically refresh tag ComboBoxes
+        initializeTags();
+    }
+
+
+    public String parseAndReplaceTagsInText(String content) {
+        if (content == null || content.isEmpty()) return "";
+
+        // Handle Markdown headings (keep the # only for titles)
+        content = content.replaceAll("(?m)^#\\s(.+)", "<h1>$1</h1>");
+        content = content.replaceAll("(?m)^##\\s(.+)", "<h2>$1</h2>");
+
+        // Handle tags (#tag)
+        Pattern tagPattern = Pattern.compile("(?<!\\w)#(\\w+)"); // Matches #word with a non-word boundary check
+        Matcher tagMatcher = tagPattern.matcher(content);
+        StringBuffer tagBuffer = new StringBuffer();
+        while (tagMatcher.find()) {
+            String tag = tagMatcher.group(1); // Extract the tag without the leading '#'
+            String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
+                    + tag + "</span>";
+            tagMatcher.appendReplacement(tagBuffer, replacement);
+        }
+        tagMatcher.appendTail(tagBuffer);
+
+        // Handle [[other note]] links
+        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]"); // Matches [[note title]]
+        Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
+        StringBuffer linkBuffer = new StringBuffer();
+        while (linkMatcher.find()) {
+            String noteTitle = linkMatcher.group(1);
+            // Use data-note-title attribute for linking notes
+            String linkReplacement = "<a href='#' class='note-link' data-note-title='" + noteTitle + "'>"
+                    + noteTitle + "</a>";
+            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
+        }
+        linkMatcher.appendTail(linkBuffer);
+
+        return linkBuffer.toString();
     }
 
     private void loadContentIntoWebView(String styledContent) {
-        String fullHtml = "<html><head><style>"
-                // Styling for tags
-                + ".tag {"
-                + "  display: inline-block;"
-                + "  background-color: #d0d0d0;"
-                + "  color: #000000;"
-                + "  border: 1px solid #000000;"
-                + "  border-radius: 8px;"
-                + "  padding: 2px 6px;"
-                + "  margin: 2px;"
-                + "  font-size: 12px;"
-                + "  font-family: Arial, sans-serif;"
-                + "  cursor: pointer;"
-                + "}"
-                + ".tag:hover {"
-                + "  background-color: #a0a0a0;"
-                + "  color: #ffffff;"
-                + "  border: 1px solid #000000;"
-                + "}"
+        // Clear WebView content before reloading
+        htmlPreview.getEngine().loadContent("");
 
-                // Styling for note links
-                + "a.note-link {"
-                + "  color: blue;"
-                + "  text-decoration: underline;"
-                + "  cursor: pointer;"
-                + "}"
-                + "a.note-link:hover {"
-                + "  color: darkblue;"
-                + "}"
-                + "</style></head><body>"
+        String fullHtml = """
+        <html>
+        <head>
+        <style>
+            /* Styling for tags */
+            .tag {
+                display: inline-block;
+                background-color: #d0d0d0;
+                color: #000000;
+                border: 1px solid #000000;
+                border-radius: 8px;
+                padding: 2px 6px;
+                margin: 2px;
+                font-size: 12px;
+                font-family: Arial, sans-serif;
+                cursor: pointer;
+            }
+            .tag:hover {
+                background-color: #a0a0a0;
+                color: #ffffff;
+            }
 
-                // Content of the note
-                + styledContent
+            /* Styling for note links */
+            a.note-link {
+                color: #404040;
+                text-decoration: underline;
+                cursor: pointer;
+            }
+            a.note-link:hover {
+                color: #303030;
+            }
+        </style>
+        </head>
+        <body>
+        """ + styledContent + """
+        <script>
+            // Remove old event listeners before initializing new ones
+            if (window.eventHandlerInitialized) {
+                document.removeEventListener('click', window.eventHandler);
+            }
 
-                // JavaScript for click handling
-                + "<script>"
-                + "document.addEventListener('click', function(event) {"
-                + "  // Handle tag clicks"
-                + "  if (event.target.classList.contains('tag')) {"
-                + "    var tag = event.target.dataset.tag;"
-                + "    window.thisApplicationBridge.onTagClicked(tag);"
-                + "  }"
+            window.eventHandlerInitialized = true;
 
-                + "  // Handle note link clicks"
-                + "  if (event.target.classList.contains('note-link')) {"
-                + "    var noteTitle = event.target.dataset.title;"
-                + "    window.thisApplicationBridge.onNoteLinkClicked(noteTitle);"
-                + "  }"
-                + "});"
-                + "</script></body></html>";
+            window.eventHandler = function(event) {
+                event.stopPropagation();
+                var target = event.target;
 
+                // Handle tag clicks
+                if (target.classList.contains('tag')) {
+                    var tag = target.getAttribute('data-tag');
+                    if (tag) {
+                        window.thisApplicationBridge.onTagClicked(tag);
+                    }
+                }
+
+                // Handle note-link clicks
+                if (target.classList.contains('note-link')) {
+                    var noteTitle = target.getAttribute('data-note-title');
+                    if (noteTitle) {
+                        window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+                    }
+                }
+            };
+
+            // Attach the event listener
+            document.addEventListener('click', window.eventHandler);
+        </script>
+        </body>
+        </html>
+    """;
+
+        // Load the HTML content into the WebView
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
+
+        // Attach the Java bridge to handle calls from JavaScript
+        htmlPreview.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+            if (newState == Worker.State.SUCCEEDED) {
+                System.out.println("HTML and JS successfully loaded");
+                JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
+                window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
+            }
+        });
+
+        // Clear the history to ensure no conflicts when reloading
+        htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
+
+
+
+
+
 
 
     public void filterNotesByTag(String tag) {
@@ -894,61 +1012,30 @@ public class NoteController {
         }
     }
 
-    public String parseAndReplaceTagsInText(String content) {
-        if (content == null || content.isEmpty()) return "";
-
-        // Handle Markdown headings (keep the # only for titles)
-        content = content.replaceAll("(?m)^#\\s(.+)", "<h1>$1</h1>");
-        content = content.replaceAll("(?m)^##\\s(.+)", "<h2>$1</h2>");
-
-        // Handle tags (#tag)
-        Pattern tagPattern = Pattern.compile("(?<!\\w)#(\\w+)"); // Match #word
-        Matcher tagMatcher = tagPattern.matcher(content);
-        StringBuffer tagBuffer = new StringBuffer();
-
-        while (tagMatcher.find()) {
-            String tag = tagMatcher.group(1); // Extract the tag without #
-            String replacement = "<span class='tag' data-tag='" + tag + "'>" + tag + "</span>";
-            tagMatcher.appendReplacement(tagBuffer, replacement);
-        }
-        tagMatcher.appendTail(tagBuffer);
-
-        // Handle [[other note]] links
-        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]"); // Match [[note title]]
-        Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
-        StringBuffer linkBuffer = new StringBuffer();
-
-        while (linkMatcher.find()) {
-            String noteTitle = linkMatcher.group(1);
-            String linkReplacement = "<a href='#' class='note-link' data-title='" + noteTitle + "'>"
-                    + noteTitle + "</a>";
-            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
-        }
-        linkMatcher.appendTail(linkBuffer);
-
-        return linkBuffer.toString();
-    }
-
     private void initializeTags() {
         Note[] allNotesFromServer = getNotesDB();
-        Set<String> allTags = new HashSet<>();
+        Set<String> allTags = new LinkedHashSet<>(); // avoid duplicates
 
         if (allNotesFromServer != null) {
             for (Note note : allNotesFromServer) {
-                allTags.addAll(extractTags(note.getText()));
+                allTags.addAll(extractTags(note.getText())); // Extract unique tags
             }
         }
 
-        tagComboBox1.getItems().setAll(allTags);
-        tagComboBox2.getItems().setAll(allTags);
-        tagComboBox3.getItems().setAll(allTags);
+        // Clear and set tags only if the ComboBoxes do not contain them already
+        ObservableList<String> tagList = FXCollections.observableArrayList(allTags);
+
+        tagComboBox1.getItems().setAll(tagList);
+        tagComboBox2.getItems().setAll(tagList);
+        tagComboBox3.getItems().setAll(tagList);
     }
+
 
     private Set<String> extractTags(String text) {
         Set<String> tags = new HashSet<>();
         if (text == null || text.isEmpty()) return tags;
 
-        // Improved regex: Match valid hashtags like #tag123 but not #invalid!
+        // Match valid hashtags
         Pattern pattern = Pattern.compile("(?<!\\w)#(\\w+)");
         Matcher matcher = pattern.matcher(text);
 
@@ -995,10 +1082,12 @@ public class NoteController {
         noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
     }
     private void clearAllTags() {
-        selectedTags.clear();
         tagComboBox1.getSelectionModel().clearSelection();
         tagComboBox2.getSelectionModel().clearSelection();
         tagComboBox3.getSelectionModel().clearSelection();
+
+        selectedTags.clear();
+
         applyFilters();
     }
 
@@ -1446,6 +1535,4 @@ public class NoteController {
         descriptionTextBox.setText(updatedText);
     }
 
-    public void handleNoteLinkClick(String noteId) {
-    }
 }
