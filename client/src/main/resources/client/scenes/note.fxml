@@ -32,12 +32,33 @@
   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 -->
 
+
 <?import javafx.geometry.*?>
 <?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 <?import javafx.scene.web.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+<?import javafx.scene.web.WebView?>
 
 <VBox prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.NoteController">
     <children>
@@ -86,7 +107,7 @@
                         <AnchorPane id="Content" minHeight="-1.0" minWidth="-1.0" prefHeight="476.0" prefWidth="442.0">
                             <children>
                                 <Group layoutY="-1.0" />
-                                <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="139.0" prefHeight="453.0" prefWidth="443.0" promptText="Type something..." AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
+                                <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="139.0" prefHeight="453.0" prefWidth="443.0" promptText="This is a new note..." AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
                                 <Label fx:id="titleLabel" alignment="CENTER" layoutX="5.0" layoutY="88.0" prefHeight="50.0" prefWidth="431.0" textAlignment="CENTER">
                                     <font>
                                         <Font name="Book Antiqua Bold" size="37.0" />
@@ -110,6 +131,7 @@
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
                                 <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="add file" />
                                 <ListView fx:id="embeddedFilesList" layoutX="4.0" layoutY="484.0" prefHeight="96.0" prefWidth="425.0" />
+
                         <HBox layoutX="9.0" layoutY="68.0" prefHeight="40.0" prefWidth="413.0">
                            <children>
                               <Label text="Filter by Tag:" />
@@ -119,6 +141,8 @@
                               <Button fx:id="clearTagsButton" alignment="TOP_LEFT" mnemonicParsing="false" onAction="#handleClearTags" style="-fx-background-color: transparent;" text="Clear Tags" underline="true" />
                            </children>
                         </HBox>
+
+                        <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" visible="false" />
                             </children>
                         </AnchorPane>
                     </content>

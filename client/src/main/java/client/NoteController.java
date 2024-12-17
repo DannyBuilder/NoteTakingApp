@@ -1,5 +1,7 @@
 package client;
 
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableListBase;
 import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
@@ -85,6 +87,9 @@ public class NoteController {
 
     @FXML
     private Label titleLabel;
+
+    @FXML
+    private CheckBox searchInAllCheckbox;
 
     @FXML
     private TextField editTextField;
@@ -235,8 +240,8 @@ public class NoteController {
         if(currentCollection.getId() == defaultCollection.getId()){
             createWarning("Deleting default collection is not possible!");
         }else{
-            List<Note> notes = currentCollection.getNotes();
-            ArrayList<Note> notesToDelete = new ArrayList<>(notes);
+            Note[] notes = getNotesCollection();
+            ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
             for(Note note : notesToDelete){
                 System.out.println(note.getId());
                 deleteNote(note);
@@ -376,16 +381,26 @@ public class NoteController {
     @FXML
     public void clickDelNote() {
         String temp;
+        Boolean tempBoolean = searchInAllCheckbox.isSelected();
+        Note selectedNote1 = noteContainer.getSelectionModel().getSelectedItem();
         if(isSearching){
+            if(searchInAllCheckbox.isSelected()){
+                createWarning("You can't delete when searching in all collections. ");
+                return;
+            }
+            if (noteContainer.getItems().isEmpty()){return;}
             temp = searchField.getText();
             searchField.clear();
             isSearching = true;
         } else {
             temp = "";
+            if (noteContainer.getItems().isEmpty()){return;}
+            selectedNote = noteContainer.getSelectionModel().getSelectedItem();
         }
-        if (noteContainer.getItems().isEmpty()){return;}
-        Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        selectedNote = selectedNote1;
         if (selectedNote == null){return;}
+        searchField.setText(temp);
+        searchInAllCheckbox.setSelected(tempBoolean);
         Stage popupStage = new Stage();
         popupStage.setTitle("Warning");
         Label confirmationText = new Label("Do you want to delete note \"" +
@@ -402,16 +417,22 @@ public class NoteController {
                 }else if(currentSelectionIndex == 0){
                     noteContainer.getSelectionModel().select(1);
                 }
+                selectedNote = selectedNote1;
                 System.out.println("Selected:\n" + selectedNote.toString() +
                         " ID: " + selectedNote.getId());
+                searchField.setText("");
+                selectedNote = selectedNote1;
                 deleteNote(selectedNote);
+                searchField.setText(temp);
                 if(currentSelectionIndex > 0){
                     noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
                 }else if(currentSelectionIndex == 0){
                     noteContainer.getSelectionModel().select(0);
                 }
                 if(isSearching){
+                    searchField.clear();
                     searchField.setText(temp);
+                    searchInAllCheckbox.setSelected(tempBoolean);
                 }
             }
             popupStage.close();
@@ -489,6 +510,12 @@ public class NoteController {
      */
     @FXML
     public void refreshCollections(){
+        if(isSearching){
+            String s = "Collections can't be changed while searching.\n"+
+                    "Please remove everything from the search bar";
+            createWarning(s);
+            return;
+        }
         collectionMenu.getItems().clear();
 
         List<Collection> collections = Arrays.stream(getAllCollections()).toList();
@@ -512,6 +539,8 @@ public class NoteController {
         currentCollection.setId((long) Integer.parseInt(id));
         collectionMenu.setText(currentCollection.getName());
         refreshNotes();
+        noteContainer.getSelectionModel().select(null);
+        setMarkDownTutorial();
     }
 
 
@@ -529,7 +558,7 @@ public class NoteController {
         }
 
         String title = "Untitled Note";
-        String text = "This is a new note.";
+        String text = "";
 
         Note newNote = new Note();
         newNote.setText(text);
@@ -590,11 +619,16 @@ public class NoteController {
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
         //List<Note> currentCollectionNotesList = currentCollection.getNotes();
-        //ObservableList<Note> noteList = FXCollections.observableArrayList(currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
+        //ObservableList<Note> noteList = FXCollections.observableArrayList
+        // (currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
         List<Note> noteList = allNotes;
         noteList.sort(Comparator.comparingInt(Note::getPosition));
+        Note previousSelection = noteContainer.getSelectionModel().getSelectedItem();
         noteContainer.getItems().clear();
         noteContainer.setItems((ObservableList<Note>) noteList);
+        if (previousSelection != null) {
+            noteContainer.getSelectionModel().select(previousSelection);
+        }
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
@@ -614,19 +648,27 @@ public class NoteController {
                 e.printStackTrace();
             }
         }*/
-
         collectionColumn.setCellValueFactory(cellData -> {
-           int id = (int) cellData.getValue().getId();
-           return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
+            int id = (int) cellData.getValue().getId();
+            return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
         });
     }
 
     /**
      * This method complements the refreshNotes method and fetches all the titles in DB
-     * @return an arrayList of titles of all the notes
+     * @return an array of titles of all the notes
      */
     public Note[] getNotesDB(){
         String dataBase = "http://localhost:8080/notes";
+        return restTemplate.getForObject(dataBase, Note[].class);
+    }
+
+    /**
+     * This method fetches all notes of the current collection
+     * @return an array of titles of all the notes in the current collection
+     */
+    public Note[] getNotesCollection(){
+        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes";
         return restTemplate.getForObject(dataBase, Note[].class);
     }
 
@@ -699,32 +741,8 @@ public class NoteController {
     @FXML
     public void initialize() {
         htmlPreview.getEngine().setJavaScriptEnabled(true);
-        Collection[] collections = getAllCollections();
-        if(collections.length == 0){
-            defaultCollection = new Collection();
-            defaultCollection.setName(defaultCollectionName);
 
-            Note[] notesDB = getNotesDB();
-            if (notesDB == null) {
-                notesDB = new Note[0];
-            }
-            List<Note> allNoteList = Arrays.stream(notesDB).toList();
-            defaultCollection.setNotes(allNoteList);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
-
-            String database = "http://localhost:8080/collections";
-            restTemplate.postForObject(database, requestEntity, Void.class);
-            defaultCollection.setId((long) 1);
-        }else{
-            for(Collection c : collections){
-                if(c.getId() == 1){
-                    defaultCollection = c;
-                }
-            }
-        }
+        createDefaultCollection();
 
         currentCollection = defaultCollection;
 
@@ -733,31 +751,22 @@ public class NoteController {
         //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
+        setMarkDownTutorial();
         setupKeybindListener();
-
+        searchInAllCheckbox.setOnAction(event -> filterNotes());
         // Listen for changes in the search field
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             filterNotes(); // Filter and highlight notes dynamically
         });
 
-        // Listen for changes on FocusProperty of searchField (true when client is focused on textField and false if it is otherwise)
+        // Listen for changes on FocusProperty of searchField
+        // (true when client is focused on textField and false if it is otherwise)
         searchField.focusedProperty().addListener((observable, oldValue, newValue) -> {
             if (searchField.getText().isEmpty()) {
                 refreshCollections();
             }
         });
 
-        // Add listener for the description text box to clear the default text
-        descriptionTextBox.setText("This is a new note."); // Set default text
-        descriptionTextBox.setOnMouseClicked(event -> {
-            // Clear the default text when the user clicks inside
-            if(!(descriptionTextBox.getText()==null))
-            {
-                if (descriptionTextBox.getText().equals("This is a new note.")) {
-                    descriptionTextBox.clear();
-                }
-            }
-        });
 
         // Automatically saves the note and updates the preview
         // when the description changes
@@ -808,6 +817,130 @@ public class NoteController {
 
         // Add a listener or onAction in FXML for the clear button
         clearTagsButton.setOnAction(event -> clearAllTags());
+    }
+
+    /**
+     * This method create the default collection when starting the app
+     */
+    private void createDefaultCollection() {
+        Collection[] collections = getAllCollections();
+        if(collections.length == 0){
+            defaultCollection = new Collection();
+            defaultCollection.setName(defaultCollectionName);
+
+            Note[] notesDB = getNotesDB();
+            if (notesDB == null) {
+                notesDB = new Note[0];
+            }
+            List<Note> allNoteList = Arrays.stream(notesDB).toList();
+            defaultCollection.setNotes(allNoteList);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
+
+            String database = "http://localhost:8080/collections";
+            restTemplate.postForObject(database, requestEntity, Void.class);
+            defaultCollection.setId((long) 1);
+        }else{
+            for(Collection c : collections){
+                if(c.getId() == 1){
+                    defaultCollection = c;
+                }
+            }
+        }
+    }
+    private void setMarkDownTutorial() {
+        String tutorial = "# Markdown Basics\n" +
+                "\n" +
+                "All of the notes have markdown. To use the features:\n" +
+                "\n" +
+                "## Italics\n" +
+                "To italicize text, wrap it in single asterisks (`*`)\n" +
+                "*This is italicized text.*\n" +
+                "\n" +
+                "## Bold\n" +
+                "To bold text, wrap it in double asterisks (`**`)\n" +
+                "**This is bold text.**\n" +
+                "\n" +
+                "## Headers\n" +
+                "Use `#` followed by a space to create headers. \n" +
+                "Add more `#` for smaller headers:  \n" +
+                "# Header 1  \n" +
+                "## Header 2  \n" +
+                "### Header 3  \n" +
+                "---";
+        htmlPreview.getEngine().
+                loadContent(markdownToHtml(tutorial),
+                        "text/html");
+    }
+
+    private boolean checkIfEmpty(){
+        if(searchField.getText().isEmpty()){
+            searchInAllCheckbox.setSelected(false);
+        }
+        if(searchInAllCheckbox.isSelected()) {
+            allNotes = FXCollections.observableArrayList(getNotesDB());
+            // sets visibility of collectionsColumn based on if the user is typing
+            if (searchField.getText().isEmpty()) {
+                collectionColumn.setVisible(false);
+            }
+            else {
+                collectionColumn.setVisible(true);
+            }
+        }
+        else {
+            allNotes = FXCollections.observableArrayList(getNotesCollection());
+            collectionColumn.setVisible(false);
+        }
+        isSearching = true;
+        String searchQuery = searchField.getText();
+        if(searchQuery.isEmpty()) {
+            // below code might be obsolete, please check if it is truely
+            searchInAllCheckbox.setVisible(false);
+            isSearching = false;
+            allNotes.sort(Comparator.comparingInt(Note::getPosition));
+            noteContainer.setItems(allNotes);
+            if(selectedNote == null) {
+                return true;
+            }
+            else {
+                descriptionTextBox.setText(selectedNote.getText() + " ");
+                descriptionTextBox.setText(selectedNote.getText());
+            }
+
+            refreshCollections(); // refreshing notes
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * This method is called everytime a person types something in the searchbar
+     * First, it checks if we didn't delete everything from the search bar - if so
+     * it updates all notes to show
+     * If we typed something new, it sets the noteContainer to the filtered list
+     * it selects the note again and refreshes the description box so the html refreshes
+     */
+    private void filterNotes() {
+        if(!checkIfEmpty()){
+            searchInAllCheckbox.setVisible(true);
+            // Update TableView to display filtered notes
+            //highlightTextInNotes(filteredNotes,searchQuery);
+            allNotes.sort(Comparator.comparingInt(Note::getPosition));
+            filteredNotess = noteService.filtering(allNotes,searchField.getText());
+            noteContainer.setItems(filteredNotess);
+            noteContainer.getSelectionModel().select(selectedNote);
+            if(selectedNote == null) {
+                setMarkDownTutorial();
+            }
+            else {
+                descriptionTextBox.setText(selectedNote.getText() + " ");
+                descriptionTextBox.setText(selectedNote.getText().substring
+                        (0, selectedNote.getText().length()-1));
+            }
+        }
+
     }
 
     public void handleNoteLinkClick(String noteTitle) {
@@ -995,11 +1128,6 @@ public class NoteController {
 
 
 
-
-
-
-
-
     public void filterNotesByTag(String tag) {
         String cleanTag = tag.startsWith("#") ? tag : "#" + tag;
 
@@ -1056,8 +1184,6 @@ public class NoteController {
     }
 
 
-
-
     private void applyFilters() {
         List<Note> filteredNotes = new ArrayList<>(allNotes);
 
@@ -1100,58 +1226,9 @@ public class NoteController {
         applyFilters();
     }
 
-    /**
-     * This method is called everytime a person types something in the searchbar
-     * First, it checks if we didn't delete everything from the search bar - if so
-     * it updates all notes to show
-     * If we typed something new, it sets the noteContainer to the filtered list
-     * it selects the note again and refreshes the description box so the html refreshes
-     */
-    private void filterNotes() {
-        allNotes = FXCollections.observableArrayList(getNotesDB());
-        isSearching = true;
-        String searchQuery = searchField.getText();
-        if(searchQuery.isEmpty()) {
-            // below code might be obsolete, please check if it is truely
-            isSearching = false;
-            allNotes.sort(Comparator.comparingInt(Note::getPosition));
-            noteContainer.setItems(allNotes);
-            if(selectedNote == null) {
-                return;
-            }
-            else {
-                descriptionTextBox.setText(selectedNote.getText() + " ");
-                descriptionTextBox.setText(selectedNote.getText());
-            }
 
-            refreshCollections(); // refreshing notes
-            return;
-        }
 
-        // sets visibility of collectionsColumn based on if the user is typing
-        if (searchField.getText().isEmpty()) {
-            collectionColumn.setVisible(false);
-        }
-        else {
-            collectionColumn.setVisible(true);
-        }
 
-        // Update TableView to display filtered notes
-        //highlightTextInNotes(filteredNotes,searchQuery);
-        allNotes.sort(Comparator.comparingInt(Note::getPosition));
-        filteredNotess = noteService.filtering(allNotes,searchQuery);
-        noteContainer.setItems(filteredNotess);
-        noteContainer.getSelectionModel().select(selectedNote);
-        if(selectedNote == null) {
-            return;
-        }
-        else {
-            descriptionTextBox.setText(selectedNote.getText() + " ");
-            descriptionTextBox.setText(selectedNote.getText().substring
-                    (0, selectedNote.getText().length()-1));
-        }
-
-    }
 
 
     /** Markdown to HTML to String
@@ -1365,7 +1442,8 @@ public class NoteController {
                 HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
                 // Send the request to the backend and get the response
-                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT, requestEntity, EmbeddedFile.class);
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT,
+                        requestEntity, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     EmbeddedFile uploadedFile = response.getBody();
