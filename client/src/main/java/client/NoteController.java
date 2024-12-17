@@ -363,6 +363,10 @@ public class NoteController {
         Boolean tempBoolean = searchInAllCheckbox.isSelected();
         Note selectedNote1 = noteContainer.getSelectionModel().getSelectedItem();
         if(isSearching){
+            if(searchInAllCheckbox.isSelected()){
+                createWarning("You can't delete when searching in all collections. ");
+                return;
+            }
             if (noteContainer.getItems().isEmpty()){return;}
             temp = searchField.getText();
             searchField.clear();
@@ -375,6 +379,7 @@ public class NoteController {
         selectedNote = selectedNote1;
         if (selectedNote == null){return;}
         searchField.setText(temp);
+        searchInAllCheckbox.setSelected(tempBoolean);
         Stage popupStage = new Stage();
         popupStage.setTitle("Warning");
         Label confirmationText = new Label("Do you want to delete note \"" +
@@ -391,15 +396,20 @@ public class NoteController {
                 }else if(currentSelectionIndex == 0){
                     noteContainer.getSelectionModel().select(1);
                 }
+                selectedNote = selectedNote1;
                 System.out.println("Selected:\n" + selectedNote.toString() +
                         " ID: " + selectedNote.getId());
+                searchField.setText("");
+                selectedNote = selectedNote1;
                 deleteNote(selectedNote);
+                searchField.setText(temp);
                 if(currentSelectionIndex > 0){
                     noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
                 }else if(currentSelectionIndex == 0){
                     noteContainer.getSelectionModel().select(0);
                 }
                 if(isSearching){
+                    searchField.clear();
                     searchField.setText(temp);
                     searchInAllCheckbox.setSelected(tempBoolean);
                 }
