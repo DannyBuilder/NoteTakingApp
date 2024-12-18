@@ -131,6 +131,8 @@ public class NoteController {
 
     private Boolean isEditingTitle = false;
 
+    private Boolean isWaitingForAnswerAfterDeletingCollection = false;
+
 
     /**
      * An empty constructor for the NoteController
@@ -495,6 +497,7 @@ public class NoteController {
      */
     @FXML
     public void refreshCollections(){
+        isWaitingForAnswerAfterDeletingCollection = false;
         if(isSearching){
             String s = "Collections can't be changed while searching.\n"+
                     "Please remove everything from the search bar";
@@ -1018,6 +1021,7 @@ public class NoteController {
                         -> {
                     if (!newValue) { // Lost focus
                         commitEdit(textField.getText());
+                        isEditingTitle = false;
                     }
                 });
 
@@ -1317,23 +1321,23 @@ public class NoteController {
     public void setNotes(ObservableList<Note> notes){
         Platform.runLater(() -> {
             try {
-
-                if (noteContainer.getItems().isEmpty()) {
-                    createWarning("No notes available to update.");
-                    return; // Exit early to avoid accessing the index
-                }
-
+                
                 if(isEditingTitle){
                     System.out.println("You are editing title, no changed synced.");
                     return;
                 }
 
                 int selected = noteContainer.getSelectionModel().getSelectedIndex();
-
+                int caret = descriptionTextBox.getCaretPosition();
                 String temp = searchField.getText();
                 searchField.setText("");
-                refreshCollections();
-                refreshNotes();
+                try {
+                    refreshCollections();
+                    refreshNotes();
+                }
+                catch (Exception e){
+                    System.out.println("There was a problem with refresh collections. Nothing is synced");
+                }
                 allNotes = FXCollections.observableArrayList(getNotesCollection());
                 allNotes.sort(Comparator.comparingInt(Note::getPosition));
                 noteContainer.getItems().clear();
@@ -1345,7 +1349,9 @@ public class NoteController {
                 if (selectedNote != null) {
                     descriptionTextBox.setText("");
                     descriptionTextBox.setText(text);
+                    descriptionTextBox.positionCaret(caret);
                 }
+                descriptionTextBox.positionCaret(caret);
             }
             catch (IndexOutOfBoundsException e) {
                 createWarning("Failed to update note: " + e.getMessage());
