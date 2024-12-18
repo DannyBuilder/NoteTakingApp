@@ -48,7 +48,8 @@ Bugs from previous week that need to be fixed: searching while filtering tags.
   - Kaan : finish the tags
   - Daniel & Maks : synchronization between multiple clients
   - Alex : finish embed files
-  - Julian : ability to change collection name and preventing duplicate names for notes/collections, changing the UI a little
+  - Julian : ability to change collection name, changing the UI a little
+  - Marcin : preventing duplicate names for notes/collections, tests, fixes, pop-ups
 - TA announcement (2 min)
   - the criteria is for this week + the whole break
 - Questions (4 min)
