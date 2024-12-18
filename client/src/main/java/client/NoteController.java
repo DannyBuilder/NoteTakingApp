@@ -1335,6 +1335,7 @@ public class NoteController {
                 refreshCollections();
                 refreshNotes();
                 allNotes = FXCollections.observableArrayList(getNotesCollection());
+                allNotes.sort(Comparator.comparingInt(Note::getPosition));
                 noteContainer.getItems().clear();
                 noteContainer.setItems(allNotes);
                 noteContainer.refresh();
