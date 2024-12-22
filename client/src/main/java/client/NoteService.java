@@ -26,15 +26,19 @@ public class NoteService {
     }
 
     /**
-     * This method receives a note and a string for which to search in
-     * the text of the note. Then it highlights every place where
-     * the searchQuery is found except if it is not wrapped with
-     * () - because this is an url for a file and we do not want
-     * to mess that up
+     * Highlights occurrences of a search query within the text of a note.
+     * The method differentiates between normal text and tags (e.g., #tag) and
+     * applies the highlighting accordingly.
      *
-     * @param note        A note on which to highlight the text
-     * @param searchQuery the string which needs to be highlighted
-     * @return String with the highlighted string
+     * - If the search query matches an existing tag (wrapped in <span class='tag'>),
+     *   the background color of the tag is modified directly.
+     * - If the search query appears as plain text, it is wrapped in <mark> tags to
+     *   apply highlighting.
+     *
+     * @param note        The note object containing the text to be searched.
+     * @param searchQuery The search string to highlight within the note.
+     * @return A string representing the note's text with the search query highlighted.
+     *         If no match is found, the original note text is returned.
      */
     public String highlightTextInNotes(Note note, String searchQuery) {
         String noteText = note.getText();

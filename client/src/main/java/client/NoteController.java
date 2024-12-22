@@ -982,7 +982,17 @@ public class NoteController {
     }
 
 
-    // Separately refresh WebView and tags
+    /**
+     * Refreshes the tags and HTML preview for the selected note.
+     * This method performs the following steps:
+     * 1. Converts the note's text to HTML using markdown parsing.
+     * 2. Replaces and formats tags (#tag) by wrapping them in span elements.
+     * 3. If a search query is present, highlights occurrences of the search term within the note text.
+     * 4. Updates the WebView with the processed HTML content.
+     * 5. Dynamically refreshes the available tags in the UI.
+     *
+     * If the selected note is null or empty, the WebView is cleared.
+     */
     private void refreshTagsAndPreview() {
         if (selectedNote == null || selectedNote.getText().isEmpty()) {
             loadContentIntoWebView("");
@@ -1014,6 +1024,16 @@ public class NoteController {
     }
 
 
+    /**
+     * Parses and replaces specific elements within the provided HTML content.
+     * This method performs three primary operations:
+     * 1. Converts markdown-style headers (# Header) into proper HTML header tags.
+     * 2. Identifies and transforms inline tags (#tag) into clickable HTML span elements for styling and interaction.
+     * 3. Converts note links in the format [[Note Title]] into HTML anchor tags for easy navigation.
+     *
+     * @param content The HTML content to be parsed and modified. This is typically generated from markdown.
+     * @return A String containing the modified HTML content with headers, tags, and links appropriately replaced.
+     */
     public String parseAndReplaceTagsInText(String content) {
         if (content == null || content.isEmpty()) return "";
 
@@ -1059,7 +1079,22 @@ public class NoteController {
 
 
 
-
+    /**
+     *
+     * This method constructs an HTML structure with embedded CSS and JavaScript to display
+     * note content inside the WebView. It styles tags, highlights search queries dynamically,
+     * and enables click interactions with tags and note links. Additionally, JavaFX is bridged
+     * with JavaScript to facilitate communication between the WebView and the JavaFX application.
+     *
+     * Key Features:
+     *  - Tags (#tag) are styled as clickable HTML span elements.
+     *  - Matching tags are highlighted in yellow during searches.
+     *  - Click handlers trigger Java methods via JavaScript for tag and note-link interactions.
+     *  - JavaScript dynamically attaches and detaches event listeners to avoid duplication.
+     *
+     * @param styledContent The HTML content to be injected into the WebView, typically
+     *                      generated from Markdown or other text processing.
+     */
 
     private void loadContentIntoWebView(String styledContent) {
         // Clear WebView content before reloading
@@ -1197,6 +1232,21 @@ public class NoteController {
         }
     }
 
+    /**
+     * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
+     *
+     * This method retrieves all notes from the database, extracts tags from their content,
+     * and populates the ComboBoxes used for tag-based filtering. The method ensures that
+     * duplicate tags are avoided by using a LinkedHashSet, which maintains insertion order.
+     *
+     * - Fetches notes from the database.
+     * - Extracts unique tags from the content of each note.
+     * - Populates three ComboBoxes (tagComboBox1, tagComboBox2, tagComboBox3) with the tags.
+     * - Dynamically updates the tags without duplication.
+     *
+     * This method is called during the initialization phase to ensure that the user can
+     * filter notes by available tags.
+     */
     private void initializeTags() {
         Note[] allNotesFromServer = getNotesDB();
         Set<String> allTags = new LinkedHashSet<>(); // avoid duplicates
@@ -1216,6 +1266,22 @@ public class NoteController {
     }
 
 
+    /**
+     * Extracts unique tags from the provided text by identifying words prefixed with '#'.
+     *
+     * This method scans the input text for hashtags (e.g., #example) and collects them
+     * without the '#' symbol. It uses regular expressions to ensure that the tags are valid
+     * and not part of a URL or other context. The extracted tags are returned as a set,
+     * ensuring uniqueness.
+     *
+     * - Uses a regular expression to match hashtags.
+     * - Captures the tag name by excluding the '#' character.
+     * - Avoids extracting tags that are part of other words (e.g., 'word#tag' is ignored).
+     * - Returns an empty set if the input text is null or empty.
+     *
+     * @param text The input text from which tags need to be extracted. Can be null or empty.
+     * @return A set of unique tags extracted from the text. Returns an empty set if no tags are found.
+     */
     private Set<String> extractTags(String text) {
         Set<String> tags = new HashSet<>();
         if (text == null || text.isEmpty()) return tags;
@@ -1229,6 +1295,23 @@ public class NoteController {
         }
         return tags;
     }
+
+    /**
+     * Handles the selection of multiple tags from the tag ComboBoxes and applies filtering.
+     *
+     * This method clears the current selection of tags and repopulates the {@code selectedTags}
+     * set based on the selected values from the three tag ComboBoxes. It then triggers the
+     * filtering of notes to display only those that match the selected tags.
+     *
+     * - Clears the previously selected tags to ensure accurate filtering.
+     * - Collects selected values from the ComboBoxes (if any) and adds them to the {@code selectedTags} set.
+     * - Triggers the {@code applyFilters} method to refresh the displayed notes according to the selected tags.
+     *
+     * @implNote This method relies on {@code ComboBox} components {@code tagComboBox1}, {@code tagComboBox2},
+     * and {@code tagComboBox3} to allow users to filter notes by tags.
+     *
+     * @see #applyFilters() - Applies the actual filtering logic to update the note list.
+     */
     private void handleMultipleTagSelections() {
         selectedTags.clear();
 
