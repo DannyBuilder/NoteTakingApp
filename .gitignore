@@ -42,3 +42,8 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Ignore log files
+logs/
+*.log
+*.trace
