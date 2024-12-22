@@ -43,7 +43,6 @@ out/
 ### VS Code ###
 .vscode/
 
-# Ignore log files
-logs/
-*.log
-*.trace
+# Ignore H2 database trace files
+*.trace.db
+h2-database.trace.db
