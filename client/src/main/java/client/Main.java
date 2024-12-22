@@ -10,12 +10,16 @@ import com.google.inject.Injector;
 import client.scenes.MainCtrl;
 import client.utils.ServerUtils;
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.stage.Stage;
+import client.RefreshThread;
 
 public class Main extends Application {
 
 	private static final Injector INJECTOR = createInjector(new MyModule());
 	private static final MyFXML FXML = new MyFXML(INJECTOR);
+	private RefreshThread refreshThread;
 
 	public static void main(String[] args) throws URISyntaxException, IOException {
 		launch();
@@ -35,5 +39,18 @@ public class Main extends Application {
 
 		var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
 		mainCtrl.initialize(primaryStage, note);
+
+		FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"));
+		Parent root = loader.load();  // Load the FXML file
+		NoteController noteController = loader.getController();
+
+		//RefreshThread refreshThread = new RefreshThread(noteController);
+
+		primaryStage.setOnCloseRequest(event -> {
+			System.out.println("Window is closing...");
+			//refreshThread.stopThread();
+		});
+
+
 	}
 }

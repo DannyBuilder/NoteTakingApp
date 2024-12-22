@@ -6,6 +6,7 @@ import javafx.collections.ObservableList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+
 public class NoteService {
 
     /**
@@ -36,33 +37,37 @@ public class NoteService {
      * @return String with the highlighted string
      */
     public String highlightTextInNotes(Note note, String searchQuery) {
-
         String noteText = note.getText();
         StringBuffer highlightedText = new StringBuffer();
 
         if (noteText != null && noteText.contains(searchQuery)) {
-            // Regex to check if the search query is fully enclosed in parentheses
+            // Match tags or the search query
             Pattern pattern = Pattern.compile(
-                    "\\([^)]*" + Pattern.quote(searchQuery) +
-                            "[^)]*\\)|(" + Pattern.quote(searchQuery) + ")"
+                    "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Match existing #tag
+                            "(#?" + Pattern.quote(searchQuery) + ")",                                 // Match plain search query
+                    Pattern.CASE_INSENSITIVE
             );
+
             Matcher matcher = pattern.matcher(noteText);
 
             while (matcher.find()) {
-                // If the search query is within parentheses, leave it unchanged
                 if (matcher.group(1) != null) {
-                    matcher.appendReplacement(highlightedText, "<mark>"
-                            + matcher.group(1) + "</mark>");
-                } else {
-                    matcher.appendReplacement(highlightedText, matcher.group(0));
+                    // Existing tag found, apply background-color directly to the span
+                    String existingTag = matcher.group(1);
+                    matcher.appendReplacement(highlightedText,
+                            existingTag.replace("class='tag'", "class='tag' style='background-color: yellow;'"));
+                } else if (matcher.group(2) != null) {
+                    // Plain search query match, highlight normally
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(2) + "</mark>");
                 }
             }
             matcher.appendTail(highlightedText);
         }
-        if (highlightedText.toString().equals("")) {
-            return noteText;
-        }
-        return highlightedText.toString();
+
+        return highlightedText.length() > 0 ? highlightedText.toString() : noteText;
     }
+
+
+
 
 }

@@ -1,5 +1,6 @@
 package client;
 
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableListBase;
@@ -48,6 +49,7 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import client.RefreshThread;
 
 
 public class NoteController {
@@ -132,7 +134,15 @@ public class NoteController {
 
     private final String defaultCollectionName = "default";
 
+
     private boolean isUpdating = false;
+    private RefreshThread refreshThread;
+
+    private Boolean isEditingTitle = false;
+
+    private Boolean isWaitingForAnswerAfterDeletingCollection = false;
+
+
 
 
 
@@ -510,6 +520,7 @@ public class NoteController {
      */
     @FXML
     public void refreshCollections(){
+        isWaitingForAnswerAfterDeletingCollection = false;
         if(isSearching){
             String s = "Collections can't be changed while searching.\n"+
                     "Please remove everything from the search bar";
@@ -526,6 +537,7 @@ public class NoteController {
             item.setOnAction(event -> selectCollection(item.getId()));
             collectionMenu.getItems().add(item);
         }
+        System.out.println(currentCollection.getId());
         refreshNotes();
     }
 
@@ -595,6 +607,7 @@ public class NoteController {
 
         //System.out.println(currentCollection.getNotes().size());
     }
+
 
 
     public Note[] getNotesFromCollectionsDatabase() {
@@ -712,9 +725,6 @@ public class NoteController {
         selectedNote.setText(descriptionTextBox.getText());
         String dataBase = "http://localhost:8080/notes";
         restTemplate.postForObject(dataBase, selectedNote, Void.class);
-
-        // Immediately update tags and preview
-        refreshTagsAndPreview(selectedNote.getText());
     }
 
     /**
@@ -748,6 +758,9 @@ public class NoteController {
 
         collectionMenu.setText(currentCollection.getName());
 
+        refreshThread = new RefreshThread(this);
+        refreshThread.startThread();
+
         //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to setup the editable column
         refreshNotes();
@@ -758,6 +771,7 @@ public class NoteController {
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             filterNotes(); // Filter and highlight notes dynamically
         });
+
 
         // Listen for changes on FocusProperty of searchField
         // (true when client is focused on textField and false if it is otherwise)
@@ -772,22 +786,9 @@ public class NoteController {
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                    saveNoteToDatabase();
-
-                    if (htmlPreview != null && selectedNote != null) {
-                        String html;
-
-                        if (searchField.getText().isEmpty()) {
-                            html = parseAndReplaceTagsInText(markdownToHtml(selectedNote.getText()));
-                        } else {
-                            String highlightedText = noteService.highlightTextInNotes(selectedNote, searchField.getText());
-                            html = parseAndReplaceTagsInText(markdownToHtml(highlightedText));
-                        }
-
-                        refreshTagsAndPreview(newValue);
-
-
-                    }
+                    selectedNote.setText(newValue);  // Update note text immediately in memory
+                    saveNoteToDatabase();            // Save to database
+                    refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
 
         // Add listener to note selection to toggle file UI elements
@@ -980,134 +981,183 @@ public class NoteController {
         htmlPreview.getEngine().loadContent(styledContent);
     }
 
-    private void refreshTagsAndPreview(String content) {
-        if (content == null || content.isEmpty()) {
+
+    // Separately refresh WebView and tags
+    private void refreshTagsAndPreview() {
+        if (selectedNote == null || selectedNote.getText().isEmpty()) {
             loadContentIntoWebView("");
             return;
         }
 
-        // Convert Markdown to HTML first
-        String htmlContent = markdownToHtml(content);
+        //Convert to HTML
+        String htmlContent = markdownToHtml(selectedNote.getText());
 
-        // Replace tags and links in the HTML content
+        //Replace tags (#tag) before highlighting
         String styledContent = parseAndReplaceTagsInText(htmlContent);
 
-        // Load the final styled content into the WebView
-        loadContentIntoWebView(styledContent);
+        // Apply highlighting for search query after tag replacement
+        if (!searchField.getText().isEmpty()) {
+            styledContent = noteService.highlightTextInNotes(selectedNote, searchField.getText());
+            styledContent = parseAndReplaceTagsInText(styledContent);  // Ensure tags persist
+        }
 
-        // Dynamically refresh tag ComboBoxes
+        // Update WebView
+        refreshWebView(styledContent);
+
+        // Refresh tags
         initializeTags();
+    }
+
+    // Directly updates the WebView content
+    private void refreshWebView(String styledContent) {
+        loadContentIntoWebView(styledContent);
     }
 
 
     public String parseAndReplaceTagsInText(String content) {
         if (content == null || content.isEmpty()) return "";
 
-        // Handle Markdown headings (keep the # only for titles)
-        content = content.replaceAll("(?m)^#\\s(.+)", "<h1>$1</h1>");
-        content = content.replaceAll("(?m)^##\\s(.+)", "<h2>$1</h2>");
+        // Handle Markdown Headers <p> tags
+        content = content.replaceAll("(?m)<p>\\s*#\\s(.+?)</p>", "<h1>$1</h1>");
+        content = content.replaceAll("(?m)<p>\\s*##\\s(.+?)</p>", "<h2>$1</h2>");
+        content = content.replaceAll("(?m)<p>\\s*###\\s(.+?)</p>", "<h3>$1</h3>");
 
-        // Handle tags (#tag)
-        Pattern tagPattern = Pattern.compile("(?<!\\w)#(\\w+)"); // Matches #word with a non-word boundary check
+        // Handle inline tags (#tag)
+        Pattern tagPattern = Pattern.compile("(?<!\\w)(#\\w+)");
         Matcher tagMatcher = tagPattern.matcher(content);
         StringBuffer tagBuffer = new StringBuffer();
+
         while (tagMatcher.find()) {
-            String tag = tagMatcher.group(1); // Extract the tag without the leading '#'
+            String tag = tagMatcher.group(1);  // Full match with #
+            String cleanTag = tag.substring(1);  // Remove # for display
             String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
-                    + tag + "</span>";
+                    + cleanTag + "</span>";  // Render without #
             tagMatcher.appendReplacement(tagBuffer, replacement);
+
         }
         tagMatcher.appendTail(tagBuffer);
 
+        System.out.println("After Tag Parsing: " + tagBuffer.toString());
+
         // Handle [[other note]] links
-        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]"); // Matches [[note title]]
+        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
         Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
         StringBuffer linkBuffer = new StringBuffer();
+
         while (linkMatcher.find()) {
             String noteTitle = linkMatcher.group(1);
-            // Use data-note-title attribute for linking notes
             String linkReplacement = "<a href='#' class='note-link' data-note-title='" + noteTitle + "'>"
                     + noteTitle + "</a>";
             linkMatcher.appendReplacement(linkBuffer, linkReplacement);
+
         }
         linkMatcher.appendTail(linkBuffer);
 
         return linkBuffer.toString();
     }
 
+
+
+
+
+
     private void loadContentIntoWebView(String styledContent) {
         // Clear WebView content before reloading
         htmlPreview.getEngine().loadContent("");
+        System.out.println("Loading content into WebView...");
 
         String fullHtml = """
-        <html>
-        <head>
-        <style>
-            /* Styling for tags */
-            .tag {
-                display: inline-block;
-                background-color: #d0d0d0;
-                color: #000000;
-                border: 1px solid #000000;
-                border-radius: 8px;
-                padding: 2px 6px;
-                margin: 2px;
-                font-size: 12px;
-                font-family: Arial, sans-serif;
-                cursor: pointer;
-            }
-            .tag:hover {
-                background-color: #a0a0a0;
-                color: #ffffff;
-            }
+    <html>
+    <head>
+    <style>
+        /* Styling for tags */
+        .tag {
+            display: inline-block;
+            background-color: #d0d0d0;
+            color: #000000;
+            border: 1px solid #000000;
+            border-radius: 8px;
+            padding: 2px 6px;
+            margin: 2px;
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
+        }
+        .tag:hover {
+            background-color: #a0a0a0;
+            color: #ffffff;
+        }
 
-            /* Styling for note links */
-            a.note-link {
-                color: #404040;
-                text-decoration: underline;
-                cursor: pointer;
-            }
-            a.note-link:hover {
-                color: #303030;
-            }
-        </style>
-        </head>
-        <body>
-        """ + styledContent + """
-        <script>
-            // Remove old event listeners before initializing new ones
-            if (window.eventHandlerInitialized) {
-                document.removeEventListener('click', window.eventHandler);
-            }
+        /* Highlighted tag during search */
+        .tag.highlight {
+            background-color: yellow !important;
+            color: #000000;
+        }
 
-            window.eventHandlerInitialized = true;
-
-            window.eventHandler = function(event) {
-                event.stopPropagation();
-                var target = event.target;
-
-                // Handle tag clicks
-                if (target.classList.contains('tag')) {
-                    var tag = target.getAttribute('data-tag');
-                    if (tag) {
-                        window.thisApplicationBridge.onTagClicked(tag);
-                    }
+        /* Styling for note links */
+        a.note-link {
+            color: #404040;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        a.note-link:hover {
+            color: #303030;
+        }
+    </style>
+    </head>
+    <body>
+    """ + styledContent + """
+    <script>
+        // Function to highlight matching tags during search
+        function highlightTags(query) {
+            var tags = document.querySelectorAll('.tag');
+            tags.forEach(function(tag) {
+                if (tag.innerText.includes(query)) {
+                    tag.classList.add('highlight');
+                } else {
+                    tag.classList.remove('highlight');
                 }
+            });
+        }
 
-                // Handle note-link clicks
-                if (target.classList.contains('note-link')) {
-                    var noteTitle = target.getAttribute('data-note-title');
-                    if (noteTitle) {
-                        window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
-                    }
+        // Attach event listener to search box if available
+        if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
+            highlightTags(window.thisApplicationBridge.searchQuery);
+        }
+
+        // Remove old event listeners before initializing new ones
+        if (window.eventHandlerInitialized) {
+            document.removeEventListener('click', window.eventHandler);
+        }
+
+        window.eventHandlerInitialized = true;
+
+        window.eventHandler = function(event) {
+            event.stopPropagation();
+            var target = event.target;
+
+            // Handle tag clicks
+            if (target.classList.contains('tag')) {
+                var tag = target.getAttribute('data-tag');
+                if (tag) {
+                    window.thisApplicationBridge.onTagClicked(tag);
                 }
-            };
+            }
 
-            // Attach the event listener
-            document.addEventListener('click', window.eventHandler);
-        </script>
-        </body>
-        </html>
+            // Handle note-link clicks
+            if (target.classList.contains('note-link')) {
+                var noteTitle = target.getAttribute('data-note-title');
+                if (noteTitle) {
+                    window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+                }
+            }
+        };
+
+        // Attach the event listener
+        document.addEventListener('click', window.eventHandler);
+    </script>
+    </body>
+    </html>
     """;
 
         // Load the HTML content into the WebView
@@ -1119,12 +1169,19 @@ public class NoteController {
                 System.out.println("HTML and JS successfully loaded");
                 JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
                 window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
+
+                // Pass the current search query to JS for dynamic highlighting
+                if (searchField != null && !searchField.getText().isEmpty()) {
+                    window.setMember("searchQuery", searchField.getText());
+                    htmlPreview.getEngine().executeScript("highlightTags('" + searchField.getText() + "');");
+                }
             }
         });
 
         // Clear the history to ensure no conflicts when reloading
         htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
 
 
 
@@ -1325,6 +1382,7 @@ public class NoteController {
                         -> {
                     if (!newValue) { // Lost focus
                         commitEdit(textField.getText());
+                        isEditingTitle = false;
                     }
                 });
 
@@ -1353,6 +1411,7 @@ public class NoteController {
             @Override
             public void startEdit() {
                 super.startEdit();
+                isEditingTitle = true;
                 // Set TextField content to the current value
                 textField.setText(getItem());
                 setGraphic(textField); // Show TextField
@@ -1365,13 +1424,14 @@ public class NoteController {
                 super.cancelEdit();
                 setGraphic(null); // Hide TextField
                 setText(getItem()); // Restore the regular text
+                isEditingTitle = false;
             }
 
             @Override
             public void commitEdit(String newValue) {
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
-                if (getIndex() >= 0 && getIndex() < getNotesDB().length) {
+                if (getIndex() >= 0 && getIndex() < getNotesCollection().length) {
                     // Update the note title and save to the database
                     Note note = getTableView().getItems().get(getIndex());
                     note.setTitle(newValue);
@@ -1611,6 +1671,53 @@ public class NoteController {
         String currentText = descriptionTextBox.getText();
         String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new
         descriptionTextBox.setText(updatedText);
+    }
+
+    /**
+     * This method is called every 5 seconds by another thread.
+     * It refreshes the note lists. Clicks on the note you are currently on
+     * and refreshes the markdown
+     * @param notes
+     */
+    public void setNotes(ObservableList<Note> notes){
+        Platform.runLater(() -> {
+            try {
+                
+                if(isEditingTitle){
+                    System.out.println("You are editing title, no changed synced.");
+                    return;
+                }
+
+                int selected = noteContainer.getSelectionModel().getSelectedIndex();
+                int caret = descriptionTextBox.getCaretPosition();
+                String temp = searchField.getText();
+                searchField.setText("");
+                try {
+                    refreshCollections();
+                    refreshNotes();
+                }
+                catch (Exception e){
+                    System.out.println("There was a problem with refresh collections. Nothing is synced");
+                }
+                allNotes = FXCollections.observableArrayList(getNotesCollection());
+                allNotes.sort(Comparator.comparingInt(Note::getPosition));
+                noteContainer.getItems().clear();
+                noteContainer.setItems(allNotes);
+                noteContainer.refresh();
+                searchField.setText(temp);
+                noteContainer.getSelectionModel().select(selected);
+                String text = descriptionTextBox.getText();
+                if (selectedNote != null) {
+                    descriptionTextBox.setText("");
+                    descriptionTextBox.setText(text);
+                    descriptionTextBox.positionCaret(caret);
+                }
+                descriptionTextBox.positionCaret(caret);
+            }
+            catch (IndexOutOfBoundsException e) {
+                createWarning("Failed to update note: " + e.getMessage());
+            }
+        });
     }
 
 }
