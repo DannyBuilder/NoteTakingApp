@@ -928,6 +928,25 @@ public class NoteController {
     private void filterNotes() {
         String searchQuery = searchField.getText().toLowerCase().trim();
 
+        // Reset to all notes if the search bar is cleared
+        if (searchQuery.isEmpty()) {
+            checkIfEmpty();
+            allNotes.sort(Comparator.comparingInt(Note::getPosition));
+            noteContainer.setItems(allNotes);
+            return;
+        }
+
+        // Determine whether to search all collections or the current one
+        if (searchInAllCheckbox.isSelected()) {
+            allNotes = FXCollections.observableArrayList(getNotesDB());
+            collectionColumn.setVisible(true);
+        } else {
+            allNotes = FXCollections.observableArrayList(getNotesCollection());
+            collectionColumn.setVisible(false);
+        }
+        allNotes.sort(Comparator.comparingInt(Note::getPosition));
+
+
         // Start with the currently filtered list
         ObservableList<Note> searchResults = FXCollections.observableArrayList(allNotes);
 
@@ -945,7 +964,6 @@ public class NoteController {
                             note.getText().toLowerCase().contains(searchQuery)
             );
         }
-
         // Update the table with filtered results
         noteContainer.setItems(searchResults);
 
@@ -1116,7 +1134,6 @@ public class NoteController {
      */
 
     private void loadContentIntoWebView(String styledContent) {
-        // Clear WebView content before reloading
         htmlPreview.getEngine().loadContent("");
         String fullHtml = """
     <html>
@@ -1155,6 +1172,7 @@ public class NoteController {
     <body>
     %s
     <script>
+        // Highlight tags based on query
         function highlightTags(query) {
             try {
                 if (!query) return;
@@ -1170,7 +1188,6 @@ public class NoteController {
                     );
                 });
 
-                // Highlight the inner text of note links without affecting the link itself
                 links.forEach(function(link) {
                     var linkText = link.textContent || "";
                     link.innerHTML = linkText.replace(
@@ -1178,9 +1195,27 @@ public class NoteController {
                         (match) => '<span class="highlight">' + match + '</span>'
                     );
                 });
+
+                // Rebind click handlers after highlighting
+                rebindTagClickHandlers();
             } catch (e) {
                 console.error("Error during tag highlighting:", e);
             }
+        }
+
+        // Reattach tag click listeners after dynamic content change
+        function rebindTagClickHandlers() {
+            document.querySelectorAll('.tag, .highlight').forEach(function(tagElement) {
+                tagElement.onclick = function(event) {
+                    var tag = event.target.closest('.tag') ? 
+                              event.target.closest('.tag').getAttribute('data-tag') : 
+                              event.target.innerText;
+                    
+                    if (tag && window.thisApplicationBridge) {
+                        window.thisApplicationBridge.onTagClicked(tag);
+                    }
+                };
+            });
         }
 
         document.addEventListener('DOMContentLoaded', function () {
@@ -1195,10 +1230,13 @@ public class NoteController {
             window.eventHandler = function(event) {
                 var target = event.target;
 
-                if (target.classList.contains('tag')) {
+                if (target.classList.contains('tag') || target.classList.contains('highlight')) {
                     event.stopPropagation();
-                    var tag = target.getAttribute('data-tag');
-                    if (tag) {
+                    var tag = target.closest('.tag') ? 
+                              target.closest('.tag').getAttribute('data-tag') : 
+                              target.innerText;
+                    
+                    if (tag && window.thisApplicationBridge) {
                         window.thisApplicationBridge.onTagClicked(tag);
                     }
                 }
@@ -1211,40 +1249,39 @@ public class NoteController {
                 }
             };
             document.addEventListener('click', window.eventHandler);
-            console.log("Event listeners attached.");
         }
     </script>
     </body>
     </html>
     """.formatted(styledContent);
 
-        // Load the HTML content into the WebView
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
 
-        // Attach the Java bridge to handle calls from JavaScript
         htmlPreview.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
                 JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
                 window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
 
-                // Pass the current search query to JS for dynamic highlighting
                 if (searchField != null && !searchField.getText().isEmpty()) {
                     String script = """
-                    try {
-                        highlightTags('%s');
-                    } catch (e) {
-                        console.error("Highlight function error:", e);
-                    }
+                try {
+                    highlightTags('%s');
+                } catch (e) {
+                    console.error("Highlight function error:", e);
+                }
                 """.formatted(searchField.getText().replace("'", "\\'"));
+
+                    // Re-execute tag highlighting and click binding
                     window.setMember("searchQuery", searchField.getText());
                     htmlPreview.getEngine().executeScript(script);
+                    htmlPreview.getEngine().executeScript("rebindTagClickHandlers();");
                 }
             }
         });
 
-        // Clear the history to ensure no conflicts when reloading
         htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
 
 
 
@@ -1451,6 +1488,8 @@ public class NoteController {
         tagComboBox2.getSelectionModel().clearSelection();
         tagComboBox3.getSelectionModel().clearSelection();
         applyFilters();
+        allNotes.sort(Comparator.comparingInt(Note::getPosition));  // Sort by position when tags are cleared
+        noteContainer.setItems(allNotes);
     }
 
 

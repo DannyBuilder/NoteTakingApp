@@ -45,11 +45,12 @@ public class NoteService {
         StringBuffer highlightedText = new StringBuffer();
 
         if (noteText != null && noteText.contains(searchQuery)) {
-            // Match tags, note links, or the search query
+            // Match full tags or note links, while preventing partial tag highlighting
             Pattern pattern = Pattern.compile(
                     "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +  // Skip note links like [[pasta]]
+                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +              // Match full tags like #StudyMaterial
                             "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Highlight existing #tag
-                            "(#?" + Pattern.quote(searchQuery) + ")",                                 // Plain text search query
+                            "(\\b" + Pattern.quote(searchQuery) + "\\b)",                  // Plain text match with word boundary
                     Pattern.CASE_INSENSITIVE
             );
 
@@ -60,13 +61,16 @@ public class NoteService {
                     // Skip note links (e.g., [[pasta]])
                     matcher.appendReplacement(highlightedText, matcher.group(1));
                 } else if (matcher.group(2) != null) {
-                    // Existing tag, apply inline style for highlighting
-                    String existingTag = matcher.group(2);
+                    // Highlight full matching tag (e.g., #StudyMaterial)
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(2) + "</mark>");
+                } else if (matcher.group(3) != null) {
+                    // Highlight existing tags with inline style
+                    String existingTag = matcher.group(3);
                     matcher.appendReplacement(highlightedText,
                             existingTag.replace("class='tag'", "class='tag' style='background-color: yellow;'"));
-                } else if (matcher.group(3) != null) {
-                    // Plain text match, highlight normally
-                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(3) + "</mark>");
+                } else if (matcher.group(4) != null) {
+                    // Highlight regular text match (outside of tags)
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(4) + "</mark>");
                 }
             }
             matcher.appendTail(highlightedText);
