@@ -100,7 +100,7 @@ public class NoteController {
     private MenuItem saveNoteButton;
 
     @FXML
-    private TextField searchField;
+    TextField searchField;
 
     @FXML
     private WebView htmlPreview;
@@ -620,52 +620,54 @@ public class NoteController {
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
-
-        // sets visibility of collectionsColumn based on if the user is typing
         if (searchField.getText().isEmpty()) {
             collectionColumn.setVisible(false);
-        }
-        else {
+        } else {
             collectionColumn.setVisible(true);
         }
 
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
-        //List<Note> currentCollectionNotesList = currentCollection.getNotes();
-        //ObservableList<Note> noteList = FXCollections.observableArrayList
-        // (currentCollectionNotesList.toArray(new Note[currentCollectionNotesList.size()]));
-        List<Note> noteList = allNotes;
-        noteList.sort(Comparator.comparingInt(Note::getPosition));
+
+        List<Note> noteList;
+        if (!selectedTags.isEmpty()) {
+            noteList = allNotes.filtered(note ->
+                    selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+            );
+        } else {
+            noteList = allNotes;
+        }
+
+        // Create a mutable list to avoid UnsupportedOperationException
+        List<Note> modifiableNoteList = new ArrayList<>(noteList);
+
+        modifiableNoteList.sort(Comparator.comparingInt(Note::getPosition));
+
         Note previousSelection = noteContainer.getSelectionModel().getSelectedItem();
-        noteContainer.getItems().clear();
-        noteContainer.setItems((ObservableList<Note>) noteList);
+        noteContainer.setItems(FXCollections.observableArrayList(modifiableNoteList));
+
         if (previousSelection != null) {
             noteContainer.getSelectionModel().select(previousSelection);
+            refreshTagsAndPreview();  // Refresh markdown after selection
+        } else if (!modifiableNoteList.isEmpty()) {
+            noteContainer.getSelectionModel().select(0);
+            refreshTagsAndPreview();
+        } else {
+            loadContentIntoWebView("");  // Clear the WebView if there are no notes
         }
+
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
-        initializeTags(); // Update tags dynamically
+        initializeTags();
 
-
-        /*
-        String database = "http://localhost:8080/notes/c/";
-        Map<Integer, String> noteToCollectionMapping = new HashMap<>();
-        for (Note note : noteList) {
-            try {
-                Collection collection = restTemplate.getForObject(database + note.getId(), Collection.class);
-                assert collection != null;
-                noteToCollectionMapping.put((int) note.getId(), collection.getName());
-            } catch (Exception e) {
-                noteToCollectionMapping.put((int) note.getId(), "Unknown");
-                e.printStackTrace();
-            }
-        }*/
         collectionColumn.setCellValueFactory(cellData -> {
             int id = (int) cellData.getValue().getId();
             return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
         });
     }
+
+
 
     /**
      * This method complements the refreshNotes method and fetches all the titles in DB
@@ -924,24 +926,43 @@ public class NoteController {
      * it selects the note again and refreshes the description box so the html refreshes
      */
     private void filterNotes() {
-        if(!checkIfEmpty()){
-            searchInAllCheckbox.setVisible(true);
-            // Update TableView to display filtered notes
-            //highlightTextInNotes(filteredNotes,searchQuery);
-            allNotes.sort(Comparator.comparingInt(Note::getPosition));
-            filteredNotess = noteService.filtering(allNotes,searchField.getText());
-            noteContainer.setItems(filteredNotess);
-            noteContainer.getSelectionModel().select(selectedNote);
-            if(selectedNote == null) {
-                setMarkDownTutorial();
-            }
-            else {
-                descriptionTextBox.setText(selectedNote.getText() + " ");
-                descriptionTextBox.setText(selectedNote.getText().substring
-                        (0, selectedNote.getText().length()-1));
-            }
+        String searchQuery = searchField.getText().toLowerCase().trim();
+
+        // Start with the currently filtered list
+        ObservableList<Note> searchResults = FXCollections.observableArrayList(allNotes);
+
+        // Apply tag filter if tags are selected
+        if (!selectedTags.isEmpty()) {
+            searchResults = searchResults.filtered(note ->
+                    selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+            );
         }
 
+        // Apply search filter to the already filtered list
+        if (!searchQuery.isEmpty()) {
+            searchResults = searchResults.filtered(note ->
+                    note.getTitle().toLowerCase().contains(searchQuery) ||
+                            note.getText().toLowerCase().contains(searchQuery)
+            );
+        }
+
+        // Update the table with filtered results
+        noteContainer.setItems(searchResults);
+
+        // Ensure markdown updates after filtering
+        if (searchResults.isEmpty()) {
+            createWarning("No notes match the search and selected tags.");
+            loadContentIntoWebView("");  // Clear the WebView if nothing matches
+        } else {
+            Note selected = noteContainer.getSelectionModel().getSelectedItem();
+            if (selected == null && !searchResults.isEmpty()) {
+                selected = searchResults.get(0);  // Select the first note by default
+                noteContainer.getSelectionModel().select(0);
+            }
+            if (selected != null) {
+                refreshTagsAndPreview();
+            }
+        }
     }
 
     public void handleNoteLinkClick(String noteTitle) {
@@ -1227,22 +1248,41 @@ public class NoteController {
 
 
 
+    // When a tag is clicked, add it to the ComboBox and filter notes by the tag
+    public void updateTagComboBox(String tag) {
+        if (!tagComboBox1.getItems().contains(tag)) {
+            tagComboBox1.getItems().add(tag);
+        }
+        tagComboBox1.setValue(tag);
+        selectedTags.add(tag);
+        applyFilters(); // Reapply filtering when a tag is clicked
+    }
 
 
 
 
 
     public void filterNotesByTag(String tag) {
-        String cleanTag = tag.startsWith("#") ? tag : "#" + tag;
+        String cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
 
-        // Filter notes that contain the specified tag
-        filteredNotess = allNotes.filtered(note -> note.getText().contains(cleanTag));
-        noteContainer.setItems(filteredNotess);
+        // Ensure the tag appears in the ComboBox for visual feedback
+        if (!tagComboBox1.getItems().contains(cleanTag)) {
+            tagComboBox1.getItems().add(cleanTag);
+        }
+        tagComboBox1.setValue(cleanTag);
+        selectedTags.add(cleanTag);  // Store selected tag for filtering
 
-        if (!filteredNotess.isEmpty()) {
+        // Apply filtering on all notes, regardless of current view
+        ObservableList<Note> tagFilteredNotes = allNotes.filtered(note -> note.getText().contains("#" + cleanTag));
+
+        if (tagFilteredNotes.isEmpty()) {
+            createWarning("No notes found with the tag #" + cleanTag);
+        } else {
+            noteContainer.setItems(tagFilteredNotes);
             noteContainer.getSelectionModel().select(0);
         }
     }
+
 
     /**
      * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.

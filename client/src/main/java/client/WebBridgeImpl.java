@@ -16,8 +16,11 @@ public class WebBridgeImpl {
         Platform.runLater(() -> controller.handleNoteLinkClick(noteTitle));
     }
 
+    // Modify WebBridgeImpl to clear search and apply tag filter
     public void onTagClicked(String tag) {
-        System.out.println("Tag clicked: #" + tag);
-        controller.filterNotesByTag(tag);
+        Platform.runLater(() -> {
+            controller.searchField.clear();  // Clear the search to avoid conflicts
+            controller.filterNotesByTag(tag);  // Apply tag filter directly
+        });
     }
 }
