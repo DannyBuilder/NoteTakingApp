@@ -45,10 +45,11 @@ public class NoteService {
         StringBuffer highlightedText = new StringBuffer();
 
         if (noteText != null && noteText.contains(searchQuery)) {
-            // Match tags or the search query
+            // Match tags, note links, or the search query
             Pattern pattern = Pattern.compile(
-                    "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Match existing #tag
-                            "(#?" + Pattern.quote(searchQuery) + ")",                                 // Match plain search query
+                    "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +  // Skip note links like [[pasta]]
+                            "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Highlight existing #tag
+                            "(#?" + Pattern.quote(searchQuery) + ")",                                 // Plain text search query
                     Pattern.CASE_INSENSITIVE
             );
 
@@ -56,13 +57,16 @@ public class NoteService {
 
             while (matcher.find()) {
                 if (matcher.group(1) != null) {
-                    // Existing tag found, apply background-color directly to the span
-                    String existingTag = matcher.group(1);
+                    // Skip note links (e.g., [[pasta]])
+                    matcher.appendReplacement(highlightedText, matcher.group(1));
+                } else if (matcher.group(2) != null) {
+                    // Existing tag, apply inline style for highlighting
+                    String existingTag = matcher.group(2);
                     matcher.appendReplacement(highlightedText,
                             existingTag.replace("class='tag'", "class='tag' style='background-color: yellow;'"));
-                } else if (matcher.group(2) != null) {
-                    // Plain search query match, highlight normally
-                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(2) + "</mark>");
+                } else if (matcher.group(3) != null) {
+                    // Plain text match, highlight normally
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(3) + "</mark>");
                 }
             }
             matcher.appendTail(highlightedText);
@@ -70,6 +74,7 @@ public class NoteService {
 
         return highlightedText.length() > 0 ? highlightedText.toString() : noteText;
     }
+
 
 
 

@@ -1057,8 +1057,6 @@ public class NoteController {
         }
         tagMatcher.appendTail(tagBuffer);
 
-        System.out.println("After Tag Parsing: " + tagBuffer.toString());
-
         // Handle [[other note]] links
         Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
         Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
@@ -1099,13 +1097,10 @@ public class NoteController {
     private void loadContentIntoWebView(String styledContent) {
         // Clear WebView content before reloading
         htmlPreview.getEngine().loadContent("");
-        System.out.println("Loading content into WebView...");
-
         String fullHtml = """
     <html>
     <head>
     <style>
-        /* Styling for tags */
         .tag {
             display: inline-block;
             background-color: #d0d0d0;
@@ -1122,14 +1117,10 @@ public class NoteController {
             background-color: #a0a0a0;
             color: #ffffff;
         }
-
-        /* Highlighted tag during search */
-        .tag.highlight {
+        .highlight {
             background-color: yellow !important;
             color: #000000;
         }
-
-        /* Styling for note links */
         a.note-link {
             color: #404040;
             text-decoration: underline;
@@ -1141,59 +1132,70 @@ public class NoteController {
     </style>
     </head>
     <body>
-    """ + styledContent + """
+    %s
     <script>
-        // Function to highlight matching tags during search
         function highlightTags(query) {
-            var tags = document.querySelectorAll('.tag');
-            tags.forEach(function(tag) {
-                if (tag.innerText.includes(query)) {
-                    tag.classList.add('highlight');
-                } else {
-                    tag.classList.remove('highlight');
-                }
-            });
-        }
+            try {
+                if (!query) return;
+                
+                var tags = document.querySelectorAll('.tag');
+                var links = document.querySelectorAll('a.note-link');
 
-        // Attach event listener to search box if available
-        if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
-            highlightTags(window.thisApplicationBridge.searchQuery);
-        }
+                tags.forEach(function(tag) {
+                    var tagText = tag.textContent || "";
+                    tag.innerHTML = tagText.replace(
+                        new RegExp(query, 'gi'),
+                        (match) => '<span class="highlight">' + match + '</span>'
+                    );
+                });
 
-        // Remove old event listeners before initializing new ones
-        if (window.eventHandlerInitialized) {
-            document.removeEventListener('click', window.eventHandler);
-        }
-
-        window.eventHandlerInitialized = true;
-
-        window.eventHandler = function(event) {
-            event.stopPropagation();
-            var target = event.target;
-
-            // Handle tag clicks
-            if (target.classList.contains('tag')) {
-                var tag = target.getAttribute('data-tag');
-                if (tag) {
-                    window.thisApplicationBridge.onTagClicked(tag);
-                }
+                // Highlight the inner text of note links without affecting the link itself
+                links.forEach(function(link) {
+                    var linkText = link.textContent || "";
+                    link.innerHTML = linkText.replace(
+                        new RegExp(query, 'gi'),
+                        (match) => '<span class="highlight">' + match + '</span>'
+                    );
+                });
+            } catch (e) {
+                console.error("Error during tag highlighting:", e);
             }
+        }
 
-            // Handle note-link clicks
-            if (target.classList.contains('note-link')) {
-                var noteTitle = target.getAttribute('data-note-title');
-                if (noteTitle) {
-                    window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
-                }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
+                highlightTags(window.thisApplicationBridge.searchQuery);
             }
-        };
+        });
 
-        // Attach the event listener
-        document.addEventListener('click', window.eventHandler);
+        if (!window.listenersAttached) {
+            window.listenersAttached = true;
+
+            window.eventHandler = function(event) {
+                var target = event.target;
+
+                if (target.classList.contains('tag')) {
+                    event.stopPropagation();
+                    var tag = target.getAttribute('data-tag');
+                    if (tag) {
+                        window.thisApplicationBridge.onTagClicked(tag);
+                    }
+                }
+                
+                if (target.closest('.note-link')) {
+                    var noteTitle = target.closest('.note-link').getAttribute('data-note-title');
+                    if (noteTitle) {
+                        window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+                    }
+                }
+            };
+            document.addEventListener('click', window.eventHandler);
+            console.log("Event listeners attached.");
+        }
     </script>
     </body>
     </html>
-    """;
+    """.formatted(styledContent);
 
         // Load the HTML content into the WebView
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
@@ -1201,14 +1203,20 @@ public class NoteController {
         // Attach the Java bridge to handle calls from JavaScript
         htmlPreview.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
-                System.out.println("HTML and JS successfully loaded");
                 JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
                 window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
 
                 // Pass the current search query to JS for dynamic highlighting
                 if (searchField != null && !searchField.getText().isEmpty()) {
+                    String script = """
+                    try {
+                        highlightTags('%s');
+                    } catch (e) {
+                        console.error("Highlight function error:", e);
+                    }
+                """.formatted(searchField.getText().replace("'", "\\'"));
                     window.setMember("searchQuery", searchField.getText());
-                    htmlPreview.getEngine().executeScript("highlightTags('" + searchField.getText() + "');");
+                    htmlPreview.getEngine().executeScript(script);
                 }
             }
         });
@@ -1216,6 +1224,10 @@ public class NoteController {
         // Clear the history to ensure no conflicts when reloading
         htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
+
+
+
 
 
 
@@ -1344,18 +1356,53 @@ public class NoteController {
                     .toList();
         }
 
-        // Update the TableView
+        // Persist filter without fallback to allNotes
         noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
-    }
-    private void clearAllTags() {
-        tagComboBox1.getSelectionModel().clearSelection();
-        tagComboBox2.getSelectionModel().clearSelection();
-        tagComboBox3.getSelectionModel().clearSelection();
 
+        // Show warning if no results found, but do not reset
+        if (filteredNotes.isEmpty()) {
+            showNonBlockingWarning("No notes match the selected tags or search criteria.");
+        }
+    }
+
+    // Non-blocking warning to prevent reset
+    private void showNonBlockingWarning(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("No Matching Notes");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.show();
+    }
+
+
+    private void clearAllTags() {
+        // Clear the selected tags set
         selectedTags.clear();
 
+        Platform.runLater(() -> {
+            // Clear selections by setting to null
+            tagComboBox1.setValue(null);
+            tagComboBox2.setValue(null);
+            tagComboBox3.setValue(null);
+
+            // Force clear the selection to avoid UI issues
+            tagComboBox1.getSelectionModel().clearSelection();
+            tagComboBox2.getSelectionModel().clearSelection();
+            tagComboBox3.getSelectionModel().clearSelection();
+
+            // Remove focus and reset to force refresh
+            tagComboBox1.requestFocus();
+            tagComboBox1.getParent().requestFocus();
+            tagComboBox2.requestFocus();
+            tagComboBox2.getParent().requestFocus();
+            tagComboBox3.requestFocus();
+            tagComboBox3.getParent().requestFocus();
+        });
+
+        // Reapply filters to update the view after clearing selections
         applyFilters();
     }
+
 
     @FXML
     private void handleClearTags(ActionEvent event) {
@@ -1757,48 +1804,38 @@ public class NoteController {
     }
 
     /**
-     * This method is called every 5 seconds by another thread.
-     * It refreshes the note lists. Clicks on the note you are currently on
-     * and refreshes the markdown
-     * @param notes
+     * Updates the note list asynchronously on the JavaFX Application Thread.
+     * This method prevents overwriting filtered views when a search or tag filter is active.
+     * It selectively refreshes notes while maintaining the current selection and caret position
+     * to avoid disrupting the user's workflow.
+     *
+     * @param notes The updated list of notes to be processed and displayed in the TableView.
+     *
+     * @see Platform#runLater(Runnable)
+     * @see #refreshCollections()
+     * @see #refreshNotes()
      */
-    public void setNotes(ObservableList<Note> notes){
+    public void setNotes(ObservableList<Note> notes) {
         Platform.runLater(() -> {
             try {
-                
-                if(isEditingTitle){
-                    System.out.println("You are editing title, no changed synced.");
+                // Avoid overwriting the filtered view if filtering is active
+                if (isSearching || !selectedTags.isEmpty() || !searchField.getText().isEmpty()) {
+                    System.out.println("Skipping refresh during active filtering.");
                     return;
                 }
 
                 int selected = noteContainer.getSelectionModel().getSelectedIndex();
                 int caret = descriptionTextBox.getCaretPosition();
-                String temp = searchField.getText();
-                searchField.setText("");
-                try {
-                    refreshCollections();
-                    refreshNotes();
-                }
-                catch (Exception e){
-                    System.out.println("There was a problem with refresh collections. Nothing is synced");
-                }
-                allNotes = FXCollections.observableArrayList(getNotesCollection());
-                allNotes.sort(Comparator.comparingInt(Note::getPosition));
-                noteContainer.getItems().clear();
-                noteContainer.setItems(allNotes);
-                noteContainer.refresh();
-                searchField.setText(temp);
+
+                refreshCollections();
+                refreshNotes();  // Updates allNotes, but avoids overwriting noteContainer directly
+
+                // Restore selection and caret position
                 noteContainer.getSelectionModel().select(selected);
-                String text = descriptionTextBox.getText();
-                if (selectedNote != null) {
-                    descriptionTextBox.setText("");
-                    descriptionTextBox.setText(text);
-                    descriptionTextBox.positionCaret(caret);
-                }
                 descriptionTextBox.positionCaret(caret);
-            }
-            catch (IndexOutOfBoundsException e) {
-                createWarning("Failed to update note: " + e.getMessage());
+
+            } catch (Exception e) {
+                logger.error("Error during note refresh: {}", e.getMessage());
             }
         });
     }
