@@ -1522,40 +1522,36 @@ public class NoteController {
     }
 
     private void setupEditableNotesColumn() {
-        // Make the TableView editable
         noteContainer.setEditable(true);
 
         notesColumn.setCellFactory(column -> new TableCell<>() {
             private final TextField textField = new TextField();
 
             {
-                // Update the database in real time as the user types
                 textField.textProperty().addListener((observable, oldValue, newValue) -> {
                     if (isEditing() && getItem() != null) {
                         Note note = getTableView().getItems().get(getIndex());
-                        note.setTitle(newValue); // Update the note title
-                        updateNoteInDatabase(note); // Save changes to the database
+                        String oldTitle = note.getTitle();
+                        note.setTitle(newValue);
+                        updateNoteInDatabase(note);
 
-                        // Update the titleLabel if the edited note is selected
-                        if (selectedNote != null &&
-                                selectedNote.getId() == note.getId()) {
+                        if (selectedNote != null && selectedNote.getId() == note.getId()) {
                             titleLabel.setText(newValue);
                         }
+
+                        // Update references across all notes
+                        updateNoteReferences(oldTitle, newValue);
                     }
                 });
 
-                // Save the updated title when Enter is pressed
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
-                // Commit changes when focus is lost
-                textField.focusedProperty().addListener((observable, oldValue, newValue)
-                        -> {
-                    if (!newValue) { // Lost focus
+                textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+                    if (!newValue) {
                         commitEdit(textField.getText());
                         isEditingTitle = false;
                     }
                 });
-
             }
 
             @Override
@@ -1631,6 +1627,18 @@ public class NoteController {
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
+    private void updateNoteReferences(String oldTitle, String newTitle) {
+        for (Note note : allNotes) {
+            String updatedText = note.getText().replaceAll(
+                    "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
+                    "[[" + newTitle + "]]"
+            );
+            if (!updatedText.equals(note.getText())) {
+                note.setText(updatedText);
+                updateNoteInDatabase(note);
+            }
+        }
+    }
 
     private void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:8080/notes";
