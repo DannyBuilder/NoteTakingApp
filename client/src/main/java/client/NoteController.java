@@ -1174,69 +1174,48 @@ public class NoteController {
 <body>
 %s
 <script>
-    // Highlight tags based on query
-    function highlightTags(query) {
-        try {
-            if (!query) return;
-            
-            var tags = document.querySelectorAll('.tag');
-            var links = document.querySelectorAll('a.note-link');
+    // Use event delegation to ensure click events trigger for all '.tag' elements
+    document.addEventListener('click', function(event) {
+        var target = event.target.closest('.tag, .note-link');
+        if (!target) return;
 
-            tags.forEach(function(tag) {
-                var tagText = tag.textContent || "";
-                if (!tag.innerHTML.includes('highlight')) {
-                    tag.innerHTML = tagText.replace(
-                        new RegExp(query, 'gi'),
-                        (match) => '<span class="highlight">' + match + '</span>'
-                    );
-                }
-            });
+        var tag = target.getAttribute('data-tag');
+        var noteTitle = target.getAttribute('data-note-title');
 
-            links.forEach(function(link) {
-                var linkText = link.textContent || "";
-                if (!link.innerHTML.includes('highlight')) {
-                    link.innerHTML = linkText.replace(
-                        new RegExp(query, 'gi'),
-                        (match) => '<span class="highlight">' + match + '</span>'
-                    );
-                }
-            });
-
-            // Rebind click handlers after highlighting
-            rebindTagClickHandlers();
-        } catch (e) {
-            console.error("Error during tag highlighting:", e);
+        if (tag && window.thisApplicationBridge) {
+            window.thisApplicationBridge.onTagClicked(tag);
         }
-    }
-
-    // Reattach click listeners for tags and note links
-    function rebindTagClickHandlers() {
-        document.querySelectorAll('.tag, .highlight, .note-link').forEach(function(tagElement) {
-            tagElement.onclick = function(event) {
-                event.stopPropagation();  // Prevent bubbling
-                var target = event.target.closest('.tag, .note-link');
-                var tag = target.getAttribute('data-tag');
-                var noteTitle = target.getAttribute('data-note-title');
-
-                if (tag && window.thisApplicationBridge) {
-                    window.thisApplicationBridge.onTagClicked(tag);
-                }
-                if (noteTitle && window.thisApplicationBridge) {
-                    window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
-                }
-            };
-        });
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
-            highlightTags(window.thisApplicationBridge.searchQuery);
-        }
-        if (!window.listenerAttached) {
-            rebindTagClickHandlers();
-            window.listenerAttached = true;  // Ensure handler is only attached once
+        if (noteTitle && window.thisApplicationBridge) {
+            window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
         }
     });
+
+    // Highlight tags based on search query
+    function highlightTags(query) {
+        if (!query) return;
+        var tags = document.querySelectorAll('.tag');
+        var links = document.querySelectorAll('a.note-link');
+
+        tags.forEach(function(tag) {
+            var tagText = tag.textContent || "";
+            if (!tag.innerHTML.includes('highlight')) {
+                tag.innerHTML = tagText.replace(
+                    new RegExp(query, 'gi'),
+                    (match) => '<span class="highlight">' + match + '</span>'
+                );
+            }
+        });
+
+        links.forEach(function(link) {
+            var linkText = link.textContent || "";
+            if (!link.innerHTML.includes('highlight')) {
+                link.innerHTML = linkText.replace(
+                    new RegExp(query, 'gi'),
+                    (match) => '<span class="highlight">' + match + '</span>'
+                );
+            }
+        });
+    }
 </script>
 </body>
 </html>
@@ -1251,29 +1230,21 @@ public class NoteController {
 
                 if (searchField != null && !searchField.getText().isEmpty()) {
                     String script = """
-            try {
-                highlightTags('%s');
-            } catch (e) {
-                console.error("Highlight function error:", e);
-            }
-            """.formatted(searchField.getText().replace("'", "\\'"));
+        try {
+            highlightTags('%s');
+        } catch (e) {
+            console.error("Highlight function error:", e);
+        }
+        """.formatted(searchField.getText().replace("'", "\\'"));
 
-                    window.setMember("searchQuery", searchField.getText());
                     htmlPreview.getEngine().executeScript(script);
-
-                    // Attach handlers only if not already attached
-                    htmlPreview.getEngine().executeScript("""
-                    if (!window.listenerAttached) {
-                        rebindTagClickHandlers();
-                        window.listenerAttached = true;
-                    }
-                """);
                 }
             }
         });
 
         htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
 
 
 
@@ -1655,6 +1626,8 @@ public class NoteController {
                         titleLabel.setText(newValue);
                     }
                 }
+
+                getTableView().refresh();
             }
         });
 
@@ -1662,6 +1635,7 @@ public class NoteController {
             Note note = event.getRowValue();
             note.setTitle(event.getNewValue()); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
+
 
             // Update titleLabel if the current note is selected
             if (selectedNote != null && selectedNote.getId() == note.getId()) {
@@ -1692,6 +1666,7 @@ public class NoteController {
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
             System.out.println("Updated note with ID: " + note.getId());
+
         } catch (Exception e) {
             logger.error("Failed to update note with ID: {}", note.getId(), e);
         }
