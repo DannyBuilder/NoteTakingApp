@@ -1138,124 +1138,109 @@ public class NoteController {
     private void loadContentIntoWebView(String styledContent) {
         htmlPreview.getEngine().loadContent("");
         String fullHtml = """
-    <html>
-    <head>
-    <style>
-        .tag {
-            display: inline-block;
-            background-color: #d0d0d0;
-            color: #000000;
-            border: 1px solid #000000;
-            border-radius: 8px;
-            padding: 2px 6px;
-            margin: 2px;
-            font-size: 12px;
-            font-family: Arial, sans-serif;
-            cursor: pointer;
-        }
-        .tag:hover {
-            background-color: #a0a0a0;
-            color: #ffffff;
-        }
-        .highlight {
-            background-color: yellow !important;
-            color: #000000;
-        }
-        a.note-link {
-            color: #404040;
-            text-decoration: underline;
-            cursor: pointer;
-        }
-        a.note-link:hover {
-            color: #303030;
-        }
-    </style>
-    </head>
-    <body>
-    %s
-    <script>
-        // Highlight tags based on query
-        function highlightTags(query) {
-            try {
-                if (!query) return;
-                
-                var tags = document.querySelectorAll('.tag');
-                var links = document.querySelectorAll('a.note-link');
+<html>
+<head>
+<style>
+    .tag {
+        display: inline-block;
+        background-color: #d0d0d0;
+        color: #000000;
+        border: 1px solid #000000;
+        border-radius: 8px;
+        padding: 2px 6px;
+        margin: 2px;
+        font-size: 12px;
+        font-family: Arial, sans-serif;
+        cursor: pointer;
+    }
+    .tag:hover {
+        background-color: #a0a0a0;
+        color: #ffffff;
+    }
+    .highlight {
+        background-color: yellow !important;
+        color: #000000;
+    }
+    a.note-link {
+        color: #404040;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+    a.note-link:hover {
+        color: #303030;
+    }
+</style>
+</head>
+<body>
+%s
+<script>
+    // Highlight tags based on query
+    function highlightTags(query) {
+        try {
+            if (!query) return;
+            
+            var tags = document.querySelectorAll('.tag');
+            var links = document.querySelectorAll('a.note-link');
 
-                tags.forEach(function(tag) {
-                    var tagText = tag.textContent || "";
+            tags.forEach(function(tag) {
+                var tagText = tag.textContent || "";
+                if (!tag.innerHTML.includes('highlight')) {
                     tag.innerHTML = tagText.replace(
                         new RegExp(query, 'gi'),
                         (match) => '<span class="highlight">' + match + '</span>'
                     );
-                });
+                }
+            });
 
-                links.forEach(function(link) {
-                    var linkText = link.textContent || "";
+            links.forEach(function(link) {
+                var linkText = link.textContent || "";
+                if (!link.innerHTML.includes('highlight')) {
                     link.innerHTML = linkText.replace(
                         new RegExp(query, 'gi'),
                         (match) => '<span class="highlight">' + match + '</span>'
                     );
-                });
-
-                // Rebind click handlers after highlighting
-                rebindTagClickHandlers();
-            } catch (e) {
-                console.error("Error during tag highlighting:", e);
-            }
-        }
-
-        // Reattach tag click listeners after dynamic content change
-        function rebindTagClickHandlers() {
-            document.querySelectorAll('.tag, .highlight').forEach(function(tagElement) {
-                tagElement.onclick = function(event) {
-                    var tag = event.target.closest('.tag') ? 
-                              event.target.closest('.tag').getAttribute('data-tag') : 
-                              event.target.innerText;
-                    
-                    if (tag && window.thisApplicationBridge) {
-                        window.thisApplicationBridge.onTagClicked(tag);
-                    }
-                };
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
-                highlightTags(window.thisApplicationBridge.searchQuery);
-            }
-        });
-
-        if (!window.listenersAttached) {
-            window.listenersAttached = true;
-
-            window.eventHandler = function(event) {
-                var target = event.target;
-
-                if (target.classList.contains('tag') || target.classList.contains('highlight')) {
-                    event.stopPropagation();
-                    var tag = target.closest('.tag') ? 
-                              target.closest('.tag').getAttribute('data-tag') : 
-                              target.innerText;
-                    
-                    if (tag && window.thisApplicationBridge) {
-                        window.thisApplicationBridge.onTagClicked(tag);
-                    }
                 }
-                
-                if (target.closest('.note-link')) {
-                    var noteTitle = target.closest('.note-link').getAttribute('data-note-title');
-                    if (noteTitle) {
-                        window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
-                    }
+            });
+
+            // Rebind click handlers after highlighting
+            rebindTagClickHandlers();
+        } catch (e) {
+            console.error("Error during tag highlighting:", e);
+        }
+    }
+
+    // Reattach click listeners for tags and note links
+    function rebindTagClickHandlers() {
+        document.querySelectorAll('.tag, .highlight, .note-link').forEach(function(tagElement) {
+            tagElement.onclick = function(event) {
+                event.stopPropagation();  // Prevent bubbling
+                var target = event.target.closest('.tag, .note-link');
+                var tag = target.getAttribute('data-tag');
+                var noteTitle = target.getAttribute('data-note-title');
+
+                if (tag && window.thisApplicationBridge) {
+                    window.thisApplicationBridge.onTagClicked(tag);
+                }
+                if (noteTitle && window.thisApplicationBridge) {
+                    window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
                 }
             };
-            document.addEventListener('click', window.eventHandler);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.thisApplicationBridge && window.thisApplicationBridge.searchQuery) {
+            highlightTags(window.thisApplicationBridge.searchQuery);
         }
-    </script>
-    </body>
-    </html>
-    """.formatted(styledContent);
+        if (!window.listenerAttached) {
+            rebindTagClickHandlers();
+            window.listenerAttached = true;  // Ensure handler is only attached once
+        }
+    });
+</script>
+</body>
+</html>
+""".formatted(styledContent);
 
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
 
@@ -1266,23 +1251,31 @@ public class NoteController {
 
                 if (searchField != null && !searchField.getText().isEmpty()) {
                     String script = """
-                try {
-                    highlightTags('%s');
-                } catch (e) {
-                    console.error("Highlight function error:", e);
-                }
-                """.formatted(searchField.getText().replace("'", "\\'"));
+            try {
+                highlightTags('%s');
+            } catch (e) {
+                console.error("Highlight function error:", e);
+            }
+            """.formatted(searchField.getText().replace("'", "\\'"));
 
-                    // Re-execute tag highlighting and click binding
                     window.setMember("searchQuery", searchField.getText());
                     htmlPreview.getEngine().executeScript(script);
-                    htmlPreview.getEngine().executeScript("rebindTagClickHandlers();");
+
+                    // Attach handlers only if not already attached
+                    htmlPreview.getEngine().executeScript("""
+                    if (!window.listenerAttached) {
+                        rebindTagClickHandlers();
+                        window.listenerAttached = true;
+                    }
+                """);
                 }
             }
         });
 
         htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
+
 
 
 
