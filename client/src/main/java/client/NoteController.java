@@ -1138,88 +1138,93 @@ public class NoteController {
     private void loadContentIntoWebView(String styledContent) {
         htmlPreview.getEngine().loadContent("");
         String fullHtml = """
-<html>
-<head>
-<style>
-    .tag {
-        display: inline-block;
-        background-color: #d0d0d0;
-        color: #000000;
-        border: 1px solid #000000;
-        border-radius: 8px;
-        padding: 2px 6px;
-        margin: 2px;
-        font-size: 12px;
-        font-family: Arial, sans-serif;
-        cursor: pointer;
-    }
-    .tag:hover {
-        background-color: #a0a0a0;
-        color: #ffffff;
-    }
-    .highlight {
-        background-color: yellow !important;
-        color: #000000;
-    }
-    a.note-link {
-        color: #404040;
-        text-decoration: underline;
-        cursor: pointer;
-    }
-    a.note-link:hover {
-        color: #303030;
-    }
-</style>
-</head>
-<body>
-%s
-<script>
-    // Use event delegation to ensure click events trigger for all '.tag' elements
-    document.addEventListener('click', function(event) {
-        var target = event.target.closest('.tag, .note-link');
-        if (!target) return;
-
-        var tag = target.getAttribute('data-tag');
-        var noteTitle = target.getAttribute('data-note-title');
-
-        if (tag && window.thisApplicationBridge) {
-            window.thisApplicationBridge.onTagClicked(tag);
+    <html>
+    <head>
+    <style>
+        .tag {
+            display: inline-block;
+            background-color: #d0d0d0;
+            color: #000000;
+            border: 1px solid #000000;
+            border-radius: 8px;
+            padding: 2px 6px;
+            margin: 2px;
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
         }
-        if (noteTitle && window.thisApplicationBridge) {
-            window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+        .tag:hover {
+            background-color: #a0a0a0;
+            color: #ffffff;
         }
-    });
+        .highlight {
+            background-color: yellow !important;
+            color: #000000;
+        }
+        a.note-link {
+            color: #404040;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        a.note-link:hover {
+            color: #303030;
+        }
+    </style>
+    </head>
+    <body>
+    %s
+    <script>
+        function rebindTagClickHandlers() {
+            // Remove existing handlers to avoid duplication
+            document.querySelectorAll('.tag, .note-link').forEach(element => {
+                var newElement = element.cloneNode(true);
+                element.parentNode.replaceChild(newElement, element);
+            });
+            
+            // Rebind click handlers
+            document.querySelectorAll('.tag, .note-link').forEach(function(element) {
+                element.addEventListener('click', function(event) {
+                    var tag = event.target.closest('.tag')?.getAttribute('data-tag');
+                    var noteTitle = event.target.closest('.note-link')?.getAttribute('data-note-title');
+                    
+                    if (tag && window.thisApplicationBridge) {
+                        try {
+                            window.thisApplicationBridge.onTagClicked(tag);
+                        } catch (e) {
+                            console.error("Tag click failed:", e);
+                        }
+                    }
+                    if (noteTitle && window.thisApplicationBridge) {
+                        try {
+                            window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+                        } catch (e) {
+                            console.error("Note link click failed:", e);
+                        }
+                    }
+                });
+            });
+        }
 
-    // Highlight tags based on search query
-    function highlightTags(query) {
-        if (!query) return;
-        var tags = document.querySelectorAll('.tag');
-        var links = document.querySelectorAll('a.note-link');
+        // Highlight tags dynamically based on search query
+        function highlightTags(query) {
+            if (!query) return;
+            document.querySelectorAll('.tag, a.note-link').forEach(function(element) {
+                var originalText = element.textContent || "";
+                if (!element.innerHTML.includes('highlight')) {
+                    element.innerHTML = originalText.replace(
+                        new RegExp(query, 'gi'),
+                        match => '<span class="highlight">' + match + '</span>'
+                    );
+                }
+            });
+            rebindTagClickHandlers();
+        }
 
-        tags.forEach(function(tag) {
-            var tagText = tag.textContent || "";
-            if (!tag.innerHTML.includes('highlight')) {
-                tag.innerHTML = tagText.replace(
-                    new RegExp(query, 'gi'),
-                    (match) => '<span class="highlight">' + match + '</span>'
-                );
-            }
-        });
-
-        links.forEach(function(link) {
-            var linkText = link.textContent || "";
-            if (!link.innerHTML.includes('highlight')) {
-                link.innerHTML = linkText.replace(
-                    new RegExp(query, 'gi'),
-                    (match) => '<span class="highlight">' + match + '</span>'
-                );
-            }
-        });
-    }
-</script>
-</body>
-</html>
-""".formatted(styledContent);
+        document.addEventListener('DOMContentLoaded', rebindTagClickHandlers);
+    </script>
+    </body>
+    </html>
+    """.formatted(styledContent);
 
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
 
@@ -1230,20 +1235,18 @@ public class NoteController {
 
                 if (searchField != null && !searchField.getText().isEmpty()) {
                     String script = """
-        try {
-            highlightTags('%s');
-        } catch (e) {
-            console.error("Highlight function error:", e);
-        }
-        """.formatted(searchField.getText().replace("'", "\\'"));
-
+                try {
+                    highlightTags('%s');
+                } catch (e) {
+                    console.error("Highlight function error:", e);
+                }
+                """.formatted(searchField.getText().replace("'", "\\'"));
                     htmlPreview.getEngine().executeScript(script);
                 }
             }
         });
-
-        htmlPreview.getEngine().getHistory().getEntries().clear();
     }
+
 
 
 
@@ -1267,6 +1270,12 @@ public class NoteController {
 
     public void filterNotesByTag(String tag) {
         String cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
+
+        // Check if the tag is already selected
+        if (selectedTags.contains(cleanTag)) {
+            createWarning("Tag '" + cleanTag + "' is already selected.");
+            return;
+        }
 
         // Ensure the tag appears in the ComboBox for visual feedback
         if (!tagComboBox1.getItems().contains(cleanTag)) {
@@ -1369,6 +1378,7 @@ public class NoteController {
      */
     private void handleMultipleTagSelections() {
         selectedTags.clear();
+
 
         Stream.of(tagComboBox1, tagComboBox2, tagComboBox3)
                 .map(ComboBox::getValue)
