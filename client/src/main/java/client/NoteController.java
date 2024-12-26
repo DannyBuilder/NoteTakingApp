@@ -1458,6 +1458,12 @@ public class NoteController {
 
 
     private void clearAllTags() {
+        if (selectedTags.isEmpty()) {
+            // Show warning if no tags are selected
+            showNonBlockingWarning("No tags to clear.");
+            return;
+        }
+
         // Clear the selected tags set
         selectedTags.clear();
 
