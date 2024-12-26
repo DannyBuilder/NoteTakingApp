@@ -43,6 +43,7 @@ import org.springframework.web.client.RestTemplate;
 import java.io.File;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.http.MediaType;
@@ -964,6 +965,7 @@ public class NoteController {
                             note.getText().toLowerCase().contains(searchQuery)
             );
         }
+
         // Update the table with filtered results
         noteContainer.setItems(searchResults);
 
@@ -1414,30 +1416,33 @@ public class NoteController {
 
 
     private void applyFilters() {
-        List<Note> filteredNotes = new ArrayList<>(allNotes);
+        filteredNotess = FXCollections.observableArrayList(allNotes);  // Use all notes initially
 
         String searchQuery = searchField.getText().toLowerCase().trim();
 
         // Apply text-based filtering
         if (!searchQuery.isEmpty()) {
-            filteredNotes = filteredNotes.stream()
+            filteredNotess = filteredNotess.stream()
                     .filter(note -> note.getTitle().toLowerCase().contains(searchQuery)
                             || note.getText().toLowerCase().contains(searchQuery))
-                    .toList();
+                    .collect(Collectors.toCollection(FXCollections::observableArrayList));
         }
 
         // Apply tag-based filtering
         if (!selectedTags.isEmpty()) {
-            filteredNotes = filteredNotes.stream()
+            filteredNotess = filteredNotess.stream()
                     .filter(note -> selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag)))
-                    .toList();
+                    .collect(Collectors.toCollection(FXCollections::observableArrayList));
         }
 
-        // Persist filter without fallback to allNotes
-        noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
+        // Sort by position to maintain order
+        filteredNotess.sort(Comparator.comparingInt(Note::getPosition));
 
-        // Show warning if no results found, but do not reset
-        if (filteredNotes.isEmpty()) {
+        // Update the table with filtered results
+        noteContainer.setItems(filteredNotess);
+
+        // Show warning if no results found
+        if (filteredNotess.isEmpty()) {
             showNonBlockingWarning("No notes match the selected tags or search criteria.");
         }
     }
@@ -1488,8 +1493,12 @@ public class NoteController {
         tagComboBox2.getSelectionModel().clearSelection();
         tagComboBox3.getSelectionModel().clearSelection();
         applyFilters();
-        allNotes.sort(Comparator.comparingInt(Note::getPosition));  // Sort by position when tags are cleared
-        noteContainer.setItems(allNotes);
+        // Update the UI immediately with the latest filtered list
+        noteContainer.setItems(filteredNotess);
+        noteContainer.refresh();
+
+        // Sync filtered note positions to the database
+        updatePosition();
     }
 
 
