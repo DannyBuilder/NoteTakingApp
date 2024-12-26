@@ -48,9 +48,9 @@ public class NoteService {
             // Match full tags or note links, while preventing partial tag highlighting
             Pattern pattern = Pattern.compile(
                     "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +  // Skip note links like [[pasta]]
-                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +              // Match full tags like #StudyMaterial
+                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +                      // Match full tags like #StudyMaterial
                             "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Highlight existing #tag
-                            "(\\b" + Pattern.quote(searchQuery) + "\\b)",                  // Plain text match with word boundary
+                            "(" + Pattern.quote(searchQuery) + ")",                                // Allow partial text match (removed \\b)
                     Pattern.CASE_INSENSITIVE
             );
 
