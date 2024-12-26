@@ -143,21 +143,18 @@ public class NoteController {
 
     private Boolean isWaitingForAnswerAfterDeletingCollection = false;
 
-
+    @FXML
+    private HBox tagContainer;  // VBox to dynamically add ComboBoxes
+    List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
+    ObservableList<String> allTags = FXCollections.observableArrayList();
 
 
 
 
     // Tags Filter
     @FXML
-    private ComboBox<String> tagComboBox1;
-    @FXML
-    private ComboBox<String> tagComboBox2;
-    @FXML
-    private ComboBox<String> tagComboBox3;
-    @FXML
     private Button clearTagsButton;
-    private Set<String> selectedTags = new HashSet<>();
+    Set<String> selectedTags = new HashSet<>();
     /**
      * An empty constructor for the NoteController
      */
@@ -811,12 +808,7 @@ public class NoteController {
 
         // Setup the tag filter
         initializeTags();
-
-
-        // Add a listener to the ComboBoxs for tag selection
-        tagComboBox1.setOnAction(event -> handleMultipleTagSelections());
-        tagComboBox2.setOnAction(event -> handleMultipleTagSelections());
-        tagComboBox3.setOnAction(event -> handleMultipleTagSelections());
+        addTagComboBox();  // Add the first tag selection box
 
 
         // Add a listener or onAction in FXML for the clear button
@@ -1138,63 +1130,73 @@ public class NoteController {
     private void loadContentIntoWebView(String styledContent) {
         htmlPreview.getEngine().loadContent("");
         String fullHtml = """
-    <html>
-    <head>
-    <style>
-        .tag {
-            display: inline-block;
-            background-color: #d0d0d0;
-            color: #000000;
-            border: 1px solid #000000;
-            border-radius: 8px;
-            padding: 2px 6px;
-            margin: 2px;
-            font-size: 12px;
-            font-family: Arial, sans-serif;
-            cursor: pointer;
-        }
-        .tag:hover {
-            background-color: #a0a0a0;
-            color: #ffffff;
-        }
-        .highlight {
-            background-color: yellow !important;
-            color: #000000;
-        }
-        a.note-link {
-            color: #404040;
-            text-decoration: underline;
-            cursor: pointer;
-        }
-        a.note-link:hover {
-            color: #303030;
-        }
-    </style>
-    </head>
-    <body>
-    %s
-    <script>
-        function rebindTagClickHandlers() {
-            // Remove existing handlers to avoid duplication
-            document.querySelectorAll('.tag, .note-link').forEach(element => {
-                var newElement = element.cloneNode(true);
-                element.parentNode.replaceChild(newElement, element);
-            });
+<html>
+<head>
+<style>
+    .tag {
+        display: inline-block;
+        background-color: #d0d0d0;
+        color: #000000;
+        border: 1px solid #000000;
+        border-radius: 8px;
+        padding: 2px 6px;
+        margin: 2px;
+        font-size: 12px;
+        font-family: Arial, sans-serif;
+        cursor: pointer;
+    }
+    .tag:hover {
+        background-color: #a0a0a0;
+        color: #ffffff;
+    }
+    .highlight {
+        background-color: yellow !important;
+        color: #000000;
+    }
+    a.note-link {
+        color: #404040;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+    a.note-link:hover {
+        color: #303030;
+    }
+</style>
+</head>
+<body>
+%s
+<script>
+    // Track registered tags and links to prevent duplicate binding
+    let registeredTags = new Set();
+    let registeredLinks = new Set();
+
+    function rebindTagClickHandlers() {
+        document.querySelectorAll('.tag').forEach(function(tagElement) {
+            let tag = tagElement.getAttribute('data-tag') || tagElement.textContent.trim();
             
-            // Rebind click handlers
-            document.querySelectorAll('.tag, .note-link').forEach(function(element) {
-                element.addEventListener('click', function(event) {
-                    var tag = event.target.closest('.tag')?.getAttribute('data-tag');
-                    var noteTitle = event.target.closest('.note-link')?.getAttribute('data-note-title');
-                    
-                    if (tag && window.thisApplicationBridge) {
+            if (!registeredTags.has(tag)) {
+                tagElement.addEventListener('click', function(event) {
+                    event.stopPropagation();
+                    if (window.thisApplicationBridge) {
                         try {
                             window.thisApplicationBridge.onTagClicked(tag);
                         } catch (e) {
                             console.error("Tag click failed:", e);
                         }
                     }
-                    if (noteTitle && window.thisApplicationBridge) {
+                });
+                registeredTags.add(tag);
+            }
+        });
+
+        // Rebind note link click handlers
+        document.querySelectorAll('.note-link').forEach(function(linkElement) {
+            let noteTitle = linkElement.getAttribute('data-note-title');
+            
+            if (!registeredLinks.has(noteTitle)) {
+                linkElement.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    if (window.thisApplicationBridge) {
                         try {
                             window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
                         } catch (e) {
@@ -1202,29 +1204,30 @@ public class NoteController {
                         }
                     }
                 });
-            });
-        }
+                registeredLinks.add(noteTitle);
+            }
+        });
+    }
 
-        // Highlight tags dynamically based on search query
-        function highlightTags(query) {
-            if (!query) return;
-            document.querySelectorAll('.tag, a.note-link').forEach(function(element) {
-                var originalText = element.textContent || "";
-                if (!element.innerHTML.includes('highlight')) {
-                    element.innerHTML = originalText.replace(
-                        new RegExp(query, 'gi'),
-                        match => '<span class="highlight">' + match + '</span>'
-                    );
-                }
-            });
-            rebindTagClickHandlers();
-        }
+    function highlightTags(query) {
+        if (!query) return;
+        document.querySelectorAll('.tag').forEach(function(element) {
+            let originalText = element.textContent || "";
+            if (!element.innerHTML.includes('highlight')) {
+                element.innerHTML = originalText.replace(
+                    new RegExp(query, 'gi'),
+                    match => '<span class="highlight">' + match + '</span>'
+                );
+            }
+        });
+        rebindTagClickHandlers();
+    }
 
-        document.addEventListener('DOMContentLoaded', rebindTagClickHandlers);
-    </script>
-    </body>
-    </html>
-    """.formatted(styledContent);
+    document.addEventListener('DOMContentLoaded', rebindTagClickHandlers);
+</script>
+</body>
+</html>
+""".formatted(styledContent);
 
         htmlPreview.getEngine().loadContent(fullHtml, "text/html");
 
@@ -1235,66 +1238,19 @@ public class NoteController {
 
                 if (searchField != null && !searchField.getText().isEmpty()) {
                     String script = """
-                try {
-                    highlightTags('%s');
-                } catch (e) {
-                    console.error("Highlight function error:", e);
-                }
-                """.formatted(searchField.getText().replace("'", "\\'"));
+            try {
+                highlightTags('%s');
+                rebindTagClickHandlers();
+            } catch (e) {
+                console.error("Highlight function error:", e);
+            }
+            """.formatted(searchField.getText().replace("'", "\\'"));
                     htmlPreview.getEngine().executeScript(script);
                 }
             }
         });
     }
-
-
-
-
-
-
-
-
-    // When a tag is clicked, add it to the ComboBox and filter notes by the tag
-    public void updateTagComboBox(String tag) {
-        if (!tagComboBox1.getItems().contains(tag)) {
-            tagComboBox1.getItems().add(tag);
-        }
-        tagComboBox1.setValue(tag);
-        selectedTags.add(tag);
-        applyFilters(); // Reapply filtering when a tag is clicked
-    }
-
-
-
-
-
-    public void filterNotesByTag(String tag) {
-        String cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
-
-        // Check if the tag is already selected
-        if (selectedTags.contains(cleanTag)) {
-            createWarning("Tag '" + cleanTag + "' is already selected.");
-            return;
-        }
-
-        // Ensure the tag appears in the ComboBox for visual feedback
-        if (!tagComboBox1.getItems().contains(cleanTag)) {
-            tagComboBox1.getItems().add(cleanTag);
-        }
-        tagComboBox1.setValue(cleanTag);
-        selectedTags.add(cleanTag);  // Store selected tag for filtering
-
-        // Apply filtering on all notes, regardless of current view
-        ObservableList<Note> tagFilteredNotes = allNotes.filtered(note -> note.getText().contains("#" + cleanTag));
-
-        if (tagFilteredNotes.isEmpty()) {
-            createWarning("No notes found with the tag #" + cleanTag);
-        } else {
-            noteContainer.setItems(tagFilteredNotes);
-            noteContainer.getSelectionModel().select(0);
-        }
-    }
-
+    
 
     /**
      * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
@@ -1312,22 +1268,97 @@ public class NoteController {
      * filter notes by available tags.
      */
     private void initializeTags() {
+        if (!selectedTags.isEmpty()) {
+            return;  // Skip re-initialization if tags are already selected
+        }
+
         Note[] allNotesFromServer = getNotesDB();
-        Set<String> allTags = new LinkedHashSet<>(); // avoid duplicates
+        Set<String> extractedTags = new LinkedHashSet<>();
 
         if (allNotesFromServer != null) {
             for (Note note : allNotesFromServer) {
-                allTags.addAll(extractTags(note.getText())); // Extract unique tags
+                extractedTags.addAll(extractTags(note.getText()));
             }
         }
 
-        // Clear and set tags only if the ComboBoxes do not contain them already
-        ObservableList<String> tagList = FXCollections.observableArrayList(allTags);
-
-        tagComboBox1.getItems().setAll(tagList);
-        tagComboBox2.getItems().setAll(tagList);
-        tagComboBox3.getItems().setAll(tagList);
+        allTags.setAll(extractedTags);
     }
+
+    private void preserveComboBoxState() {
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            String selectedValue = comboBox.getValue();
+            if (selectedValue != null) {
+                selectedTags.add(selectedValue);
+            }
+        }
+    }
+    /**
+     * Adds a new ComboBox for selecting tags.
+     */
+    void addTagComboBox() {
+        ComboBox<String> tagComboBox = new ComboBox<>(allTags);
+        tagComboBox.setPromptText("Select Tag");
+        tagComboBox.setOnAction(event -> handleTagSelection(tagComboBox));
+
+        tagContainer.getChildren().add(tagComboBox);
+        tagComboBoxes.add(tagComboBox);
+    }
+
+    /**
+     * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
+     */
+    void handleTagSelection(ComboBox<String> selectedComboBox) {
+        String selectedTag = selectedComboBox.getValue();
+        if (selectedTag == null) return;
+
+        // Add the tag to the selected list
+        selectedTags.add(selectedTag);
+        preserveComboBoxState();  // Store current selections
+
+        ObservableList<Note> filteredNotes = allNotes.filtered(note ->
+                selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+        );
+
+        // Extract tags from filtered notes
+        Set<String> remainingTags = filteredNotes.stream()
+                .flatMap(note -> extractTags(note.getText()).stream())
+                .collect(Collectors.toSet());
+
+        remainingTags.removeAll(selectedTags);
+
+        // Prevent unnecessary dropdowns
+        if (remainingTags.isEmpty()) {
+        } else if (selectedComboBox == tagComboBoxes.get(tagComboBoxes.size() - 1)) {
+            addTagComboBox();
+        }
+
+        resetUnselectedComboBoxes(remainingTags);  // Only reset with valid tags
+        applyFilteredNotes(filteredNotes);
+    }
+
+    void applyFilteredNotes(ObservableList<Note> filteredNotes) {
+        noteContainer.setItems(filteredNotes);
+        noteContainer.refresh();
+
+        if (filteredNotes.isEmpty()) {
+            showNonBlockingWarning("No notes match the selected tags.");
+        }
+    }
+
+    void resetUnselectedComboBoxes(Set<String> remainingTags) {
+        if (remainingTags.isEmpty()) {
+            return;  // Skip resetting if no tags remain
+        }
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            if (comboBox.getValue() == null) {
+                comboBox.setItems(FXCollections.observableArrayList(remainingTags));
+            }
+        }
+    }
+
+
+
+
 
 
     /**
@@ -1350,76 +1381,35 @@ public class NoteController {
         Set<String> tags = new HashSet<>();
         if (text == null || text.isEmpty()) return tags;
 
-        // Match valid hashtags
         Pattern pattern = Pattern.compile("(?<!\\w)#(\\w+)");
         Matcher matcher = pattern.matcher(text);
 
         while (matcher.find()) {
-            tags.add(matcher.group(1)); // Only extract the word after #
+            tags.add(matcher.group(1));  // Extract tag without #
         }
         return tags;
     }
 
-    /**
-     * Handles the selection of multiple tags from the tag ComboBoxes and applies filtering.
-     *
-     * This method clears the current selection of tags and repopulates the {@code selectedTags}
-     * set based on the selected values from the three tag ComboBoxes. It then triggers the
-     * filtering of notes to display only those that match the selected tags.
-     *
-     * - Clears the previously selected tags to ensure accurate filtering.
-     * - Collects selected values from the ComboBoxes (if any) and adds them to the {@code selectedTags} set.
-     * - Triggers the {@code applyFilters} method to refresh the displayed notes according to the selected tags.
-     *
-     * @implNote This method relies on {@code ComboBox} components {@code tagComboBox1}, {@code tagComboBox2},
-     * and {@code tagComboBox3} to allow users to filter notes by tags.
-     *
-     * @see #applyFilters() - Applies the actual filtering logic to update the note list.
-     */
-    private void handleMultipleTagSelections() {
-        selectedTags.clear();
+    void applyFilters() {
+        List<Note> filteredNotes = new ArrayList<>(allNotes);
 
-
-        Stream.of(tagComboBox1, tagComboBox2, tagComboBox3)
-                .map(ComboBox::getValue)
-                .filter(Objects::nonNull)
-                .forEach(selectedTags::add);
-
-        applyFilters();
-    }
-
-
-    private void applyFilters() {
-        filteredNotess = FXCollections.observableArrayList(allNotes);  // Use all notes initially
-
-        String searchQuery = searchField.getText().toLowerCase().trim();
-
-        // Apply text-based filtering
-        if (!searchQuery.isEmpty()) {
-            filteredNotess = filteredNotess.stream()
-                    .filter(note -> note.getTitle().toLowerCase().contains(searchQuery)
-                            || note.getText().toLowerCase().contains(searchQuery))
-                    .collect(Collectors.toCollection(FXCollections::observableArrayList));
-        }
-
-        // Apply tag-based filtering
         if (!selectedTags.isEmpty()) {
-            filteredNotess = filteredNotess.stream()
-                    .filter(note -> selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag)))
-                    .collect(Collectors.toCollection(FXCollections::observableArrayList));
+            filteredNotes = filteredNotes.stream()
+                    .filter(note -> selectedTags.stream()
+                            .allMatch(tag -> note.getText().contains("#" + tag)))
+                    .collect(Collectors.toList());
         }
 
-        // Sort by position to maintain order
-        filteredNotess.sort(Comparator.comparingInt(Note::getPosition));
+        // Sort and display notes
+        filteredNotes.sort(Comparator.comparingInt(Note::getPosition));
+        noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
+        noteContainer.refresh();
 
-        // Update the table with filtered results
-        noteContainer.setItems(filteredNotess);
-
-        // Show warning if no results found
-        if (filteredNotess.isEmpty()) {
-            showNonBlockingWarning("No notes match the selected tags or search criteria.");
+        if (filteredNotes.isEmpty()) {
+            showNonBlockingWarning("No notes match the selected tags.");
         }
     }
+
 
     // Non-blocking warning to prevent reset
     private void showNonBlockingWarning(String message) {
@@ -1431,6 +1421,7 @@ public class NoteController {
     }
 
 
+    @FXML
     private void clearAllTags() {
         if (selectedTags.isEmpty()) {
             // Show warning if no tags are selected
@@ -1438,52 +1429,14 @@ public class NoteController {
             return;
         }
 
-        // Clear the selected tags set
         selectedTags.clear();
-
-        Platform.runLater(() -> {
-            // Clear selections by setting to null
-            tagComboBox1.setValue(null);
-            tagComboBox2.setValue(null);
-            tagComboBox3.setValue(null);
-
-            // Force clear the selection to avoid UI issues
-            tagComboBox1.getSelectionModel().clearSelection();
-            tagComboBox2.getSelectionModel().clearSelection();
-            tagComboBox3.getSelectionModel().clearSelection();
-
-            // Remove focus and reset to force refresh
-            tagComboBox1.requestFocus();
-            tagComboBox1.getParent().requestFocus();
-            tagComboBox2.requestFocus();
-            tagComboBox2.getParent().requestFocus();
-            tagComboBox3.requestFocus();
-            tagComboBox3.getParent().requestFocus();
-        });
-
-        // Reapply filters to update the view after clearing selections
+        tagContainer.getChildren().clear();
+        tagComboBoxes.clear();
+        addTagComboBox();
         applyFilters();
+
+
     }
-
-
-    @FXML
-    private void handleClearTags(ActionEvent event) {
-        selectedTags.clear();
-        tagComboBox1.getSelectionModel().clearSelection();
-        tagComboBox2.getSelectionModel().clearSelection();
-        tagComboBox3.getSelectionModel().clearSelection();
-        applyFilters();
-        // Update the UI immediately with the latest filtered list
-        noteContainer.setItems(filteredNotess);
-        noteContainer.refresh();
-
-        // Sync filtered note positions to the database
-        updatePosition();
-    }
-
-
-
-
 
 
     /** Markdown to HTML to String
