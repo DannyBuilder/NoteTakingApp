@@ -1424,20 +1424,27 @@ public class NoteController {
     @FXML
     private void clearAllTags() {
         if (selectedTags.isEmpty()) {
-            // Show warning if no tags are selected
             showNonBlockingWarning("No tags to clear.");
             return;
         }
 
+        // Clear the selected tags and reset the UI
         selectedTags.clear();
         tagContainer.getChildren().clear();
         tagComboBoxes.clear();
         addTagComboBox();
-        applyFilters();
 
+        // Apply search query without resetting the search field
+        ObservableList<Note> filteredNotes = allNotes.filtered(note ->
+                note.getTitle().toLowerCase().contains(searchField.getText().toLowerCase()) ||
+                        note.getText().toLowerCase().contains(searchField.getText().toLowerCase())
+        );
 
+        // Update the notes in the TableView while maintaining search results
+        noteContainer.setItems(filteredNotes);
+        noteContainer.refresh();
     }
-
+    
 
     /** Markdown to HTML to String
      * Function that takes a String as input (note text) and converts this to HTML,
