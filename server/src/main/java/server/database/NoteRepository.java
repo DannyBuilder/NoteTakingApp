@@ -1,6 +1,9 @@
 package server.database;
+import commons.EmbeddedFile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import commons.Note;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,4 +34,12 @@ public interface NoteRepository extends JpaRepository <Note, Long> {
      */
     List<Note> findDistinctByTagsNameIn(List<String> tagNames);
 
+    /**
+     * Finds all notes that contain a specific embedded file.
+     *
+     * @param file The {@link EmbeddedFile} to search for.
+     * @return A list of {@link Note} entities containing the specified file.
+     */
+    @Query("SELECT n FROM Note n JOIN n.embeddedFiles f WHERE f = :file")
+    List<Note> findNotesByEmbeddedFile(@Param("file") EmbeddedFile file);
 }
