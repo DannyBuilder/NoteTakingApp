@@ -1324,17 +1324,18 @@ public class NoteController {
                 .flatMap(note -> extractTags(note.getText()).stream())
                 .collect(Collectors.toSet());
 
+        // Remove already selected tags
         remainingTags.removeAll(selectedTags);
 
-        // Prevent unnecessary dropdowns
-        if (remainingTags.isEmpty()) {
-        } else if (selectedComboBox == tagComboBoxes.get(tagComboBoxes.size() - 1)) {
+        // Add another ComboBox if more tags are available
+        if (!remainingTags.isEmpty() && selectedComboBox == tagComboBoxes.get(tagComboBoxes.size() - 1)) {
             addTagComboBox();
         }
 
-        resetUnselectedComboBoxes(remainingTags);  // Only reset with valid tags
+        resetUnselectedComboBoxes(remainingTags);  // Reset with unselected tags
         applyFilteredNotes(filteredNotes);
     }
+
 
     void applyFilteredNotes(ObservableList<Note> filteredNotes) {
         noteContainer.setItems(filteredNotes);
@@ -1346,12 +1347,11 @@ public class NoteController {
     }
 
     void resetUnselectedComboBoxes(Set<String> remainingTags) {
-        if (remainingTags.isEmpty()) {
-            return;  // Skip resetting if no tags remain
-        }
         for (ComboBox<String> comboBox : tagComboBoxes) {
             if (comboBox.getValue() == null) {
-                comboBox.setItems(FXCollections.observableArrayList(remainingTags));
+                // Filter out already selected tags from the dropdown
+                ObservableList<String> filteredTags = FXCollections.observableArrayList(remainingTags);
+                comboBox.setItems(filteredTags);
             }
         }
     }
