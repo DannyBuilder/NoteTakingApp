@@ -1311,6 +1311,7 @@ public class NoteController {
         String selectedTag = selectedComboBox.getValue();
         if (selectedTag == null) return;
 
+        selectedTags.clear();
         // Add the tag to the selected list
         selectedTags.add(selectedTag);
         preserveComboBoxState();  // Store current selections
