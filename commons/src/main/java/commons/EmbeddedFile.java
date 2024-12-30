@@ -2,7 +2,6 @@ package commons;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
-import java.util.Arrays;
 
 @Entity
 public class EmbeddedFile {

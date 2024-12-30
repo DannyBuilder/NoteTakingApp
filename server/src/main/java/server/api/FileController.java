@@ -18,11 +18,22 @@ public class FileController {
     private final FileRepository fileRepository;
     private final NoteRepository noteRepository;
 
+    /**
+     * Constructs a new FileController with the specified repositories.
+     * @param fileRepository the repository for managing files
+     * @param noteRepository the repository for managing notes
+     */
     public FileController(FileRepository fileRepository, NoteRepository noteRepository) {
         this.fileRepository = fileRepository;
         this.noteRepository = noteRepository;
     }
 
+    /**
+     * Handles file upload and associates the uploaded file with a specified note.
+     * @param noteId the ID of the note to associate the file with
+     * @param file   the file to upload
+     * @return a ResponseEntity containing the saved EmbeddedFile or an appropriate error response
+     */
     @PostMapping("/{noteId}")
     public ResponseEntity<EmbeddedFile> uploadFile(@PathVariable Long noteId, @RequestParam("file") MultipartFile file) {
         Optional<Note> noteOptional = noteRepository.findById(noteId);
@@ -48,6 +59,11 @@ public class FileController {
         }
     }
 
+    /**
+     * Deletes a file by its ID and removes its association with any notes.
+     * @param fileId the ID of the file to delete
+     * @return a ResponseEntity indicating the result of the operation
+     */
     @DeleteMapping("/{fileId}")
     public ResponseEntity<Void> deleteFile(@PathVariable Long fileId) {
         try {
@@ -69,12 +85,17 @@ public class FileController {
 
             return ResponseEntity.ok().build();
         } catch (Exception e) {
-            e.printStackTrace(); // Log stack trace for debugging
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 
-
+    /**
+     * Renames a file by its ID.
+     *
+     * @param fileId the ID of the file to rename
+     * @param newName the new name for the file
+     * @return a ResponseEntity containing the updated file, or a not found response if the file doesn't exist
+     */
     @PutMapping("/{fileId}/rename")
     public ResponseEntity<EmbeddedFile> renameFile(@PathVariable Long fileId, @RequestBody String newName) {
         Optional<EmbeddedFile> fileOptional = fileRepository.findById(fileId);
@@ -89,6 +110,11 @@ public class FileController {
         return ResponseEntity.ok(file);
     }
 
+    /**
+     * Downloads a file by its ID.
+     * @param fileId the ID of the file to download
+     * @return a ResponseEntity containing the file content, or a not found response if the file doesn't exist
+     */
     @GetMapping("/{fileId}/download")
     public ResponseEntity<byte[]> downloadFile(@PathVariable Long fileId) {
         Optional<EmbeddedFile> fileOptional = fileRepository.findById(fileId);
@@ -115,6 +141,12 @@ public class FileController {
                 .body(file.getContent());
     }
 
+    /**
+     * Previews a file by its ID, but only if the file is an image.
+     *
+     * @param fileId the ID of the file to preview
+     * @return a ResponseEntity containing the file content if it's an image, or a bad request response if the file type is not an image
+     */
     @GetMapping("/{fileId}/preview")
     public ResponseEntity<byte[]> previewFile(@PathVariable Long fileId) {
         Optional<EmbeddedFile> fileOptional = fileRepository.findById(fileId);
@@ -132,6 +164,11 @@ public class FileController {
                 .body(file.getContent());
     }
 
+    /**
+     * Retrieves the metadata of a file by its ID.
+     * @param fileId the ID of the file to retrieve metadata for
+     * @return a ResponseEntity containing the file metadata, or a not found response if the file doesn't exist
+     */
     @GetMapping("/{fileId}")
     public ResponseEntity<EmbeddedFile> getFileMetadata(@PathVariable Long fileId) {
         Optional<EmbeddedFile> fileOptional = fileRepository.findById(fileId);
@@ -142,6 +179,5 @@ public class FileController {
         EmbeddedFile file = fileOptional.get();
         return ResponseEntity.ok(file); // Return the file metadata
     }
-
 
 }

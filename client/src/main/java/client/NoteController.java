@@ -1,17 +1,11 @@
 package client;
 
 import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
-import javafx.collections.ObservableListBase;
-import javafx.concurrent.Task;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -23,22 +17,18 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestTemplate;
 
-import java.io.FileOutputStream;
 import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
 import java.util.regex.Matcher;
@@ -48,7 +38,6 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import client.RefreshThread;
 
 
 public class NoteController {
@@ -793,8 +782,7 @@ public class NoteController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception e) {
-                    e.printStackTrace();
+                } catch (Exception _) {
                 }
             }
         });
@@ -857,25 +845,26 @@ public class NoteController {
     }
 
     private void setMarkDownTutorial() {
-        String tutorial = "# Markdown Basics\n" +
-                "\n" +
-                "All of the notes have markdown. To use the features:\n" +
-                "\n" +
-                "## Italics\n" +
-                "To italicize text, wrap it in single asterisks (`*`)\n" +
-                "*This is italicized text.*\n" +
-                "\n" +
-                "## Bold\n" +
-                "To bold text, wrap it in double asterisks (`**`)\n" +
-                "**This is bold text.**\n" +
-                "\n" +
-                "## Headers\n" +
-                "Use `#` followed by a space to create headers. \n" +
-                "Add more `#` for smaller headers:  \n" +
-                "# Header 1  \n" +
-                "## Header 2  \n" +
-                "### Header 3  \n" +
-                "---";
+        String tutorial = """
+                # Markdown Basics
+                
+                All of the notes have markdown. To use the features:
+                
+                ## Italics
+                To italicize text, wrap it in single asterisks (`*`)
+                *This is italicized text.*
+                
+                ## Bold
+                To bold text, wrap it in double asterisks (`**`)
+                **This is bold text.**
+                
+                ## Headers
+                Use `#` followed by a space to create headers.\s
+                Add more `#` for smaller headers: \s
+                # Header 1 \s
+                ## Header 2 \s
+                ### Header 3 \s
+                ---""";
         htmlPreview.getEngine().
                 loadContent(markdownToHtml(tutorial),
                         "text/html");
@@ -903,7 +892,7 @@ public class NoteController {
         isSearching = true;
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
-            // below code might be obsolete, please check if it is truely
+            // below code might be obsolete, please check if it is truly
             searchInAllCheckbox.setVisible(false);
             isSearching = false;
             allNotes.sort(Comparator.comparingInt(Note::getPosition));
@@ -1003,13 +992,17 @@ public class NoteController {
         return renderer.render(document);
     }
 
+    /**
+     * Fetches file metadata by ID from a remote service.
+     * @param id the unique ID of the file to fetch
+     * @return the EmbeddedFile object for the given ID, or null if an error occurs
+     */
     private EmbeddedFile getFileById(Long id) {
         try {
             String url = "http://localhost:8080/files/" + id;
             return restTemplate.getForObject(url, EmbeddedFile.class); // Fetch metadata
         } catch (Exception e) {
             System.err.println("Failed to fetch file with ID: " + id);
-            e.printStackTrace();
             return null;
         }
     }
@@ -1065,6 +1058,10 @@ public class NoteController {
         new KeyBindListener(descriptionTextBox);
     }
 
+    /**
+     * Configures the notes column in a TableView to allow in-place editing.
+     * Updates the database and UI in real time as users edit note titles.
+     */
     private void setupEditableNotesColumn() {
         // Make the TableView editable
         noteContainer.setEditable(true);
@@ -1175,7 +1172,11 @@ public class NoteController {
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
-
+    /**
+     * Updates the specified note in the database.
+     * Sends a POST request to the server with the updated note data.
+     * @param note the note object to update in the database
+     */
     private void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:8080/notes";
         try {
@@ -1237,7 +1238,6 @@ public class NoteController {
 
             } catch (Exception e) {
                 createWarning("Failed to upload file: " + e.getMessage());
-                e.printStackTrace();
             }
         }
     }
@@ -1284,7 +1284,7 @@ public class NoteController {
      * Deletes a specified embedded file from the selected note.
      * Sends a DELETE request to the backend, removes the file locally,
      * updates the UI, and removes the file entry from the description text box.
-     * @param file The {@link EmbeddedFile} to be deleted.
+     * @param file The EmbeddedFile to be deleted.
      */
     @FXML
     private void deleteFile(EmbeddedFile file) {
@@ -1363,7 +1363,7 @@ public class NoteController {
      * Renames an embedded file within the selected note.
      * Prompts the user for a new name, sends a PUT request to the backend to rename the file,
      * updates the local file name, and refreshes the embedded files list.
-     * @param file The {@link EmbeddedFile} to be renamed.
+     * @param file The EmbeddedFile to be renamed.
      */
     @FXML
     private void renameFile(EmbeddedFile file) {
@@ -1403,7 +1403,7 @@ public class NoteController {
                 isRenamingFile = false; // Reset flag after renaming is complete
             }
         });
-        if (!result.isPresent()) {
+        if (result.isEmpty()) {
             isRenamingFile = false; // Reset flag if the dialog is canceled
         }
     }
@@ -1432,65 +1432,6 @@ public class NoteController {
         // Update the descriptionTextBox content
         descriptionTextBox.setText(updatedText.toString().trim());
     }
-
-//    @FXML
-//    private void downloadFile(EmbeddedFile file) {
-//        if (file == null) {
-//            createWarning("No file selected. Please select a file to download.");
-//            return;
-//        }
-//
-//        try {
-//            // URL to download the file
-//            String url = "http://localhost:8080/files/" + file.getId() + "/download";
-//
-//            // Request the file data as a byte array
-//            byte[] fileData = restTemplate.getForObject(url, byte[].class);
-//
-//            // Use a FileChooser to let the user choose the save location
-//            FileChooser fileChooser = new FileChooser();
-//            fileChooser.setInitialFileName(file.getName()); // Default filename
-//            File targetFile = fileChooser.showSaveDialog(null); // Open save dialog
-//
-//            // If the user chooses a location, save the file
-//            if (targetFile != null) {
-//                try (FileOutputStream fos = new FileOutputStream(targetFile)) {
-//                    fos.write(fileData);
-//                }
-//            }
-//        } catch (Exception e) {
-//            createWarning("Failed to download file: " + e.getMessage());
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    private void handleFileDownload(String fileUrl) {
-//        try {
-//            // Extract the file name from the URL (assuming the backend provides it in the headers)
-//            String fileName = fileUrl.substring(fileUrl.lastIndexOf('/') + 1);
-//
-//            // Open a FileChooser to let the user select a save location
-//            FileChooser fileChooser = new FileChooser();
-//            fileChooser.setInitialFileName(fileName); // Suggest the original file name
-//            File saveFile = fileChooser.showSaveDialog(null); // Open the save dialog
-//
-//            if (saveFile != null) {
-//                // Download the file data from the URL
-//                byte[] fileData = restTemplate.getForObject(fileUrl, byte[].class);
-//
-//                // Write the downloaded data to the selected file
-//                try (FileOutputStream fos = new FileOutputStream(saveFile)) {
-//                    fos.write(fileData);
-//                }
-//
-//                System.out.println("File downloaded successfully to " + saveFile.getAbsolutePath());
-//            }
-//        } catch (Exception e) {
-//            createWarning("Failed to download the file: " + e.getMessage());
-//            e.printStackTrace();
-//        }
-//    }
-
 
     /**
      * This method is called every 5 seconds by another thread.
