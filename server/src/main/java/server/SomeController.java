@@ -1,8 +1,10 @@
 package server;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import commons.EmbeddedFile;
 import commons.Note;
 import commons.Collection;
+import commons.Views;
 import org.springframework.http.*;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +40,7 @@ public class SomeController {
      */
     @GetMapping
     @ResponseBody
+    @JsonView(Views.Public.class)
     public List<Note> getNotes() {
         return db.findAll();
     }

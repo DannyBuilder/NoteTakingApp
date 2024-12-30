@@ -1,5 +1,6 @@
 package commons;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import java.util.Arrays;
 
@@ -8,11 +9,16 @@ public class EmbeddedFile {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    @JsonView(Views.Public.class)
     private Long id;
 
+    @JsonView(Views.Public.class)
     private String name; // File name
+
+    @JsonView(Views.Public.class)
     private String type; // MIME type (e.g., image/png, application/pdf)
 
+    @JsonView(Views.Detailed.class)
     @Lob // Large object for storing binary data
     private byte[] content; // File content
 
