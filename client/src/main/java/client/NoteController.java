@@ -1,5 +1,6 @@
 package client;
 
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableListBase;
@@ -43,6 +44,7 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import client.RefreshThread;
 
 
 public class NoteController {
@@ -126,6 +128,12 @@ public class NoteController {
     private final NoteService noteService = new NoteService();
 
     private final String defaultCollectionName = "default";
+
+    private RefreshThread refreshThread;
+
+    private Boolean isEditingTitle = false;
+
+    private Boolean isWaitingForAnswerAfterDeletingCollection = false;
 
 
     /**
@@ -544,6 +552,7 @@ public class NoteController {
      */
     @FXML
     public void refreshCollections(){
+        isWaitingForAnswerAfterDeletingCollection = false;
         if(isSearching){
             String s = "Collections can't be changed while searching.\n"+
                     "Please remove everything from the search bar";
@@ -560,6 +569,7 @@ public class NoteController {
             item.setOnAction(event -> selectCollection(item.getId()));
             collectionMenu.getItems().add(item);
         }
+        System.out.println(currentCollection.getId());
         refreshNotes();
     }
 
@@ -676,6 +686,7 @@ public class NoteController {
 
         //System.out.println(currentCollection.getNotes().size());
     }
+
 
 
     public Note[] getNotesFromCollectionsDatabase() {
@@ -813,6 +824,10 @@ public class NoteController {
         createDefaultCollection();
         currentCollection = defaultCollection;
         collectionMenu.setText(currentCollection.getName());
+
+        refreshThread = new RefreshThread(this);
+        refreshThread.startThread();
+
         //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
@@ -823,6 +838,7 @@ public class NoteController {
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             filterNotes(); // Filter and highlight notes dynamically
         });
+
 
         // Listen for changes on FocusProperty of searchField
         // (true when client is focused on textField and false if it is otherwise)
@@ -853,6 +869,7 @@ public class NoteController {
         // Initially hide the file-related UI elements
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
+
     }
 
     /**
@@ -1094,6 +1111,7 @@ public class NoteController {
                         -> {
                     if (!newValue) { // Lost focus
                         commitEdit(textField.getText());
+                        isEditingTitle = false;
                     }
                 });
 
@@ -1122,6 +1140,7 @@ public class NoteController {
             @Override
             public void startEdit() {
                 super.startEdit();
+                isEditingTitle = true;
                 // Set TextField content to the current value
                 textField.setText(getItem());
                 setGraphic(textField); // Show TextField
@@ -1134,6 +1153,7 @@ public class NoteController {
                 super.cancelEdit();
                 setGraphic(null); // Hide TextField
                 setText(getItem()); // Restore the regular text
+                isEditingTitle = false;
             }
 
             @Override
@@ -1141,7 +1161,7 @@ public class NoteController {
                 newValue = generateNewTitle(newValue);
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
-                if (getIndex() >= 0 && getIndex() < getNotesDB().length) {
+                if (getIndex() >= 0 && getIndex() < getNotesCollection().length) {
                     // Update the note title and save to the database
 
                     //These lines caused a lot of bugs when many notes were created
@@ -1384,6 +1404,53 @@ public class NoteController {
         String currentText = descriptionTextBox.getText();
         String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new
         descriptionTextBox.setText(updatedText);
+    }
+
+    /**
+     * This method is called every 5 seconds by another thread.
+     * It refreshes the note lists. Clicks on the note you are currently on
+     * and refreshes the markdown
+     * @param notes
+     */
+    public void setNotes(ObservableList<Note> notes){
+        Platform.runLater(() -> {
+            try {
+                
+                if(isEditingTitle){
+                    System.out.println("You are editing title, no changed synced.");
+                    return;
+                }
+
+                int selected = noteContainer.getSelectionModel().getSelectedIndex();
+                int caret = descriptionTextBox.getCaretPosition();
+                String temp = searchField.getText();
+                searchField.setText("");
+                try {
+                    refreshCollections();
+                    refreshNotes();
+                }
+                catch (Exception e){
+                    System.out.println("There was a problem with refresh collections. Nothing is synced");
+                }
+                allNotes = FXCollections.observableArrayList(getNotesCollection());
+                allNotes.sort(Comparator.comparingInt(Note::getPosition));
+                noteContainer.getItems().clear();
+                noteContainer.setItems(allNotes);
+                noteContainer.refresh();
+                searchField.setText(temp);
+                noteContainer.getSelectionModel().select(selected);
+                String text = descriptionTextBox.getText();
+                if (selectedNote != null) {
+                    descriptionTextBox.setText("");
+                    descriptionTextBox.setText(text);
+                    descriptionTextBox.positionCaret(caret);
+                }
+                descriptionTextBox.positionCaret(caret);
+            }
+            catch (IndexOutOfBoundsException e) {
+                createWarning("Failed to update note: " + e.getMessage());
+            }
+        });
     }
 
 }
