@@ -121,7 +121,7 @@ public class NoteController {
     private boolean choice = false;
     private Collection defaultCollection = null;
 
-    private ObservableList<Note> allNotes = FXCollections.observableArrayList();
+    public static ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
 
     //logger for the exception used in the deleteNote method
@@ -155,6 +155,16 @@ public class NoteController {
     @FXML
     private Button clearTagsButton;
     Set<String> selectedTags = new HashSet<>();
+
+
+    /**
+     * A getter of allNotes used for testing
+     * @return allNotes
+     */
+    public ObservableList<Note> getAllNotes() {
+        return allNotes;
+    }
+
     /**
      * An empty constructor for the NoteController
      */
@@ -610,7 +620,7 @@ public class NoteController {
      * This method returns a unique name for a collection.
      * @return title
      */
-    private String generateNewName(String prompt){
+    public String generateNewName(String prompt){
         List<Collection> collectionList = List.of(getAllCollections());
         List<String> titlesWithPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
                 .filter(collection -> collection.contains(prompt)).toList());
@@ -622,7 +632,7 @@ public class NoteController {
         return handleNumberAssigning(prompt, titlesWithPrompt);
     }
 
-    private String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
+    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
         int i = 1;
         boolean checkContains = false;
 
@@ -646,7 +656,7 @@ public class NoteController {
      * This method returns a unique title.
      * @return title
      */
-    private String generateNewTitle(String prompt){
+    public String generateNewTitle(String prompt){
         List<Note> notesList = List.of(getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
                 .filter(note -> note.contains(prompt)).toList());
@@ -1702,7 +1712,7 @@ public class NoteController {
 
         notesColumn.setOnEditCommit(event -> {
             Note note = event.getRowValue();
-            note.setTitle(event.getNewValue()); // Update the note's title
+            note.setTitle(generateNewTitle(event.getNewValue())); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
 
 
@@ -1717,7 +1727,7 @@ public class NoteController {
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
-    private void updateNoteReferences(String oldTitle, String newTitle) {
+    public void updateNoteReferences(String oldTitle, String newTitle) {
         for (Note note : allNotes) {
             String updatedText = note.getText().replaceAll(
                     "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
@@ -1730,7 +1740,7 @@ public class NoteController {
         }
     }
 
-    private void updateNoteInDatabase(Note note) {
+    public void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:8080/notes";
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
