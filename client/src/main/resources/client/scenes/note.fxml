@@ -59,7 +59,7 @@
             <items>
                 <AnchorPane prefHeight="605.0" prefWidth="222.0">
                     <children>
-                        <TableView fx:id="noteContainer" layoutY="39.0" prefHeight="483.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
+                        <TableView fx:id="noteContainer" layoutY="52.0" prefHeight="470.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
                             <columns>
                                 <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
                                 <TableColumn fx:id="collectionColumn" prefWidth="81.0" text="Collection" visible="false" />
@@ -91,8 +91,18 @@
                                 <Font name="Segoe UI" size="16.0" />
                             </font>
                         </Button>
-                        <TextField fx:id="searchField" layoutY="14.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
-                        <Label layoutX="208.0" layoutY="14.0" prefHeight="25.0" prefWidth="19.0" style="-fx-background-color: transparent;" text="🔍" />
+                        <TextField fx:id="searchField" layoutY="26.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
+                        <Label layoutX="208.0" layoutY="26.0" prefHeight="25.0" prefWidth="19.0" style="-fx-background-color: transparent;" text="🔍" />
+                  <Pane prefHeight="26.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                     <children>
+                                <MenuButton fx:id="collectionMenu" mnemonicParsing="false" onAction="#refreshCollections" onMouseClicked="#refreshCollections" prefHeight="26.0" prefWidth="194.0" text="ALL">
+                                    <items>
+                                        <MenuItem mnemonicParsing="false" text="ALL" />
+                                    </items>
+                                </MenuButton>
+                        <Button fx:id="collectionSettingsButton" layoutX="194.0" mnemonicParsing="false" onAction="#clickCollectionSettings" prefHeight="26.0" prefWidth="33.0" text="⚙️" />
+                     </children>
+                  </Pane>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefWidth="437.0">
@@ -107,24 +117,10 @@
                                     </font>
                                 </Label>
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
-                                <Button fx:id="newCollectionButton" layoutX="298.0" layoutY="27.0" mnemonicParsing="false" onAction="#clickNewCollection" prefHeight="25.0" prefWidth="50.0" text="ADD" />
-                                <Button fx:id="collectionDeleteButton" layoutX="363.0" layoutY="27.0" mnemonicParsing="false" onAction="#clickDeleteCollection" text="DELETE" />
-                                <TextArea fx:id="collectionText" layoutX="221.0" layoutY="27.0" prefHeight="0.0" prefWidth="67.0" />
-                                  <Label alignment="CENTER" layoutX="56.0" layoutY="27.0" prefHeight="25.0" prefWidth="97.0" text="Collection:">
-                                      <font>
-                                          <Font size="14.0" />
-                                      </font>
-                                  </Label>
-                                <MenuButton fx:id="collectionMenu" layoutX="153.0" layoutY="27.0" mnemonicParsing="false" onAction="#refreshCollections" onMouseClicked="#refreshCollections" text="ALL">
-                                    <items>
-                                        <MenuItem mnemonicParsing="false" text="MyCollection" />
-                                        <MenuItem mnemonicParsing="false" text="Mycollection2" />
-                                    </items>
-                                </MenuButton>
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
                                 <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="add file" />
                                 <ListView fx:id="embeddedFilesList" layoutX="4.0" layoutY="484.0" prefHeight="96.0" prefWidth="425.0" />
-                        <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" visible="false" />
+                        <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" />
                             </children>
                         </AnchorPane>
                     </content>
