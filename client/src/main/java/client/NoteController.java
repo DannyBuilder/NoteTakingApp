@@ -816,7 +816,6 @@ public class NoteController {
             }
         });
 
-    }
         // Setup the tag filter
         initializeTags();
         addTagComboBox();  // Add the first tag selection box
