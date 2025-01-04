@@ -185,11 +185,4 @@ public class NoteRepositoryTest implements NoteRepository {
         return List.of(note);
     }
 
-    @Override
-    public List<Note> findNotesByEmbeddedFile(EmbeddedFile file) {
-        // Placeholder implementation for testing purposes
-        return notes.stream()
-                .filter(note -> note.getEmbeddedFiles() != null && note.getEmbeddedFiles().contains(file))
-                .toList();
-    }
 }

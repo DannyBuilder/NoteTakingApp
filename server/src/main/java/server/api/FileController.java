@@ -74,8 +74,14 @@ public class FileController {
 
             // Remove file from associated notes, if any
             EmbeddedFile file = fileOptional.get();
-            List<Note> notesWithFile = noteRepository.findNotesByEmbeddedFile(file);
-            for (Note note : notesWithFile) {
+            // Find the associated note, if any
+            Optional<Note> noteOptional = noteRepository.findAll().stream()
+                    .filter(note -> note.getEmbeddedFiles().contains(file))
+                    .findFirst();
+
+            if (noteOptional.isPresent()) {
+                // Remove the file from the note
+                Note note = noteOptional.get();
                 note.getEmbeddedFiles().remove(file);
                 noteRepository.save(note);
             }
