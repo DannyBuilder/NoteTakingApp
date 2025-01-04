@@ -1981,6 +1981,8 @@ public class NoteController {
             try {
                 if (isEditingTitle || isRenamingFile || isCriticalOperationInProgress) {
                     System.out.println("You are editing or renaming a file, no changes synced.");
+                    return;
+                }
                 // Avoid overwriting the filtered view if filtering is active
                 if (isSearching || !selectedTags.isEmpty() || !searchField.getText().isEmpty()) {
                     System.out.println("Skipping refresh during active filtering.");
