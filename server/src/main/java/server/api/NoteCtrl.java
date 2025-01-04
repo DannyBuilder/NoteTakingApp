@@ -3,9 +3,7 @@ package server.api;
 import commons.Note;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import server.service.NoteSrv;
 
 import java.util.List;
@@ -37,5 +35,15 @@ public class NoteCtrl {
     @RequestMapping(value = "/filter", method = RequestMethod.GET)
     public ResponseEntity<List<Note>> getNotesByTags(@RequestParam List<String> tags) {
         return new ResponseEntity<>(noteService.findNotesByTags(tags), HttpStatus.OK);
+    }
+
+    @PostMapping
+    public Note createNote(@RequestBody Note note) {
+        return noteService.saveNoteWithTags(note);
+    }
+
+    @PostMapping("/filterByTags")
+    public List<Note> filterByTags(@RequestBody List<String> tagNames) {
+        return noteService.findNotesByTags(tagNames);
     }
 }
