@@ -3,9 +3,9 @@ package client;
 import commons.Note;
 
 import javafx.collections.ObservableList;
-
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
 
 public class NoteService {
 
@@ -26,45 +26,60 @@ public class NoteService {
     }
 
     /**
-     * This method receives a note and a string for which to search in
-     * the text of the note. Then it highlights every place where
-     * the searchQuery is found except if it is not wrapped with
-     * () - because this is an url for a file and we do not want
-     * to mess that up
+     * Highlights occurrences of a search query within the text of a note.
+     * The method differentiates between normal text and tags (e.g., #tag) and
+     * applies the highlighting accordingly.
      *
-     * @param note        A note on which to highlight the text
-     * @param searchQuery the string which needs to be highlighted
-     * @return String with the highlighted string
+     * - If the search query matches an existing tag (wrapped in <span class='tag'>),
+     *   the background color of the tag is modified directly.
+     * - If the search query appears as plain text, it is wrapped in <mark> tags to
+     *   apply highlighting.
+     *
+     * @param note        The note object containing the text to be searched.
+     * @param searchQuery The search string to highlight within the note.
+     * @return A string representing the note's text with the search query highlighted.
+     *         If no match is found, the original note text is returned.
      */
     public String highlightTextInNotes(Note note, String searchQuery) {
-
         String noteText = note.getText();
         StringBuffer highlightedText = new StringBuffer();
 
         if (noteText != null && noteText.contains(searchQuery)) {
-            // Regex to check if the search query is fully enclosed in parentheses
+            // Match full tags or note links, while preventing partial tag highlighting
             Pattern pattern = Pattern.compile(
-                    "\\([^)]*" + Pattern.quote(searchQuery) +
-                            "[^)]*\\)|(" + Pattern.quote(searchQuery) + ")"
+                    "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +  // Skip note links like [[pasta]]
+                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +                      // Match full tags like #StudyMaterial
+                            "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Highlight existing #tag
+                            "(" + Pattern.quote(searchQuery) + ")",                                // Allow partial text match (removed \\b)
+                    Pattern.CASE_INSENSITIVE
             );
+
             Matcher matcher = pattern.matcher(noteText);
 
             while (matcher.find()) {
-                // If the search query is within parentheses, leave it unchanged
                 if (matcher.group(1) != null) {
-                    matcher.appendReplacement(highlightedText, "<mark>"
-                            + matcher.group(1) + "</mark>");
-                } else {
-                    matcher.appendReplacement(highlightedText, matcher.group(0));
+                    // Skip note links (e.g., [[pasta]])
+                    matcher.appendReplacement(highlightedText, matcher.group(1));
+                } else if (matcher.group(2) != null) {
+                    // Highlight full matching tag (e.g., #StudyMaterial)
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(2) + "</mark>");
+                } else if (matcher.group(3) != null) {
+                    // Highlight existing tags with inline style
+                    String existingTag = matcher.group(3);
+                    matcher.appendReplacement(highlightedText,
+                            existingTag.replace("class='tag'", "class='tag' style='background-color: yellow;'"));
+                } else if (matcher.group(4) != null) {
+                    // Highlight regular text match (outside of tags)
+                    matcher.appendReplacement(highlightedText, "<mark>" + matcher.group(4) + "</mark>");
                 }
             }
             matcher.appendTail(highlightedText);
         }
-        if (highlightedText.toString().equals("")) {
-            return noteText;
-        }
-        return highlightedText.toString();
+
+        return highlightedText.length() > 0 ? highlightedText.toString() : noteText;
     }
+
+
 
 
 
