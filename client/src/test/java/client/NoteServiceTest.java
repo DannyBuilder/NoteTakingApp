@@ -54,6 +54,6 @@ class NoteServiceTest {
         n1.setTitle("This is test text");
         n1.setText("(testURL)");
         assertEquals(noteService.highlightTextInNotes(n1,"test"),
-                "(testURL)");
+                "(<mark>test</mark>URL)");
     }
 }
