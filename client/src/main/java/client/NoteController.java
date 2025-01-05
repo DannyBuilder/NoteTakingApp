@@ -6,9 +6,11 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import netscape.javascript.JSObject;
 import org.springframework.http.HttpEntity;
@@ -21,7 +23,9 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
@@ -34,6 +38,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,6 +48,7 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import client.RefreshThread;
 
 
 public class NoteController {
@@ -120,10 +126,10 @@ public class NoteController {
 
     private Note selectedNote = null;
     public Collection currentCollection = null;
-
+    private boolean choice = false;
     public Collection defaultCollection = null;
 
-    private ObservableList<Note> allNotes = FXCollections.observableArrayList();
+    private static ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
 
     //logger for the exception used in the deleteNote method
@@ -170,6 +176,24 @@ public class NoteController {
     @FXML
     private Button clearTagsButton;
     Set<String> selectedTags = new HashSet<>();
+
+
+    /**
+     * A getter of allNotes used for testing
+     * @return allNotes
+     */
+    public static ObservableList<Note> getAllNotes() {
+        return allNotes;
+    }
+
+    /**
+     * This method adds a note to allNotes for testing purposes
+     * @param note
+     */
+    public static void allNotesAdd(Note note){
+        allNotes.add(note);
+    }
+
     /**
      * An empty constructor for the NoteController
      */
@@ -183,6 +207,41 @@ public class NoteController {
      */
     public NoteController(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
+    }
+
+    /**
+     * This method creates a popup with a given text and yes / no choice options
+     * @return choice - boolean choice
+     */
+    private boolean createPopup(String text){
+        Stage popupStage = new Stage();
+        popupStage.setTitle("Warning");
+        Label confirmationText = new Label(text);
+        Label spaces = new Label("   ");
+        Button yesButton = new Button("yes");
+        Button noButton = new Button("no");
+        yesButton.setOnMouseClicked((MouseEvent event) -> {
+            popupStage.close();
+            choice = true;
+        });
+        noButton.setOnMouseClicked((MouseEvent event) -> {
+            popupStage.close();
+            choice = false;
+        });
+        HBox buttonLayout = new HBox();
+        buttonLayout.setAlignment(Pos.CENTER);
+        buttonLayout.getChildren().addAll(
+                yesButton,
+                spaces,
+                noButton
+        );
+        VBox confirmationLayout = new VBox(20);
+        confirmationLayout.setAlignment(Pos.CENTER);
+        confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
+        Scene scene = new Scene(confirmationLayout, 300, 100);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
+        return choice;
     }
 
     /**
@@ -229,16 +288,12 @@ public class NoteController {
                         }
                     }
                     if (selectedCollection != null && selectedNote != null) {
-                        String dataBaseDel = "http://localhost:8080/collections/" +
-                                currentCollection.getId() + "/notes/" +
-                                selectedNote.getId();
-                        String dataBasePost = "http://localhost:8080/collections/" +
-                                selectedCollection.getId() + "/notes/" +
-                                selectedNote.getId();
-                        restTemplate.delete(dataBaseDel);
-                        restTemplate.postForObject(dataBasePost, selectedNote,
-                                Void.class);
-                        refreshNotes();
+                        List<Note> notesList = selectedCollection.getNotes();
+                        long repeats =  notesList.stream().map(Note::getTitle)
+                                .filter(note -> note.equals(selectedNote.getTitle())).count();
+                        handleRepeatingTitles(repeats, popup);
+                        popup.close();
+                        handleMovingNote(selectedCollection);
                     }else{
                         createWarning("Note is not selected!"+
                                 "\nPlease, select a note to be " +
@@ -257,6 +312,73 @@ public class NoteController {
         popup.showAndWait();
     }
 
+    /**
+     * This method is used to handle repeating titles logic
+     * @param repeats
+     */
+    private void handleRepeatingTitles(long repeats, Stage popup){
+        if(repeats >= 1){
+            boolean choice = createPopup("This collection already contains " +
+                    "a note with this title!\nDo you want to proceed with an indexed title?");
+            if(!choice){
+                popup.close();
+                return;
+            }
+        }
+    }
+
+    /**
+     * This method is used to handle moving a note to a different collection
+     * @param selectedCollection
+     */
+    private void handleMovingNote(Collection selectedCollection){
+        String dataBaseDel = "http://localhost:8080/collections/" +
+                currentCollection.getId() + "/notes/" +
+                selectedNote.getId();
+        String dataBasePost = "http://localhost:8080/collections/" +
+                selectedCollection.getId() + "/notes/" +
+                selectedNote.getId();
+        restTemplate.delete(dataBaseDel);
+        restTemplate.postForObject(dataBasePost, selectedNote,
+                Void.class);
+        Note temp = selectedNote;
+        selectCollection(selectedCollection.getId().toString());
+        temp.setTitle(generateNewTitle(temp.getTitle()));
+        temp.setPosition(selectedCollection.getNotes().size() +  1);
+        updateNoteInDatabase(temp);
+        refreshNotes();
+    }
+
+    @FXML
+    public void clickDeleteCollection(){
+        if(currentCollection.getId() == defaultCollection.getId()){
+            createWarning("Deleting default collection is not possible!");
+        }else{
+            boolean choice = createPopup("Do you want to delete collection" + "\n\"" +
+                    currentCollection.getName() + "\"?");
+            if (choice){
+                Note[] notes = getNotesCollection();
+                ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
+                for(Note note : notesToDelete){
+                    System.out.println(note.getId());
+                    deleteNote(note);
+                }
+                System.out.println("We have an arror here!");
+                String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
+                try {
+                    restTemplate.delete(dataBase);
+                    System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
+                } catch (Exception e) {
+                    logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
+                }
+                currentCollection = defaultCollection;
+                currentCollection.setId(defaultCollection.getId());
+                collectionMenu.setText(currentCollection.getName());
+                refreshCollections();
+                refreshNotes();
+            }
+        }
+    }
 
     /** Called by collectionSceneController, in order to minimise having to make variable public
      * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
@@ -264,6 +386,38 @@ public class NoteController {
      */
     public void updatePrivateCollectionname() {
         collectionMenu.setText(currentCollection.getName());
+    }
+
+
+
+    /**
+     * This method takes the text from
+     * the collectionText component and creates
+     * new empty collection with the name that was specified
+     * in this component.
+     */
+    @FXML
+    public void clickNewCollection() {
+        String name = generateNewName(collectionText.getText());
+
+        if(name.trim().equals(defaultCollectionName)) {
+            System.out.println("Cant name a collection ALL");
+            createWarning("Cant name a collection ALL");
+        }
+        else{
+            Collection c = new Collection();
+            c.setName(name);
+            List<Note> notes = new ArrayList<>();
+            c.setNotes(notes);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
+
+            String dataBase = "http://localhost:8080/collections";
+            restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            refreshNotes();
+        }
     }
 
     /**
@@ -405,59 +559,41 @@ public class NoteController {
         if (selectedNote == null){return;}
         searchField.setText(temp);
         searchInAllCheckbox.setSelected(tempBoolean);
-        Stage popupStage = new Stage();
-        popupStage.setTitle("Warning");
-        Label confirmationText = new Label("Do you want to delete note \"" +
-                selectedNote.getTitle() + "\"?");
-        Label spaces = new Label("   ");
-        Button yesButton = new Button("yes");
-        Button noButton = new Button("no");
-        yesButton.setOnMouseClicked((MouseEvent event) -> {
-            if(event.getClickCount() == 1) {
-                int currentSelectionIndex = noteContainer.
-                        getSelectionModel().getSelectedIndex();
-                if(currentSelectionIndex > 0){
-                    noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
-                }else if(currentSelectionIndex == 0){
-                    noteContainer.getSelectionModel().select(1);
-                }
-                selectedNote = selectedNote1;
-                System.out.println("Selected:\n" + selectedNote.toString() +
-                        " ID: " + selectedNote.getId());
-                searchField.setText("");
-                selectedNote = selectedNote1;
-                deleteNote(selectedNote);
-                searchField.setText(temp);
-                if(currentSelectionIndex > 0){
-                    noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
-                }else if(currentSelectionIndex == 0){
-                    noteContainer.getSelectionModel().select(0);
-                }
-                if(isSearching){
-                    searchField.clear();
-                    searchField.setText(temp);
-                    searchInAllCheckbox.setSelected(tempBoolean);
-                }
-            }
-            popupStage.close();
-        });
-        noButton.setOnMouseClicked((MouseEvent event) -> {
-            popupStage.close();
-        });
-        HBox buttonLayout = new HBox();
-        buttonLayout.setAlignment(Pos.CENTER);
-        buttonLayout.getChildren().addAll(
-                yesButton,
-                spaces,
-                noButton
-        );
-        VBox confirmationLayout = new VBox(20);
-        confirmationLayout.setAlignment(Pos.CENTER);
-        confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
-        Scene scene = new Scene(confirmationLayout, 300, 100);
-        popupStage.setScene(scene);
-        scene.getStylesheets().add(CURRENT_MODE);
-        popupStage.showAndWait();
+        boolean choice = createPopup("Do you want to delete note" + "\n\"" +
+                                selectedNote.getTitle() + "\"?");
+        if(choice){
+            handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
+        }
+    }
+
+    /**
+     * This method is used to delete a collection
+     */
+    private void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean){
+        int currentSelectionIndex = noteContainer.
+                getSelectionModel().getSelectedIndex();
+        if(currentSelectionIndex > 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+        }else if(currentSelectionIndex == 0){
+            noteContainer.getSelectionModel().select(1);
+        }
+        selectedNote = selectedNote1;
+        System.out.println("Selected:\n" + selectedNote +
+                " ID: " + selectedNote.getId());
+        searchField.setText("");
+        selectedNote = selectedNote1;
+        deleteNote(selectedNote);
+        searchField.setText(temp);
+        if(currentSelectionIndex > 0){
+            noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
+        }else if(currentSelectionIndex == 0){
+            noteContainer.getSelectionModel().select(0);
+        }
+        if(isSearching){
+            searchField.clear();
+            searchField.setText(temp);
+            searchInAllCheckbox.setSelected(tempBoolean);
+        }
     }
 
     /**
@@ -550,6 +686,59 @@ public class NoteController {
         setMarkDownTutorial();
     }
 
+    /**
+     * This method returns a unique name for a collection.
+     * @return title
+     * @param prompt (requested title)
+     */
+    public String generateNewName(String prompt){
+        List<Collection> collectionList = List.of(getAllCollections());
+        List<String> titlesWithPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
+                .filter(collection -> collection.contains(prompt)).toList());
+        List<String> titlesBeingPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
+                .filter(collection -> collection.equals(prompt)).toList());
+        if(titlesBeingPrompt.size() == 1 || !titlesWithPrompt.contains(prompt)){
+            return prompt;
+        }
+        return handleNumberAssigning(prompt, titlesWithPrompt);
+    }
+
+    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
+        int i = 1;
+        boolean checkContains = false;
+
+        for(String titles : titlesWithPrompt){
+            checkContains = false;
+            for(String titlesCheck : titlesWithPrompt) {
+                if (titlesCheck.equals(prompt + " " + i)) {
+                    checkContains = true;
+                    break;
+                }
+            }
+            if(!checkContains){
+                return prompt + " " + (i);
+            }
+            i++;
+        }
+        return prompt + " " + (i + 1);
+    }
+
+    /**
+     * This method returns a unique title.
+     * @return title
+     * @param prompt (requested title)
+     */
+    public String generateNewTitle(String prompt){
+        List<Note> notesList = List.of(getNotesCollection());
+        List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
+                .filter(note -> note.contains(prompt)).toList());
+        List<String> titlesBeingPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
+                .filter(note -> note.equals(prompt)).toList());
+        if(titlesBeingPrompt.size() <= 1){
+            return prompt;
+        }
+        return handleNumberAssigning(prompt, titlesWithPrompt);
+    }
 
     /**
      * This method creates a new Note with the
@@ -564,7 +753,7 @@ public class NoteController {
             return;
         }
 
-        String title = "Untitled Note";
+        String title = generateNewTitle("Untitled Note");
         String text = "";
 
         Note newNote = new Note();
@@ -597,8 +786,8 @@ public class NoteController {
 
         currentCollection.addNote(newNote);
 
-        noteContainer.getSelectionModel().select(currentCollection.getNotes().size() - 1);
-        noteContainer.edit(currentCollection.getNotes().size() - 1, notesColumn);
+        noteContainer.getSelectionModel().select(getNotesCollection().length - 1);
+        noteContainer.edit(getNotesCollection().length - 1, notesColumn);
 
         //System.out.println(currentCollection.getNotes().size());
     }
@@ -759,7 +948,7 @@ public class NoteController {
         refreshThread.startThread();
 
         //setupColletionColumn();
-        setupEditableNotesColumn(); // Call the method to setup the editable column
+        setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
         setMarkDownTutorial();
         setupKeybindListener();
@@ -817,6 +1006,7 @@ public class NoteController {
         // Setup the tag filter
         initializeTags();
         addTagComboBox();  // Add the first tag selection box
+
 
         // Add a listener or onAction in FXML for the clear button
         clearTagsButton.setOnAction(event -> clearAllTags());
@@ -1507,7 +1697,7 @@ public class NoteController {
 
         // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
-        Node document = parser.parse(updatedMarkdown.toString());
+        Node document = parser.parse(markdown);
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         return renderer.render(document);
     }
@@ -1591,6 +1781,7 @@ public class NoteController {
             {
                 textField.textProperty().addListener((observable, oldValue, newValue) -> {
                     if (isEditing() && getItem() != null) {
+                        newValue = generateNewTitle(newValue);
                         Note note = getTableView().getItems().get(getIndex());
                         String oldTitle = note.getTitle();
                         note.setTitle(newValue);
@@ -1656,18 +1847,20 @@ public class NoteController {
 
             @Override
             public void commitEdit(String newValue) {
+                newValue = generateNewTitle(newValue);
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
                 if (getIndex() >= 0 && getIndex() < getNotesCollection().length) {
                     // Update the note title and save to the database
                     Note note = getTableView().getItems().get(getIndex());
-                    note.setTitle(newValue);
-                    updateNoteInDatabase(note);
+                    //note.setTitle(newValue);
+                    //updateNoteInDatabase(note);
 
                     // Update the titleLabel if the edited note is selected
                     if (selectedNote != null && selectedNote.getId() == note.getId()) {
                         titleLabel.setText(newValue);
                     }
+                    refreshNotes();
                 }
 
                 getTableView().refresh();
@@ -1676,7 +1869,7 @@ public class NoteController {
 
         notesColumn.setOnEditCommit(event -> {
             Note note = event.getRowValue();
-            note.setTitle(event.getNewValue()); // Update the note's title
+            note.setTitle(generateNewTitle(event.getNewValue())); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
 
 
@@ -1694,9 +1887,10 @@ public class NoteController {
     /**
      * Updates the specified note in the database.
      * Sends a POST request to the server with the updated note data.
-     * @param note the note object to update in the database
+     * @param oldTitle change from oldTitle
+     * @param newTitle change to newTitle
      */
-    private void updateNoteReferences(String oldTitle, String newTitle) {
+    void updateNoteReferences(String oldTitle, String newTitle) {
         for (Note note : allNotes) {
             String updatedText = note.getText().replaceAll(
                     "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
@@ -1709,7 +1903,7 @@ public class NoteController {
         }
     }
 
-    private void updateNoteInDatabase(Note note) {
+    public void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:8080/notes";
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
