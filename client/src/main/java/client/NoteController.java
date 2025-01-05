@@ -1,11 +1,8 @@
 package client;
 
 import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
-import javafx.collections.ObservableListBase;
-import javafx.fxml.FXMLLoader;
 import javafx.concurrent.Worker;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -33,8 +30,9 @@ import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
+
+import java.io.*;
 import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
@@ -42,11 +40,9 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
-import java.io.File;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.springframework.http.MediaType;
 import org.commonmark.node.*;
@@ -56,6 +52,9 @@ import client.RefreshThread;
 
 
 public class NoteController {
+
+    @FXML
+    private VBox vbox;
 
     @FXML
     private TextArea collectionText;
@@ -74,6 +73,9 @@ public class NoteController {
 
     @FXML
     private MenuButton collectionMenu;
+
+    @FXML
+    private MenuButton colorButton;
 
     @FXML
     private Button newCollectionButton;
@@ -151,6 +153,16 @@ public class NoteController {
 
 
     private Boolean isWaitingForAnswerAfterDeletingCollection = false;
+
+    private String DARK_MODE = "clientCss/darkMode.css";
+    private String LIGHT_MODE = "clientCss/lightMode.css";
+    private String BLUE_MODE = "clientCss/blueMode.css";
+    private String GREEN_DARK_MODE = "clientCss/greenDarkMode.css";
+    private String RED_MODE = "clientCss/redMode.css";
+
+    private String CURRENT_MODE = LIGHT_MODE;
+    private String cssForMarkdown = "background-color: #ffffff;" +
+            "color: #000000";
 
     @FXML
     private HBox tagContainer;  // VBox to dynamically add ComboBoxes
@@ -295,6 +307,7 @@ public class NoteController {
         //A VBox is used as a base for the pop-up
         VBox listCollection = new VBox(listOfCollections);
         Scene scene = new Scene(listCollection, 300, 350);
+        scene.getStylesheets().add(CURRENT_MODE);
         popup.setScene(scene);
         popup.showAndWait();
     }
@@ -997,6 +1010,10 @@ public class NoteController {
 
         // Add a listener or onAction in FXML for the clear button
         clearTagsButton.setOnAction(event -> clearAllTags());
+
+
+        initializeColors();
+        readSavedColor();
     }
 
     /**
@@ -2182,6 +2199,150 @@ public class NoteController {
                 logger.error("Error during note refresh: {}", e.getMessage());
             }
         });
+    }
+
+
+    /**
+     * This method initialize the DropDown Menu with available color versions
+     * It adds new Items to the colorButton and sets the onAction function for the items
+     */
+    @FXML
+    public void initializeColors(){
+
+        colorButton.getItems().clear();
+
+        MenuItem lightMode = new MenuItem("Light Mode");
+        lightMode.setStyle(
+                "-fx-background-color: #e0e0e0;"
+        );
+        colorButton.getItems().add(lightMode);
+        MenuItem darkMode = new MenuItem("Dark Mode");
+        darkMode.setStyle(
+                "-fx-background-color: #3c3f41;" +
+                        "-fx-border-color: #e0e0e0;"
+        );
+        colorButton.getItems().add(darkMode);
+        MenuItem blueMode = new MenuItem("Blue Mode");
+        blueMode.setStyle(
+                "-fx-background-color: #3b87e3;" +
+                        "-fx-border-color: silver;"
+        );
+        colorButton.getItems().add(blueMode);
+        MenuItem greenMode = new MenuItem("Green Mode");
+        greenMode.setStyle(
+                "-fx-background-color: #51ff43;" +
+                        "-fx-border-color: black;"
+        );
+        colorButton.getItems().add(greenMode);
+        MenuItem redMode = new MenuItem("Red Mode");
+        redMode.setStyle(
+                "-fx-background-color: #ef0606;" +
+                        "-fx-border-color: black;"
+        );
+        colorButton.getItems().add(redMode);
+
+
+        lightMode.setOnAction(e -> changeColor("light"));
+        darkMode.setOnAction(e -> changeColor("dark"));
+        blueMode.setOnAction(e -> changeColor("blue"));
+        greenMode.setOnAction(e -> changeColor("green"));
+        redMode.setOnAction(e -> changeColor("red"));
+    }
+
+
+    /**
+     * This is the method for changing color on the whole scene
+     * you have to specify the color assocatied with one of the Modes
+     * @param s - the color to which the scene will switch
+     */
+    public void changeColor(String s){
+        if(s.equals("light"))
+        {
+            CURRENT_MODE = LIGHT_MODE;
+
+            noteContainer.getScene().getStylesheets().clear();
+            noteContainer.getScene().getStylesheets().add(CURRENT_MODE);
+
+            cssForMarkdown = "background-color: #ffffff;" +
+                    "color: #000000";
+
+        }
+        if(s.equals("dark"))
+        {
+            CURRENT_MODE = DARK_MODE;
+
+            noteContainer.getScene().getStylesheets().clear();
+            noteContainer.getScene().getStylesheets().add(CURRENT_MODE);
+
+            cssForMarkdown = "background-color: #2b2b2b;" +
+                    "color: #e8e6e3";
+        }
+        if(s.equals("blue"))
+        {
+            CURRENT_MODE = BLUE_MODE;
+            noteContainer.getScene().getStylesheets().clear();
+            noteContainer.getScene().getStylesheets().add(CURRENT_MODE);
+
+            cssForMarkdown = "background-color: #3b87e3;" +
+                    "color: #151313";
+        }
+        if(s.equals("green"))
+        {
+            CURRENT_MODE = GREEN_DARK_MODE;
+            noteContainer.getScene().getStylesheets().clear();
+            noteContainer.getScene().getStylesheets().add(CURRENT_MODE);
+
+            cssForMarkdown = "background-color: #151414;" +
+                    "color: #51ff43";
+        }
+        if(s.equals("red"))
+        {
+            CURRENT_MODE = RED_MODE;
+            noteContainer.getScene().getStylesheets().clear();
+            noteContainer.getScene().getStylesheets().add(CURRENT_MODE);
+
+            cssForMarkdown = "background-color: #ef0606;" +
+                    "color: #c19c00";
+        }
+        saveColorToFile(CURRENT_MODE);
+        System.out.println(CURRENT_MODE);
+    }
+
+
+    /**
+     * Method for saving the latest chosen color to the file,
+     * it can be then read and used at the initialization
+     * @param s
+     */
+    public void saveColorToFile(String s){
+        try {
+            PrintWriter writer = new PrintWriter("client/color.txt");
+            writer.println(s);
+            writer.close();
+        } catch (FileNotFoundException e) {
+            System.out.println("Error occurred");
+        }
+    }
+
+    /**
+     * Method for getting the latest choosen color to the txt file,
+     * part of the user preferences.
+     */
+    public void readSavedColor(){
+        try {
+            BufferedReader reader = new BufferedReader(new FileReader("client/color.txt"));
+            String line = reader.readLine();
+            if(line != null)
+                if(line.equals(LIGHT_MODE) || line.equals(DARK_MODE) || line.equals(BLUE_MODE) || line.equals(GREEN_DARK_MODE)
+                        || line.equals(RED_MODE)){
+                    CURRENT_MODE = line;
+                }
+            else {
+                CURRENT_MODE = LIGHT_MODE;
+            }
+        } catch (IOException e) {
+            System.out.println("Error occurred");
+        }
     }
 
 }
