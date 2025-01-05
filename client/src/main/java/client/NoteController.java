@@ -121,7 +121,7 @@ public class NoteController {
     private boolean choice = false;
     private Collection defaultCollection = null;
 
-    public static ObservableList<Note> allNotes = FXCollections.observableArrayList();
+    private static ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
 
     //logger for the exception used in the deleteNote method
@@ -161,8 +161,16 @@ public class NoteController {
      * A getter of allNotes used for testing
      * @return allNotes
      */
-    public ObservableList<Note> getAllNotes() {
+    public static ObservableList<Note> getAllNotes() {
         return allNotes;
+    }
+
+    /**
+     * This method adds a note to allNotes for testing purposes
+     * @param note
+     */
+    public static void allNotesAdd(Note note){
+        allNotes.add(note);
     }
 
     /**
@@ -619,6 +627,7 @@ public class NoteController {
     /**
      * This method returns a unique name for a collection.
      * @return title
+     * @param prompt (requested title)
      */
     public String generateNewName(String prompt){
         List<Collection> collectionList = List.of(getAllCollections());
@@ -655,6 +664,7 @@ public class NoteController {
     /**
      * This method returns a unique title.
      * @return title
+     * @param prompt (requested title)
      */
     public String generateNewTitle(String prompt){
         List<Note> notesList = List.of(getNotesCollection());
