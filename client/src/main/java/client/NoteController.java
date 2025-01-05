@@ -122,11 +122,10 @@ public class NoteController {
 
     private boolean isEditing = false;
 
-    private boolean isEditing = false;
     private Note selectedNote = null;
-    private Collection currentCollection = null;
+    public Collection currentCollection = null;
     private boolean choice = false;
-    private Collection defaultCollection = null;
+    public Collection defaultCollection = null;
 
     private static ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
