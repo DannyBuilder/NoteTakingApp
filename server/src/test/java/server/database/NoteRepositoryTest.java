@@ -1,5 +1,6 @@
 package server.database;
 
+import commons.EmbeddedFile;
 import commons.Note;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
@@ -183,4 +184,5 @@ public class NoteRepositoryTest implements NoteRepository {
         // Returning a list with note for the given tag names
         return List.of(note);
     }
+
 }

@@ -7,11 +7,9 @@ import javafx.collections.ObservableListBase;
 import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import netscape.javascript.JSObject;
 import org.springframework.http.HttpEntity;
@@ -24,21 +22,19 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
+
 import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
 import java.util.regex.Matcher;
@@ -50,7 +46,6 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import client.RefreshThread;
 
 
 public class NoteController {
@@ -116,6 +111,7 @@ public class NoteController {
     private ListView<HBox> embeddedFilesList;
 
     private boolean isEditing = false;
+
     private Note selectedNote = null;
     private Collection currentCollection = null;
 
@@ -140,6 +136,9 @@ public class NoteController {
     private RefreshThread refreshThread;
 
     private Boolean isEditingTitle = false;
+    private boolean isRenamingFile = false; // Flag to track renaming operation
+    private boolean isCriticalOperationInProgress = false;
+
 
     private Boolean isWaitingForAnswerAfterDeletingCollection = false;
 
@@ -451,9 +450,9 @@ public class NoteController {
         HBox buttonLayout = new HBox();
         buttonLayout.setAlignment(Pos.CENTER);
         buttonLayout.getChildren().addAll(
-               yesButton,
-               spaces,
-               noButton
+                yesButton,
+                spaces,
+                noButton
         );
         VBox confirmationLayout = new VBox(20);
         confirmationLayout.setAlignment(Pos.CENTER);
@@ -806,10 +805,20 @@ public class NoteController {
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
 
+        // Intercept hyperlink clicks in the WebView
+        htmlPreview.getEngine().locationProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                try {
+                    // Open the link in the system's default browser
+                    java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
+                } catch (Exception _) {
+                }
+            }
+        });
+
         // Setup the tag filter
         initializeTags();
         addTagComboBox();  // Add the first tag selection box
-
 
         // Add a listener or onAction in FXML for the clear button
         clearTagsButton.setOnAction(event -> clearAllTags());
@@ -847,25 +856,26 @@ public class NoteController {
         }
     }
     private void setMarkDownTutorial() {
-        String tutorial = "# Markdown Basics\n" +
-                "\n" +
-                "All of the notes have markdown. To use the features:\n" +
-                "\n" +
-                "## Italics\n" +
-                "To italicize text, wrap it in single asterisks (`*`)\n" +
-                "*This is italicized text.*\n" +
-                "\n" +
-                "## Bold\n" +
-                "To bold text, wrap it in double asterisks (`**`)\n" +
-                "**This is bold text.**\n" +
-                "\n" +
-                "## Headers\n" +
-                "Use `#` followed by a space to create headers. \n" +
-                "Add more `#` for smaller headers:  \n" +
-                "# Header 1  \n" +
-                "## Header 2  \n" +
-                "### Header 3  \n" +
-                "---";
+        String tutorial = """
+                # Markdown Basics
+                
+                All of the notes have markdown. To use the features:
+                
+                ## Italics
+                To italicize text, wrap it in single asterisks (`*`)
+                *This is italicized text.*
+                
+                ## Bold
+                To bold text, wrap it in double asterisks (`**`)
+                **This is bold text.**
+                
+                ## Headers
+                Use `#` followed by a space to create headers.\s
+                Add more `#` for smaller headers: \s
+                # Header 1 \s
+                ## Header 2 \s
+                ### Header 3 \s
+                ---""";
         htmlPreview.getEngine().
                 loadContent(markdownToHtml(tutorial),
                         "text/html");
@@ -892,7 +902,7 @@ public class NoteController {
         isSearching = true;
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
-            // below code might be obsolete, please check if it is truely
+            // below code might be obsolete, please check if it is truly
             searchInAllCheckbox.setVisible(false);
             isSearching = false;
             allNotes.sort(Comparator.comparingInt(Note::getPosition));
@@ -1453,13 +1463,69 @@ public class NoteController {
      * @param markdown String input by user, formatted as Common markdown
      * @return returns the HTML markdown
      */
-    public String markdownToHtml(String markdown){
-        if(markdown == null){return "";}
+    public String markdownToHtml(String markdown) {
+        if (markdown == null) {
+            return "";
+        }
+
+        // Match references to files like "name"[id]
+        StringBuilder updatedMarkdown = new StringBuilder();
+        Pattern pattern = Pattern.compile("\"(.*?)\"\\[(\\d+)]"); // Match "name"[id]
+        Matcher matcher = pattern.matcher(markdown);
+
+        int lastMatchEnd = 0;
+        while (matcher.find()) {
+            // Append the text before the current match
+            updatedMarkdown.append(markdown, lastMatchEnd, matcher.start());
+
+            String name = matcher.group(1); // Extract the file name
+            Long id = Long.parseLong(matcher.group(2)); // Extract the file ID
+            EmbeddedFile file = getFileById(id); // Fetch file details by ID
+
+            if (file != null) {
+                // Generate a download link for all files
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/")
+                        .append(id).append("/download)");
+
+                // Generate an <img> tag for image files
+                if (file.getType().startsWith("image/")) {
+                    updatedMarkdown.append("<br><img src=\"http://localhost:8080/files/")
+                            .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
+                }
+            } else {
+                // Handle missing file (optional)
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/").append(id).append("/download)");
+            }
+
+            lastMatchEnd = matcher.end(); // Update the end position of the last match
+        }
+
+        // Append the remaining part of the text after the last match
+        updatedMarkdown.append(markdown.substring(lastMatchEnd));
+
+        // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
-        Node document = parser.parse(markdown);
+        Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         return renderer.render(document);
     }
+
+    /**
+     * Fetches file metadata by ID from a remote service.
+     * @param id the unique ID of the file to fetch
+     * @return the EmbeddedFile object for the given ID, or null if an error occurs
+     */
+    private EmbeddedFile getFileById(Long id) {
+        try {
+            String url = "http://localhost:8080/files/" + id;
+            return restTemplate.getForObject(url, EmbeddedFile.class); // Fetch metadata
+        } catch (Exception e) {
+            System.err.println("Failed to fetch file with ID: " + id);
+            return null;
+        }
+    }
+
+
 
 
     /**
@@ -1510,6 +1576,10 @@ public class NoteController {
         new KeyBindListener(descriptionTextBox);
     }
 
+    /**
+     * Configures the notes column in a TableView to allow in-place editing.
+     * Updates the database and UI in real time as users edit note titles.
+     */
     private void setupEditableNotesColumn() {
         noteContainer.setEditable(true);
 
@@ -1619,6 +1689,11 @@ public class NoteController {
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
+    /**
+     * Updates the specified note in the database.
+     * Sends a POST request to the server with the updated note data.
+     * @param note the note object to update in the database
+     */
     private void updateNoteReferences(String oldTitle, String newTitle) {
         for (Note note : allNotes) {
             String updatedText = note.getText().replaceAll(
@@ -1661,7 +1736,7 @@ public class NoteController {
         if (selectedFile != null) {
             try {
                 // Prepare the URL for the backend API
-                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
+                String url = "http://localhost:8080/files/" + selectedNote.getId();
 
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
@@ -1673,7 +1748,7 @@ public class NoteController {
                 HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
                 // Send the request to the backend and get the response
-                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT,
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.POST,
                         requestEntity, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
@@ -1687,14 +1762,13 @@ public class NoteController {
                     descriptionTextBox.appendText("\n" + newEntry);
 
                     // Refresh the embedded files list immediately
-                    refreshEmbeddedFiles(); // This ensures the UI is updated right after the file upload
+                    refreshEmbeddedFiles();
                 } else {
                     createWarning("Failed to upload file: Response was not OK.");
                 }
 
             } catch (Exception e) {
                 createWarning("Failed to upload file: " + e.getMessage());
-                e.printStackTrace();
             }
         }
     }
@@ -1703,7 +1777,6 @@ public class NoteController {
      * Refreshes the list of embedded files displayed in the UI for the selected note.
      * Clears the existing list and repopulates it with updated file data.
      */
-    @FXML
     private void refreshEmbeddedFiles() {
         if (selectedNote == null || selectedNote.getEmbeddedFiles() == null) {
             embeddedFilesList.getItems().clear();
@@ -1714,13 +1787,12 @@ public class NoteController {
 
         // Loop through all embedded files and display them
         selectedNote.getEmbeddedFiles().forEach(file -> {
-            // Create a horizontal box (HBox) to hold the file name and buttons
             HBox fileItem = new HBox(10); // 10px spacing between elements
             fileItem.setAlignment(Pos.CENTER_LEFT);
 
             // Label to display the file name
             Label fileNameLabel = new Label(file.getName());
-            fileNameLabel.setPrefWidth(200); // Set a fixed width for the label
+            fileNameLabel.setPrefWidth(200);
 
             // Rename button
             Button renameButton = new Button("Rename");
@@ -1728,19 +1800,13 @@ public class NoteController {
 
             // Delete button
             Button deleteButton = new Button("-");
-            deleteButton.setStyle(
-                    "-fx-border-color: red; " +
-                            "-fx-border-width: 2px; " +
-                            "-fx-text-fill: red; " +
-                            "-fx-border-radius: 5px; " +
-                            "-fx-background-radius: 5px;"
-            );
+            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
             deleteButton.setOnAction(event -> deleteFile(file));
 
             // Add label and buttons to the HBox
             fileItem.getChildren().addAll(fileNameLabel, renameButton, deleteButton);
 
-            // Add the HBox to the ListView (which displays the file item in the UI)
+            // Add the HBox to the ListView
             embeddedFilesList.getItems().add(fileItem);
         });
     }
@@ -1749,54 +1815,91 @@ public class NoteController {
      * Deletes a specified embedded file from the selected note.
      * Sends a DELETE request to the backend, removes the file locally,
      * updates the UI, and removes the file entry from the description text box.
-     * @param file The {@link EmbeddedFile} to be deleted.
+     * @param file The EmbeddedFile to be deleted.
      */
     @FXML
     private void deleteFile(EmbeddedFile file) {
-        if (selectedNote == null) return;
-
-        try {
-            String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
-
-            // Send DELETE request with the file name as payload
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.TEXT_PLAIN);
-            HttpEntity<String> request = new HttpEntity<>(file.getName(), headers);
-
-            restTemplate.exchange(url, HttpMethod.DELETE, request, Void.class);
-
-            // Remove the file locally
-            selectedNote.getEmbeddedFiles().remove(file);
-            refreshEmbeddedFiles();
-
-            // Remove the file's entry from the descriptionTextBox
-            String fileEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
-            removeEntryFromDescriptionTextBox(fileEntry);
-
-        } catch (Exception e) {
-            createWarning("Failed to delete file: " + e.getMessage());
+        if (selectedNote == null) {
+            createWarning("No note selected. Please select a note first.");
+            return;
         }
+
+        isCriticalOperationInProgress = true; // Flag set to true
+
+        // Create a confirmation dialog
+        Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmationAlert.setTitle("Delete File Confirmation");
+        confirmationAlert.setHeaderText("Are you sure you want to delete this file?");
+        confirmationAlert.setContentText("File: " + file.getName());
+
+        // Show the confirmation dialog and wait for user response
+        Optional<ButtonType> result = confirmationAlert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            try {
+                // Backend API URL for file deletion
+                String url = "http://localhost:8080/files/" + file.getId();
+
+                // Send DELETE request
+                ResponseEntity<Void> response = restTemplate.exchange(url, HttpMethod.DELETE, null, Void.class);
+
+                if (response.getStatusCode() == HttpStatus.OK) {
+                    // Remove the file locally from the note
+                    selectedNote.getEmbeddedFiles().remove(file);
+
+                    // Update the description text box to remove the file reference
+                    removeEntryFromDescriptionTextBox(file.getId());
+
+                    // Refresh the embedded files list in the UI
+                    refreshEmbeddedFiles();
+                } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
+                    createWarning("The file does not exist on the server.");
+                } else {
+                    createWarning("Failed to delete file: Unexpected server response.");
+                }
+            } catch (Exception e) {
+                createWarning("Failed to delete file: " + e.getMessage());
+            }
+        } else {
+            // If the user cancels, do nothing
+            System.out.println("File deletion canceled by user.");
+        }
+
+        isCriticalOperationInProgress = false; // Reset flag
     }
+
+
 
     /**
-     * Removes a specific file entry from the description text box.
-     * @param fileEntry The string representing the file entry to be removed.
+     * Removes a file entry from the description text box by searching for its ID.
+     * @param fileId The ID of the file to be removed.
      */
-    private void removeEntryFromDescriptionTextBox(String fileEntry) {
+    private void removeEntryFromDescriptionTextBox(Long fileId) {
         String currentText = descriptionTextBox.getText();
-        String updatedText = currentText.replace(fileEntry + "\n", ""); // Remove the entry and newline
-        descriptionTextBox.setText(updatedText);
+        String[] lines = currentText.split("\n"); // Split description into lines
+        StringBuilder updatedText = new StringBuilder();
+
+        // Iterate over each line to find and exclude the file entry
+        for (String line : lines) {
+            if (!line.contains("[" + fileId + "]")) { // Skip the line containing the file ID
+                updatedText.append(line).append("\n");
+            }
+        }
+
+        // Update the descriptionTextBox content
+        descriptionTextBox.setText(updatedText.toString().trim());
     }
+
 
     /**
      * Renames an embedded file within the selected note.
      * Prompts the user for a new name, sends a PUT request to the backend to rename the file,
      * updates the local file name, and refreshes the embedded files list.
-     * @param file The {@link EmbeddedFile} to be renamed.
+     * @param file The EmbeddedFile to be renamed.
      */
     @FXML
     private void renameFile(EmbeddedFile file) {
         if (selectedNote == null) return;
+        isRenamingFile = true; // Set flag to prevent UI refresh
 
         // Prompt user for a new file name
         TextInputDialog dialog = new TextInputDialog(file.getName());
@@ -1806,42 +1909,59 @@ public class NoteController {
 
         result.ifPresent(newFileName -> {
             try {
-                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file/rename";
+                String url = "http://localhost:8080/files/" + file.getId() + "/rename";
 
                 // Prepare request payload
-                Map<String, String> renamePayload = Map.of(
-                        "oldName", file.getName(),
-                        "newName", newFileName
-                );
-
-                HttpEntity<Map<String, String>> request = new HttpEntity<>(renamePayload);
+                HttpEntity<String> request = new HttpEntity<>(newFileName);
 
                 // Send PUT request to rename the file
-                restTemplate.exchange(url, HttpMethod.PUT, request, Void.class);
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
 
-                // Update the file name locally
-                String oldEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
-                file.setName(newFileName);
-                String newEntry = "\"" + newFileName + "\"[" + file.getId() + "]";
+                if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                    file.setName(newFileName); // Update the local file object
 
-                renameEntryInDescriptionTextBox(oldEntry, newEntry);
-                refreshEmbeddedFiles();
+                    // Call the updated renameEntryInDescriptionTextBox
+                    renameEntryInDescriptionTextBox(file.getId(), newFileName);
+
+                    // Refresh the embedded files list in the UI
+                    refreshEmbeddedFiles();
+                }
 
             } catch (Exception e) {
                 createWarning("Failed to rename file: " + e.getMessage());
             }
+            finally {
+                isRenamingFile = false; // Reset flag after renaming is complete
+            }
         });
+        if (result.isEmpty()) {
+            isRenamingFile = false; // Reset flag if the dialog is canceled
+        }
     }
 
+
     /**
-     * Replaces an old file entry in the description text box with a new entry.
-     * @param oldEntry The string representing the old file entry.
-     * @param newEntry The string representing the new file entry.
+     * Replaces a file entry in the description text box by searching for its ID and updating its name.
+     * @param fileId The ID of the file to be renamed.
+     * @param newName The new name for the file.
      */
-    private void renameEntryInDescriptionTextBox(String oldEntry, String newEntry) {
+    private void renameEntryInDescriptionTextBox(Long fileId, String newName) {
         String currentText = descriptionTextBox.getText();
-        String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new
-        descriptionTextBox.setText(updatedText);
+        String[] lines = currentText.split("\n"); // Split description into lines
+        StringBuilder updatedText = new StringBuilder();
+
+        // Iterate over each line to find and update the file entry
+        for (String line : lines) {
+            if (line.contains("[" + fileId + "]")) { // Check if the line contains the file ID
+                String updatedLine = line.replaceFirst("^\".*\"", "\"" + newName + "\""); // Update the file name
+                updatedText.append(updatedLine).append("\n");
+            } else {
+                updatedText.append(line).append("\n"); // Keep other lines unchanged
+            }
+        }
+
+        // Update the descriptionTextBox content
+        descriptionTextBox.setText(updatedText.toString().trim());
     }
 
     /**
@@ -1859,6 +1979,10 @@ public class NoteController {
     public void setNotes(ObservableList<Note> notes) {
         Platform.runLater(() -> {
             try {
+                if (isEditingTitle || isRenamingFile || isCriticalOperationInProgress) {
+                    System.out.println("You are editing or renaming a file, no changes synced.");
+                    return;
+                }
                 // Avoid overwriting the filtered view if filtering is active
                 if (isSearching || !selectedTags.isEmpty() || !searchField.getText().isEmpty()) {
                     System.out.println("Skipping refresh during active filtering.");

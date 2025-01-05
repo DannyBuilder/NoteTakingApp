@@ -1,4 +1,5 @@
 package server.database;
+import commons.EmbeddedFile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import commons.Note;
 import org.springframework.stereotype.Repository;
