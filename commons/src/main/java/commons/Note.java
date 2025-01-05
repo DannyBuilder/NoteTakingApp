@@ -1,6 +1,6 @@
 package commons ;
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 
 
@@ -15,21 +15,30 @@ public class Note {
     //The generated ID will be set as a unique number after posting on DB
     @Id
     @GeneratedValue( strategy = GenerationType.AUTO)
+    @JsonView(Views.Public.class)
     private long id;
 
+    @JsonView(Views.Public.class)
     private String title;
+
+    @JsonView(Views.Public.class)
     private String text;
+
+    @JsonView(Views.Public.class)
     private int position;
 
     @ManyToMany
+    @JsonView(Views.Public.class)
     private Set<Tag> tags = new HashSet<>();
 
     @ManyToOne
     @JsonBackReference
     //@JoinColumn(name = "collection_id")
+    @JsonView(Views.Public.class)
     private Collection collection;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonView(Views.Public.class)
     private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
 
     /**
@@ -224,5 +233,3 @@ public class Note {
     }
 
 }
-
-

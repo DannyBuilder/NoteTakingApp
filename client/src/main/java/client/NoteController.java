@@ -5,15 +5,15 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableListBase;
 import javafx.fxml.FXMLLoader;
+import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
+import netscape.javascript.JSObject;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import commons.Collection;
@@ -24,27 +24,30 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
+
 import java.util.*;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import client.RefreshThread;
 
 
 public class NoteController {
@@ -95,7 +98,7 @@ public class NoteController {
     private MenuItem saveNoteButton;
 
     @FXML
-    private TextField searchField;
+    TextField searchField;
 
     @FXML
     private WebView htmlPreview;
@@ -113,6 +116,7 @@ public class NoteController {
     private Button collectionSettingsButton;
 
     private boolean isEditing = false;
+
     private Note selectedNote = null;
     public Collection currentCollection = null;
 
@@ -132,13 +136,29 @@ public class NoteController {
 
     public final String defaultCollectionName = "default";
 
+
+    private boolean isUpdating = false;
     private RefreshThread refreshThread;
 
     private Boolean isEditingTitle = false;
+    private boolean isRenamingFile = false; // Flag to track renaming operation
+    private boolean isCriticalOperationInProgress = false;
+
 
     private Boolean isWaitingForAnswerAfterDeletingCollection = false;
 
+    @FXML
+    private HBox tagContainer;  // VBox to dynamically add ComboBoxes
+    List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
+    ObservableList<String> allTags = FXCollections.observableArrayList();
 
+
+
+
+    // Tags Filter
+    @FXML
+    private Button clearTagsButton;
+    Set<String> selectedTags = new HashSet<>();
     /**
      * An empty constructor for the NoteController
      */
@@ -415,9 +435,9 @@ public class NoteController {
         HBox buttonLayout = new HBox();
         buttonLayout.setAlignment(Pos.CENTER);
         buttonLayout.getChildren().addAll(
-               yesButton,
-               spaces,
-               noButton
+                yesButton,
+                spaces,
+                noButton
         );
         VBox confirmationLayout = new VBox(20);
         confirmationLayout.setAlignment(Pos.CENTER);
@@ -582,37 +602,54 @@ public class NoteController {
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
-
-        // sets visibility of collectionsColumn based on if the user is typing
         if (searchField.getText().isEmpty()) {
             collectionColumn.setVisible(false);
-        }
-        else {
+        } else {
             collectionColumn.setVisible(true);
         }
 
         System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
 
-        List<Note> noteList = allNotes;
-        noteList.sort(Comparator.comparingInt(Note::getPosition));
-        Note previousSelection = noteContainer.getSelectionModel().getSelectedItem();
-        noteContainer.getItems().clear();
-        noteContainer.setItems((ObservableList<Note>) noteList);
-        if (previousSelection != null) {
-            noteContainer.getSelectionModel().select(previousSelection);
+        List<Note> noteList;
+        if (!selectedTags.isEmpty()) {
+            noteList = allNotes.filtered(note ->
+                    selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+            );
+        } else {
+            noteList = allNotes;
         }
 
-        // set notes column
+        // Create a mutable list to avoid UnsupportedOperationException
+        List<Note> modifiableNoteList = new ArrayList<>(noteList);
+
+        modifiableNoteList.sort(Comparator.comparingInt(Note::getPosition));
+
+        Note previousSelection = noteContainer.getSelectionModel().getSelectedItem();
+        noteContainer.setItems(FXCollections.observableArrayList(modifiableNoteList));
+
+        if (previousSelection != null) {
+            noteContainer.getSelectionModel().select(previousSelection);
+            refreshTagsAndPreview();  // Refresh markdown after selection
+        } else if (!modifiableNoteList.isEmpty()) {
+            noteContainer.getSelectionModel().select(0);
+            refreshTagsAndPreview();
+        } else {
+            loadContentIntoWebView("");  // Clear the WebView if there are no notes
+        }
+
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
-        // set collections column
+        initializeTags();
+
         collectionColumn.setCellValueFactory(cellData -> {
             int id = (int) cellData.getValue().getId();
             return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
         });
     }
+
+
 
     /**
      * This method complements the refreshNotes method and fetches all the titles in DB
@@ -697,6 +734,7 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
+        htmlPreview.getEngine().setJavaScriptEnabled(true);
 
         createDefaultCollection();
 
@@ -727,11 +765,14 @@ public class NoteController {
             }
         });
 
+
         // Automatically saves the note and updates the preview
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                    updateMarkDown();
+                    selectedNote.setText(newValue);  // Update note text immediately in memory
+                    saveNoteToDatabase();            // Save to database
+                    refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
 
         // Add listener to note selection to toggle file UI elements
@@ -749,29 +790,23 @@ public class NoteController {
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
 
-    }
+        // Intercept hyperlink clicks in the WebView
+        htmlPreview.getEngine().locationProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                try {
+                    // Open the link in the system's default browser
+                    java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
+                } catch (Exception _) {
+                }
+            }
+        });
 
-    /**
-     * This method updates the markwodn with what it has in the tect boc or with the highlighted
-     * version if the person is searching for something
-     */
-    private void updateMarkDown() {
-        saveNoteToDatabase();
-        if(searchField.getText().equals("")) {
-            if (htmlPreview != null && selectedNote != null) {
-                htmlPreview.getEngine().
-                        loadContent(markdownToHtml(selectedNote.getText()),
-                                "text/html");
-            }
-        }
-        else{
-            if (htmlPreview != null && selectedNote != null) {
-                htmlPreview.getEngine().
-                        loadContent(markdownToHtml(
-                                noteService.highlightTextInNotes(selectedNote,
-                                        searchField.getText())), "text/html");
-            }
-        }
+        // Setup the tag filter
+        initializeTags();
+        addTagComboBox();  // Add the first tag selection box
+
+        // Add a listener or onAction in FXML for the clear button
+        clearTagsButton.setOnAction(event -> clearAllTags());
     }
 
     /**
@@ -805,32 +840,31 @@ public class NoteController {
             }
         }
     }
-
     private void setMarkDownTutorial() {
-        String tutorial = "# Markdown Basics\n" +
-                "\n" +
-                "All of the notes have markdown. To use the features:\n" +
-                "\n" +
-                "## Italics\n" +
-                "To italicize text, wrap it in single asterisks (`*`)\n" +
-                "*This is italicized text.*\n" +
-                "\n" +
-                "## Bold\n" +
-                "To bold text, wrap it in double asterisks (`**`)\n" +
-                "**This is bold text.**\n" +
-                "\n" +
-                "## Headers\n" +
-                "Use `#` followed by a space to create headers. \n" +
-                "Add more `#` for smaller headers:  \n" +
-                "# Header 1  \n" +
-                "## Header 2  \n" +
-                "### Header 3  \n" +
-                "---";
+        String tutorial = """
+                # Markdown Basics
+                
+                All of the notes have markdown. To use the features:
+                
+                ## Italics
+                To italicize text, wrap it in single asterisks (`*`)
+                *This is italicized text.*
+                
+                ## Bold
+                To bold text, wrap it in double asterisks (`**`)
+                **This is bold text.**
+                
+                ## Headers
+                Use `#` followed by a space to create headers.\s
+                Add more `#` for smaller headers: \s
+                # Header 1 \s
+                ## Header 2 \s
+                ### Header 3 \s
+                ---""";
         htmlPreview.getEngine().
                 loadContent(markdownToHtml(tutorial),
                         "text/html");
     }
-
 
     private boolean checkIfEmpty(){
         if(searchField.getText().isEmpty()){
@@ -853,7 +887,7 @@ public class NoteController {
         isSearching = true;
         String searchQuery = searchField.getText();
         if(searchQuery.isEmpty()) {
-            // below code might be obsolete, please check if it is truely
+            // below code might be obsolete, please check if it is truly
             searchInAllCheckbox.setVisible(false);
             isSearching = false;
             allNotes.sort(Comparator.comparingInt(Note::getPosition));
@@ -871,6 +905,7 @@ public class NoteController {
         }
         return false;
     }
+
     /**
      * This method is called everytime a person types something in the searchbar
      * First, it checks if we didn't delete everything from the search bar - if so
@@ -879,26 +914,533 @@ public class NoteController {
      * it selects the note again and refreshes the description box so the html refreshes
      */
     private void filterNotes() {
-        if(!checkIfEmpty()){
-            searchInAllCheckbox.setVisible(true);
-            // Update TableView to display filtered notes
-            //highlightTextInNotes(filteredNotes,searchQuery);
+        String searchQuery = searchField.getText().toLowerCase().trim();
+
+        // Reset to all notes if the search bar is cleared
+        if (searchQuery.isEmpty()) {
+            checkIfEmpty();
             allNotes.sort(Comparator.comparingInt(Note::getPosition));
-            filteredNotess = noteService.filtering(allNotes,searchField.getText());
-            noteContainer.setItems(filteredNotess);
-            noteContainer.getSelectionModel().select(selectedNote);
-            if(selectedNote == null) {
-                setMarkDownTutorial();
+            noteContainer.setItems(allNotes);
+            return;
+        }
+
+        // Determine whether to search all collections or the current one
+        if (searchInAllCheckbox.isSelected()) {
+            allNotes = FXCollections.observableArrayList(getNotesDB());
+            collectionColumn.setVisible(true);
+        } else {
+            allNotes = FXCollections.observableArrayList(getNotesCollection());
+            collectionColumn.setVisible(false);
+        }
+        allNotes.sort(Comparator.comparingInt(Note::getPosition));
+
+
+        // Start with the currently filtered list
+        ObservableList<Note> searchResults = FXCollections.observableArrayList(allNotes);
+
+        // Apply tag filter if tags are selected
+        if (!selectedTags.isEmpty()) {
+            searchResults = searchResults.filtered(note ->
+                    selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+            );
+        }
+
+        // Apply search filter to the already filtered list
+        if (!searchQuery.isEmpty()) {
+            searchResults = searchResults.filtered(note ->
+                    note.getTitle().toLowerCase().contains(searchQuery) ||
+                            note.getText().toLowerCase().contains(searchQuery)
+            );
+        }
+
+        // Update the table with filtered results
+        noteContainer.setItems(searchResults);
+
+        // Ensure markdown updates after filtering
+        if (searchResults.isEmpty()) {
+            createWarning("No notes match the search and selected tags.");
+            loadContentIntoWebView("");  // Clear the WebView if nothing matches
+        } else {
+            Note selected = noteContainer.getSelectionModel().getSelectedItem();
+            if (selected == null && !searchResults.isEmpty()) {
+                selected = searchResults.get(0);  // Select the first note by default
+                noteContainer.getSelectionModel().select(0);
             }
-            else {
-                descriptionTextBox.setText(selectedNote.getText() + " ");
-                descriptionTextBox.setText(selectedNote.getText().substring
-                        (0, selectedNote.getText().length()-1));
+            if (selected != null) {
+                refreshTagsAndPreview();
+            }
+        }
+    }
+
+    public void handleNoteLinkClick(String noteTitle) {
+        System.out.println("Navigating to note: " + noteTitle);
+
+        // Find and select the note based on its title
+        Note linkedNote = findNoteByTitle(noteTitle);
+        if (linkedNote != null) {
+            // Update the selected note
+            selectedNote = linkedNote;
+
+            // Update UI elements
+            descriptionTextBox.setText(linkedNote.getText());
+            titleLabel.setText(linkedNote.getTitle());
+            noteContainer.getSelectionModel().select(linkedNote);
+
+            // Re-parse and refresh the WebView content
+            String parsedContent = parseAndReplaceTagsInText(markdownToHtml(linkedNote.getText()));
+            loadContentIntoWebView(parsedContent);
+
+            // Refresh tags dynamically
+            initializeTags();
+        } else {
+            createWarning("Note titled \"" + noteTitle + "\" not found.");
+        }
+    }
+
+    private Note findNoteByTitle(String title) {
+        return allNotes.stream()
+                .filter(note -> note.getTitle().equalsIgnoreCase(title))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void refreshHTMLPreview() {
+        String styledContent = parseAndReplaceTagsInText(markdownToHtml(selectedNote.getText()));
+        htmlPreview.getEngine().loadContent(styledContent);
+    }
+
+
+    /**
+     * Refreshes the tags and HTML preview for the selected note.
+     * This method performs the following steps:
+     * 1. Converts the note's text to HTML using markdown parsing.
+     * 2. Replaces and formats tags (#tag) by wrapping them in span elements.
+     * 3. If a search query is present, highlights occurrences of the search term within the note text.
+     * 4. Updates the WebView with the processed HTML content.
+     * 5. Dynamically refreshes the available tags in the UI.
+     *
+     * If the selected note is null or empty, the WebView is cleared.
+     */
+    private void refreshTagsAndPreview() {
+        if (selectedNote == null || selectedNote.getText().isEmpty()) {
+            loadContentIntoWebView("");
+            return;
+        }
+
+        //Convert to HTML
+        String htmlContent = markdownToHtml(selectedNote.getText());
+
+        //Replace tags (#tag) before highlighting
+        String styledContent = parseAndReplaceTagsInText(htmlContent);
+
+        // Apply highlighting for search query after tag replacement
+        if (!searchField.getText().isEmpty()) {
+            styledContent = noteService.highlightTextInNotes(selectedNote, searchField.getText());
+            styledContent = parseAndReplaceTagsInText(styledContent);  // Ensure tags persist
+        }
+
+        // Update WebView
+        refreshWebView(styledContent);
+
+        // Refresh tags
+        initializeTags();
+    }
+
+    // Directly updates the WebView content
+    private void refreshWebView(String styledContent) {
+        loadContentIntoWebView(styledContent);
+    }
+
+
+    /**
+     * Parses and replaces specific elements within the provided HTML content.
+     * This method performs three primary operations:
+     * 1. Converts markdown-style headers (# Header) into proper HTML header tags.
+     * 2. Identifies and transforms inline tags (#tag) into clickable HTML span elements for styling and interaction.
+     * 3. Converts note links in the format [[Note Title]] into HTML anchor tags for easy navigation.
+     *
+     * @param content The HTML content to be parsed and modified. This is typically generated from markdown.
+     * @return A String containing the modified HTML content with headers, tags, and links appropriately replaced.
+     */
+    public String parseAndReplaceTagsInText(String content) {
+        if (content == null || content.isEmpty()) return "";
+
+        // Handle Markdown Headers <p> tags
+        content = content.replaceAll("(?m)<p>\\s*#\\s(.+?)</p>", "<h1>$1</h1>");
+        content = content.replaceAll("(?m)<p>\\s*##\\s(.+?)</p>", "<h2>$1</h2>");
+        content = content.replaceAll("(?m)<p>\\s*###\\s(.+?)</p>", "<h3>$1</h3>");
+
+        // Handle inline tags (#tag)
+        Pattern tagPattern = Pattern.compile("(?<!\\w)(#\\w+)");
+        Matcher tagMatcher = tagPattern.matcher(content);
+        StringBuffer tagBuffer = new StringBuffer();
+
+        while (tagMatcher.find()) {
+            String tag = tagMatcher.group(1);  // Full match with #
+            String cleanTag = tag.substring(1);  // Remove # for display
+            String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
+                    + cleanTag + "</span>";  // Render without #
+            tagMatcher.appendReplacement(tagBuffer, replacement);
+
+        }
+        tagMatcher.appendTail(tagBuffer);
+
+        // Handle [[other note]] links
+        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
+        StringBuffer linkBuffer = new StringBuffer();
+
+        while (linkMatcher.find()) {
+            String noteTitle = linkMatcher.group(1);
+            String linkReplacement = "<a href='#' class='note-link' data-note-title='" + noteTitle + "'>"
+                    + noteTitle + "</a>";
+            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
+
+        }
+        linkMatcher.appendTail(linkBuffer);
+
+        return linkBuffer.toString();
+    }
+
+
+
+
+    /**
+     *
+     * This method constructs an HTML structure with embedded CSS and JavaScript to display
+     * note content inside the WebView. It styles tags, highlights search queries dynamically,
+     * and enables click interactions with tags and note links. Additionally, JavaFX is bridged
+     * with JavaScript to facilitate communication between the WebView and the JavaFX application.
+     *
+     * Key Features:
+     *  - Tags (#tag) are styled as clickable HTML span elements.
+     *  - Matching tags are highlighted in yellow during searches.
+     *  - Click handlers trigger Java methods via JavaScript for tag and note-link interactions.
+     *  - JavaScript dynamically attaches and detaches event listeners to avoid duplication.
+     *
+     * @param styledContent The HTML content to be injected into the WebView, typically
+     *                      generated from Markdown or other text processing.
+     */
+
+    private void loadContentIntoWebView(String styledContent) {
+        htmlPreview.getEngine().loadContent("");
+        String fullHtml = """
+<html>
+<head>
+<style>
+    .tag {
+        display: inline-block;
+        background-color: #d0d0d0;
+        color: #000000;
+        border: 1px solid #000000;
+        border-radius: 8px;
+        padding: 2px 6px;
+        margin: 2px;
+        font-size: 12px;
+        font-family: Arial, sans-serif;
+        cursor: pointer;
+    }
+    .tag:hover {
+        background-color: #a0a0a0;
+        color: #ffffff;
+    }
+    .highlight {
+        background-color: yellow !important;
+        color: #000000;
+    }
+    a.note-link {
+        color: #404040;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+    a.note-link:hover {
+        color: #303030;
+    }
+</style>
+</head>
+<body>
+%s
+<script>
+    // Track registered tags and links to prevent duplicate binding
+    let registeredTags = new Set();
+    let registeredLinks = new Set();
+
+    function rebindTagClickHandlers() {
+        document.querySelectorAll('.tag').forEach(function(tagElement) {
+            let tag = tagElement.getAttribute('data-tag') || tagElement.textContent.trim();
+            
+            if (!registeredTags.has(tag)) {
+                tagElement.addEventListener('click', function(event) {
+                    event.stopPropagation();
+                    if (window.thisApplicationBridge) {
+                        try {
+                            window.thisApplicationBridge.onTagClicked(tag);
+                        } catch (e) {
+                            console.error("Tag click failed:", e);
+                        }
+                    }
+                });
+                registeredTags.add(tag);
+            }
+        });
+
+        // Rebind note link click handlers
+        document.querySelectorAll('.note-link').forEach(function(linkElement) {
+            let noteTitle = linkElement.getAttribute('data-note-title');
+            
+            if (!registeredLinks.has(noteTitle)) {
+                linkElement.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    if (window.thisApplicationBridge) {
+                        try {
+                            window.thisApplicationBridge.onNoteLinkClicked(noteTitle);
+                        } catch (e) {
+                            console.error("Note link click failed:", e);
+                        }
+                    }
+                });
+                registeredLinks.add(noteTitle);
+            }
+        });
+    }
+
+    function highlightTags(query) {
+        if (!query) return;
+        document.querySelectorAll('.tag').forEach(function(element) {
+            let originalText = element.textContent || "";
+            if (!element.innerHTML.includes('highlight')) {
+                element.innerHTML = originalText.replace(
+                    new RegExp(query, 'gi'),
+                    match => '<span class="highlight">' + match + '</span>'
+                );
+            }
+        });
+        rebindTagClickHandlers();
+    }
+
+    document.addEventListener('DOMContentLoaded', rebindTagClickHandlers);
+</script>
+</body>
+</html>
+""".formatted(styledContent);
+
+        htmlPreview.getEngine().loadContent(fullHtml, "text/html");
+
+        htmlPreview.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+            if (newState == Worker.State.SUCCEEDED) {
+                JSObject window = (JSObject) htmlPreview.getEngine().executeScript("window");
+                window.setMember("thisApplicationBridge", new WebBridgeImpl(this));
+
+                if (searchField != null && !searchField.getText().isEmpty()) {
+                    String script = """
+            try {
+                highlightTags('%s');
+                rebindTagClickHandlers();
+            } catch (e) {
+                console.error("Highlight function error:", e);
+            }
+            """.formatted(searchField.getText().replace("'", "\\'"));
+                    htmlPreview.getEngine().executeScript(script);
+                }
+            }
+        });
+    }
+    
+
+    /**
+     * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
+     *
+     * This method retrieves all notes from the database, extracts tags from their content,
+     * and populates the ComboBoxes used for tag-based filtering. The method ensures that
+     * duplicate tags are avoided by using a LinkedHashSet, which maintains insertion order.
+     *
+     * - Fetches notes from the database.
+     * - Extracts unique tags from the content of each note.
+     * - Populates three ComboBoxes (tagComboBox1, tagComboBox2, tagComboBox3) with the tags.
+     * - Dynamically updates the tags without duplication.
+     *
+     * This method is called during the initialization phase to ensure that the user can
+     * filter notes by available tags.
+     */
+    private void initializeTags() {
+        if (!selectedTags.isEmpty()) {
+            return;  // Skip re-initialization if tags are already selected
+        }
+
+        Note[] allNotesFromServer = getNotesDB();
+        Set<String> extractedTags = new LinkedHashSet<>();
+
+        if (allNotesFromServer != null) {
+            for (Note note : allNotesFromServer) {
+                extractedTags.addAll(extractTags(note.getText()));
             }
         }
 
+        allTags.setAll(extractedTags);
     }
 
+    private void preserveComboBoxState() {
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            String selectedValue = comboBox.getValue();
+            if (selectedValue != null) {
+                selectedTags.add(selectedValue);
+            }
+        }
+    }
+    /**
+     * Adds a new ComboBox for selecting tags.
+     */
+    void addTagComboBox() {
+        ComboBox<String> tagComboBox = new ComboBox<>(allTags);
+        tagComboBox.setPromptText("Select Tag");
+        tagComboBox.setOnAction(event -> handleTagSelection(tagComboBox));
+
+        tagContainer.getChildren().add(tagComboBox);
+        tagComboBoxes.add(tagComboBox);
+    }
+
+    /**
+     * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
+     */
+    void handleTagSelection(ComboBox<String> selectedComboBox) {
+        String selectedTag = selectedComboBox.getValue();
+        if (selectedTag == null) return;
+
+        selectedTags.clear();
+        // Add the tag to the selected list
+        selectedTags.add(selectedTag);
+        preserveComboBoxState();  // Store current selections
+
+        ObservableList<Note> filteredNotes = allNotes.filtered(note ->
+                selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
+        );
+
+        // Extract tags from filtered notes
+        Set<String> remainingTags = filteredNotes.stream()
+                .flatMap(note -> extractTags(note.getText()).stream())
+                .collect(Collectors.toSet());
+
+        // Remove already selected tags
+        remainingTags.removeAll(selectedTags);
+
+        // Add another ComboBox if more tags are available
+        if (!remainingTags.isEmpty() && selectedComboBox == tagComboBoxes.get(tagComboBoxes.size() - 1)) {
+            addTagComboBox();
+        }
+
+        resetUnselectedComboBoxes(remainingTags);  // Reset with unselected tags
+        applyFilteredNotes(filteredNotes);
+    }
+
+
+    void applyFilteredNotes(ObservableList<Note> filteredNotes) {
+        noteContainer.setItems(filteredNotes);
+        noteContainer.refresh();
+
+        if (filteredNotes.isEmpty()) {
+            showNonBlockingWarning("No notes match the selected tags.");
+        }
+    }
+
+    void resetUnselectedComboBoxes(Set<String> remainingTags) {
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            if (comboBox.getValue() == null) {
+                // Filter out already selected tags from the dropdown
+                ObservableList<String> filteredTags = FXCollections.observableArrayList(remainingTags);
+                comboBox.setItems(filteredTags);
+            }
+        }
+    }
+
+
+
+
+
+
+    /**
+     * Extracts unique tags from the provided text by identifying words prefixed with '#'.
+     *
+     * This method scans the input text for hashtags (e.g., #example) and collects them
+     * without the '#' symbol. It uses regular expressions to ensure that the tags are valid
+     * and not part of a URL or other context. The extracted tags are returned as a set,
+     * ensuring uniqueness.
+     *
+     * - Uses a regular expression to match hashtags.
+     * - Captures the tag name by excluding the '#' character.
+     * - Avoids extracting tags that are part of other words (e.g., 'word#tag' is ignored).
+     * - Returns an empty set if the input text is null or empty.
+     *
+     * @param text The input text from which tags need to be extracted. Can be null or empty.
+     * @return A set of unique tags extracted from the text. Returns an empty set if no tags are found.
+     */
+    private Set<String> extractTags(String text) {
+        Set<String> tags = new HashSet<>();
+        if (text == null || text.isEmpty()) return tags;
+
+        Pattern pattern = Pattern.compile("(?<!\\w)#(\\w+)");
+        Matcher matcher = pattern.matcher(text);
+
+        while (matcher.find()) {
+            tags.add(matcher.group(1));  // Extract tag without #
+        }
+        return tags;
+    }
+
+    void applyFilters() {
+        List<Note> filteredNotes = new ArrayList<>(allNotes);
+
+        if (!selectedTags.isEmpty()) {
+            filteredNotes = filteredNotes.stream()
+                    .filter(note -> selectedTags.stream()
+                            .allMatch(tag -> note.getText().contains("#" + tag)))
+                    .collect(Collectors.toList());
+        }
+
+        // Sort and display notes
+        filteredNotes.sort(Comparator.comparingInt(Note::getPosition));
+        noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
+        noteContainer.refresh();
+
+        if (filteredNotes.isEmpty()) {
+            showNonBlockingWarning("No notes match the selected tags.");
+        }
+    }
+
+
+    // Non-blocking warning to prevent reset
+    private void showNonBlockingWarning(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("No Matching Notes");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.show();
+    }
+
+
+    @FXML
+    private void clearAllTags() {
+        if (selectedTags.isEmpty()) {
+            showNonBlockingWarning("No tags to clear.");
+            return;
+        }
+
+        // Clear the selected tags and reset the UI
+        selectedTags.clear();
+        tagContainer.getChildren().clear();
+        tagComboBoxes.clear();
+        addTagComboBox();
+
+        // Apply search query without resetting the search field
+        ObservableList<Note> filteredNotes = allNotes.filtered(note ->
+                note.getTitle().toLowerCase().contains(searchField.getText().toLowerCase()) ||
+                        note.getText().toLowerCase().contains(searchField.getText().toLowerCase())
+        );
+
+        // Update the notes in the TableView while maintaining search results
+        noteContainer.setItems(filteredNotes);
+        noteContainer.refresh();
+    }
+    
 
     /** Markdown to HTML to String
      * Function that takes a String as input (note text) and converts this to HTML,
@@ -906,13 +1448,69 @@ public class NoteController {
      * @param markdown String input by user, formatted as Common markdown
      * @return returns the HTML markdown
      */
-    public String markdownToHtml(String markdown){
-        if(markdown == null){return "";}
+    public String markdownToHtml(String markdown) {
+        if (markdown == null) {
+            return "";
+        }
+
+        // Match references to files like "name"[id]
+        StringBuilder updatedMarkdown = new StringBuilder();
+        Pattern pattern = Pattern.compile("\"(.*?)\"\\[(\\d+)]"); // Match "name"[id]
+        Matcher matcher = pattern.matcher(markdown);
+
+        int lastMatchEnd = 0;
+        while (matcher.find()) {
+            // Append the text before the current match
+            updatedMarkdown.append(markdown, lastMatchEnd, matcher.start());
+
+            String name = matcher.group(1); // Extract the file name
+            Long id = Long.parseLong(matcher.group(2)); // Extract the file ID
+            EmbeddedFile file = getFileById(id); // Fetch file details by ID
+
+            if (file != null) {
+                // Generate a download link for all files
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/")
+                        .append(id).append("/download)");
+
+                // Generate an <img> tag for image files
+                if (file.getType().startsWith("image/")) {
+                    updatedMarkdown.append("<br><img src=\"http://localhost:8080/files/")
+                            .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
+                }
+            } else {
+                // Handle missing file (optional)
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/").append(id).append("/download)");
+            }
+
+            lastMatchEnd = matcher.end(); // Update the end position of the last match
+        }
+
+        // Append the remaining part of the text after the last match
+        updatedMarkdown.append(markdown.substring(lastMatchEnd));
+
+        // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
-        Node document = parser.parse(markdown);
+        Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         return renderer.render(document);
     }
+
+    /**
+     * Fetches file metadata by ID from a remote service.
+     * @param id the unique ID of the file to fetch
+     * @return the EmbeddedFile object for the given ID, or null if an error occurs
+     */
+    private EmbeddedFile getFileById(Long id) {
+        try {
+            String url = "http://localhost:8080/files/" + id;
+            return restTemplate.getForObject(url, EmbeddedFile.class); // Fetch metadata
+        } catch (Exception e) {
+            System.err.println("Failed to fetch file with ID: " + id);
+            return null;
+        }
+    }
+
+
 
 
     /**
@@ -963,41 +1561,41 @@ public class NoteController {
         new KeyBindListener(descriptionTextBox);
     }
 
+    /**
+     * Configures the notes column in a TableView to allow in-place editing.
+     * Updates the database and UI in real time as users edit note titles.
+     */
     private void setupEditableNotesColumn() {
-        // Make the TableView editable
         noteContainer.setEditable(true);
 
         notesColumn.setCellFactory(column -> new TableCell<>() {
             private final TextField textField = new TextField();
 
             {
-                // Update the database in real time as the user types
                 textField.textProperty().addListener((observable, oldValue, newValue) -> {
                     if (isEditing() && getItem() != null) {
                         Note note = getTableView().getItems().get(getIndex());
-                        note.setTitle(newValue); // Update the note title
-                        updateNoteInDatabase(note); // Save changes to the database
+                        String oldTitle = note.getTitle();
+                        note.setTitle(newValue);
+                        updateNoteInDatabase(note);
 
-                        // Update the titleLabel if the edited note is selected
-                        if (selectedNote != null &&
-                                selectedNote.getId() == note.getId()) {
+                        if (selectedNote != null && selectedNote.getId() == note.getId()) {
                             titleLabel.setText(newValue);
                         }
+
+                        // Update references across all notes
+                        updateNoteReferences(oldTitle, newValue);
                     }
                 });
 
-                // Save the updated title when Enter is pressed
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
-                // Commit changes when focus is lost
-                textField.focusedProperty().addListener((observable, oldValue, newValue)
-                        -> {
-                    if (!newValue) { // Lost focus
+                textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+                    if (!newValue) {
                         commitEdit(textField.getText());
                         isEditingTitle = false;
                     }
                 });
-
             }
 
             @Override
@@ -1054,6 +1652,8 @@ public class NoteController {
                         titleLabel.setText(newValue);
                     }
                 }
+
+                getTableView().refresh();
             }
         });
 
@@ -1061,6 +1661,7 @@ public class NoteController {
             Note note = event.getRowValue();
             note.setTitle(event.getNewValue()); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
+
 
             // Update titleLabel if the current note is selected
             if (selectedNote != null && selectedNote.getId() == note.getId()) {
@@ -1073,12 +1674,30 @@ public class NoteController {
                 new SimpleStringProperty(cellData.getValue().getTitle()));
     }
 
+    /**
+     * Updates the specified note in the database.
+     * Sends a POST request to the server with the updated note data.
+     * @param note the note object to update in the database
+     */
+    private void updateNoteReferences(String oldTitle, String newTitle) {
+        for (Note note : allNotes) {
+            String updatedText = note.getText().replaceAll(
+                    "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
+                    "[[" + newTitle + "]]"
+            );
+            if (!updatedText.equals(note.getText())) {
+                note.setText(updatedText);
+                updateNoteInDatabase(note);
+            }
+        }
+    }
 
     private void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:8080/notes";
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
             System.out.println("Updated note with ID: " + note.getId());
+
         } catch (Exception e) {
             logger.error("Failed to update note with ID: {}", note.getId(), e);
         }
@@ -1102,7 +1721,7 @@ public class NoteController {
         if (selectedFile != null) {
             try {
                 // Prepare the URL for the backend API
-                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
+                String url = "http://localhost:8080/files/" + selectedNote.getId();
 
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
@@ -1114,7 +1733,7 @@ public class NoteController {
                 HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
                 // Send the request to the backend and get the response
-                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT,
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.POST,
                         requestEntity, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
@@ -1128,14 +1747,13 @@ public class NoteController {
                     descriptionTextBox.appendText("\n" + newEntry);
 
                     // Refresh the embedded files list immediately
-                    refreshEmbeddedFiles(); // This ensures the UI is updated right after the file upload
+                    refreshEmbeddedFiles();
                 } else {
                     createWarning("Failed to upload file: Response was not OK.");
                 }
 
             } catch (Exception e) {
                 createWarning("Failed to upload file: " + e.getMessage());
-                e.printStackTrace();
             }
         }
     }
@@ -1144,7 +1762,6 @@ public class NoteController {
      * Refreshes the list of embedded files displayed in the UI for the selected note.
      * Clears the existing list and repopulates it with updated file data.
      */
-    @FXML
     private void refreshEmbeddedFiles() {
         if (selectedNote == null || selectedNote.getEmbeddedFiles() == null) {
             embeddedFilesList.getItems().clear();
@@ -1155,13 +1772,12 @@ public class NoteController {
 
         // Loop through all embedded files and display them
         selectedNote.getEmbeddedFiles().forEach(file -> {
-            // Create a horizontal box (HBox) to hold the file name and buttons
             HBox fileItem = new HBox(10); // 10px spacing between elements
             fileItem.setAlignment(Pos.CENTER_LEFT);
 
             // Label to display the file name
             Label fileNameLabel = new Label(file.getName());
-            fileNameLabel.setPrefWidth(200); // Set a fixed width for the label
+            fileNameLabel.setPrefWidth(200);
 
             // Rename button
             Button renameButton = new Button("Rename");
@@ -1169,19 +1785,13 @@ public class NoteController {
 
             // Delete button
             Button deleteButton = new Button("-");
-            deleteButton.setStyle(
-                    "-fx-border-color: red; " +
-                            "-fx-border-width: 2px; " +
-                            "-fx-text-fill: red; " +
-                            "-fx-border-radius: 5px; " +
-                            "-fx-background-radius: 5px;"
-            );
+            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
             deleteButton.setOnAction(event -> deleteFile(file));
 
             // Add label and buttons to the HBox
             fileItem.getChildren().addAll(fileNameLabel, renameButton, deleteButton);
 
-            // Add the HBox to the ListView (which displays the file item in the UI)
+            // Add the HBox to the ListView
             embeddedFilesList.getItems().add(fileItem);
         });
     }
@@ -1190,54 +1800,91 @@ public class NoteController {
      * Deletes a specified embedded file from the selected note.
      * Sends a DELETE request to the backend, removes the file locally,
      * updates the UI, and removes the file entry from the description text box.
-     * @param file The {@link EmbeddedFile} to be deleted.
+     * @param file The EmbeddedFile to be deleted.
      */
     @FXML
     private void deleteFile(EmbeddedFile file) {
-        if (selectedNote == null) return;
-
-        try {
-            String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file";
-
-            // Send DELETE request with the file name as payload
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.TEXT_PLAIN);
-            HttpEntity<String> request = new HttpEntity<>(file.getName(), headers);
-
-            restTemplate.exchange(url, HttpMethod.DELETE, request, Void.class);
-
-            // Remove the file locally
-            selectedNote.getEmbeddedFiles().remove(file);
-            refreshEmbeddedFiles();
-
-            // Remove the file's entry from the descriptionTextBox
-            String fileEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
-            removeEntryFromDescriptionTextBox(fileEntry);
-
-        } catch (Exception e) {
-            createWarning("Failed to delete file: " + e.getMessage());
+        if (selectedNote == null) {
+            createWarning("No note selected. Please select a note first.");
+            return;
         }
+
+        isCriticalOperationInProgress = true; // Flag set to true
+
+        // Create a confirmation dialog
+        Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmationAlert.setTitle("Delete File Confirmation");
+        confirmationAlert.setHeaderText("Are you sure you want to delete this file?");
+        confirmationAlert.setContentText("File: " + file.getName());
+
+        // Show the confirmation dialog and wait for user response
+        Optional<ButtonType> result = confirmationAlert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            try {
+                // Backend API URL for file deletion
+                String url = "http://localhost:8080/files/" + file.getId();
+
+                // Send DELETE request
+                ResponseEntity<Void> response = restTemplate.exchange(url, HttpMethod.DELETE, null, Void.class);
+
+                if (response.getStatusCode() == HttpStatus.OK) {
+                    // Remove the file locally from the note
+                    selectedNote.getEmbeddedFiles().remove(file);
+
+                    // Update the description text box to remove the file reference
+                    removeEntryFromDescriptionTextBox(file.getId());
+
+                    // Refresh the embedded files list in the UI
+                    refreshEmbeddedFiles();
+                } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
+                    createWarning("The file does not exist on the server.");
+                } else {
+                    createWarning("Failed to delete file: Unexpected server response.");
+                }
+            } catch (Exception e) {
+                createWarning("Failed to delete file: " + e.getMessage());
+            }
+        } else {
+            // If the user cancels, do nothing
+            System.out.println("File deletion canceled by user.");
+        }
+
+        isCriticalOperationInProgress = false; // Reset flag
     }
+
+
 
     /**
-     * Removes a specific file entry from the description text box.
-     * @param fileEntry The string representing the file entry to be removed.
+     * Removes a file entry from the description text box by searching for its ID.
+     * @param fileId The ID of the file to be removed.
      */
-    private void removeEntryFromDescriptionTextBox(String fileEntry) {
+    private void removeEntryFromDescriptionTextBox(Long fileId) {
         String currentText = descriptionTextBox.getText();
-        String updatedText = currentText.replace(fileEntry + "\n", ""); // Remove the entry and newline
-        descriptionTextBox.setText(updatedText);
+        String[] lines = currentText.split("\n"); // Split description into lines
+        StringBuilder updatedText = new StringBuilder();
+
+        // Iterate over each line to find and exclude the file entry
+        for (String line : lines) {
+            if (!line.contains("[" + fileId + "]")) { // Skip the line containing the file ID
+                updatedText.append(line).append("\n");
+            }
+        }
+
+        // Update the descriptionTextBox content
+        descriptionTextBox.setText(updatedText.toString().trim());
     }
+
 
     /**
      * Renames an embedded file within the selected note.
      * Prompts the user for a new name, sends a PUT request to the backend to rename the file,
      * updates the local file name, and refreshes the embedded files list.
-     * @param file The {@link EmbeddedFile} to be renamed.
+     * @param file The EmbeddedFile to be renamed.
      */
     @FXML
     private void renameFile(EmbeddedFile file) {
         if (selectedNote == null) return;
+        isRenamingFile = true; // Set flag to prevent UI refresh
 
         // Prompt user for a new file name
         TextInputDialog dialog = new TextInputDialog(file.getName());
@@ -1247,87 +1894,98 @@ public class NoteController {
 
         result.ifPresent(newFileName -> {
             try {
-                String url = "http://localhost:8080/notes/" + selectedNote.getId() + "/embed-file/rename";
+                String url = "http://localhost:8080/files/" + file.getId() + "/rename";
 
                 // Prepare request payload
-                Map<String, String> renamePayload = Map.of(
-                        "oldName", file.getName(),
-                        "newName", newFileName
-                );
-
-                HttpEntity<Map<String, String>> request = new HttpEntity<>(renamePayload);
+                HttpEntity<String> request = new HttpEntity<>(newFileName);
 
                 // Send PUT request to rename the file
-                restTemplate.exchange(url, HttpMethod.PUT, request, Void.class);
+                ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
 
-                // Update the file name locally
-                String oldEntry = "\"" + file.getName() + "\"[" + file.getId() + "]";
-                file.setName(newFileName);
-                String newEntry = "\"" + newFileName + "\"[" + file.getId() + "]";
+                if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                    file.setName(newFileName); // Update the local file object
 
-                renameEntryInDescriptionTextBox(oldEntry, newEntry);
-                refreshEmbeddedFiles();
+                    // Call the updated renameEntryInDescriptionTextBox
+                    renameEntryInDescriptionTextBox(file.getId(), newFileName);
+
+                    // Refresh the embedded files list in the UI
+                    refreshEmbeddedFiles();
+                }
 
             } catch (Exception e) {
                 createWarning("Failed to rename file: " + e.getMessage());
             }
+            finally {
+                isRenamingFile = false; // Reset flag after renaming is complete
+            }
         });
+        if (result.isEmpty()) {
+            isRenamingFile = false; // Reset flag if the dialog is canceled
+        }
     }
 
+
     /**
-     * Replaces an old file entry in the description text box with a new entry.
-     * @param oldEntry The string representing the old file entry.
-     * @param newEntry The string representing the new file entry.
+     * Replaces a file entry in the description text box by searching for its ID and updating its name.
+     * @param fileId The ID of the file to be renamed.
+     * @param newName The new name for the file.
      */
-    private void renameEntryInDescriptionTextBox(String oldEntry, String newEntry) {
+    private void renameEntryInDescriptionTextBox(Long fileId, String newName) {
         String currentText = descriptionTextBox.getText();
-        String updatedText = currentText.replace(oldEntry, newEntry); // Replace old entry with new
-        descriptionTextBox.setText(updatedText);
+        String[] lines = currentText.split("\n"); // Split description into lines
+        StringBuilder updatedText = new StringBuilder();
+
+        // Iterate over each line to find and update the file entry
+        for (String line : lines) {
+            if (line.contains("[" + fileId + "]")) { // Check if the line contains the file ID
+                String updatedLine = line.replaceFirst("^\".*\"", "\"" + newName + "\""); // Update the file name
+                updatedText.append(updatedLine).append("\n");
+            } else {
+                updatedText.append(line).append("\n"); // Keep other lines unchanged
+            }
+        }
+
+        // Update the descriptionTextBox content
+        descriptionTextBox.setText(updatedText.toString().trim());
     }
 
     /**
-     * This method is called every 5 seconds by another thread.
-     * It refreshes the note lists. Clicks on the note you are currently on
-     * and refreshes the markdown
-     * @param notes
+     * Updates the note list asynchronously on the JavaFX Application Thread.
+     * This method prevents overwriting filtered views when a search or tag filter is active.
+     * It selectively refreshes notes while maintaining the current selection and caret position
+     * to avoid disrupting the user's workflow.
+     *
+     * @param notes The updated list of notes to be processed and displayed in the TableView.
+     *
+     * @see Platform#runLater(Runnable)
+     * @see #refreshCollections()
+     * @see #refreshNotes()
      */
-    public void setNotes(ObservableList<Note> notes){
+    public void setNotes(ObservableList<Note> notes) {
         Platform.runLater(() -> {
             try {
-                
-                if(isEditingTitle){
-                    System.out.println("You are editing title, no changed synced.");
+                if (isEditingTitle || isRenamingFile || isCriticalOperationInProgress) {
+                    System.out.println("You are editing or renaming a file, no changes synced.");
+                    return;
+                }
+                // Avoid overwriting the filtered view if filtering is active
+                if (isSearching || !selectedTags.isEmpty() || !searchField.getText().isEmpty()) {
+                    System.out.println("Skipping refresh during active filtering.");
                     return;
                 }
 
                 int selected = noteContainer.getSelectionModel().getSelectedIndex();
                 int caret = descriptionTextBox.getCaretPosition();
-                String temp = searchField.getText();
-                searchField.setText("");
-                try {
-                    refreshCollections();
-                    refreshNotes();
-                }
-                catch (Exception e){
-                    System.out.println("There was a problem with refresh collections. Nothing is synced");
-                }
-                allNotes = FXCollections.observableArrayList(getNotesCollection());
-                allNotes.sort(Comparator.comparingInt(Note::getPosition));
-                noteContainer.getItems().clear();
-                noteContainer.setItems(allNotes);
-                noteContainer.refresh();
-                searchField.setText(temp);
+
+                refreshCollections();
+                refreshNotes();  // Updates allNotes, but avoids overwriting noteContainer directly
+
+                // Restore selection and caret position
                 noteContainer.getSelectionModel().select(selected);
-                String text = descriptionTextBox.getText();
-                if (selectedNote != null) {
-                    descriptionTextBox.setText("");
-                    descriptionTextBox.setText(text);
-                    descriptionTextBox.positionCaret(caret);
-                }
                 descriptionTextBox.positionCaret(caret);
-            }
-            catch (IndexOutOfBoundsException e) {
-                createWarning("Failed to update note: " + e.getMessage());
+
+            } catch (Exception e) {
+                logger.error("Error during note refresh: {}", e.getMessage());
             }
         });
     }
