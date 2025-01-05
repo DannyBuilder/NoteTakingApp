@@ -3,6 +3,7 @@ package client;
 import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -111,12 +112,15 @@ public class NoteController {
     @FXML
     private ListView<HBox> embeddedFilesList;
 
+    @FXML
+    private Button collectionSettingsButton;
+
     private boolean isEditing = false;
 
     private Note selectedNote = null;
-    private Collection currentCollection = null;
+    public Collection currentCollection = null;
 
-    private Collection defaultCollection = null;
+    public Collection defaultCollection = null;
 
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
     private ObservableList<Note> filteredNotess = FXCollections.observableArrayList();
@@ -124,13 +128,13 @@ public class NoteController {
     //logger for the exception used in the deleteNote method
     static final Logger logger = LoggerFactory.getLogger(NoteController.class);
 
-    private RestTemplate restTemplate;
+    public RestTemplate restTemplate;
 
     private boolean isSearching = false;
 
     private final NoteService noteService = new NoteService();
 
-    private final String defaultCollectionName = "default";
+    public final String defaultCollectionName = "default";
 
 
     private boolean isUpdating = false;
@@ -253,62 +257,12 @@ public class NoteController {
     }
 
 
-
-    @FXML
-    public void clickDeleteCollection(){
-        if(currentCollection.getId() == defaultCollection.getId()){
-            createWarning("Deleting default collection is not possible!");
-        }else{
-            Note[] notes = getNotesCollection();
-            ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
-            for(Note note : notesToDelete){
-                System.out.println(note.getId());
-                deleteNote(note);
-            }
-            System.out.println("We have an arror here!");
-            String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
-            try {
-                restTemplate.delete(dataBase);
-                System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
-            } catch (Exception e) {
-                logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
-            }
-            currentCollection = defaultCollection;
-            currentCollection.setId(defaultCollection.getId());
-            collectionMenu.setText(currentCollection.getName());
-            refreshCollections();
-            refreshNotes();
-        }
-    }
-
-    /**
-     * This method takes the text from
-     * the collectionText component and creates
-     * new empty collection with the name that was specified
-     * in this component.
+    /** Called by collectionSceneController, in order to minimise having to make variable public
+     * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
+     * By deleting a collection all notes within that collection are lost.
      */
-    @FXML
-    public void clickNewCollection() {
-        String name = collectionText.getText();
-
-        if(name.trim().equals(defaultCollectionName)) {
-            System.out.println("Cant name a collection ALL");
-            createWarning("Cant name a collection ALL");
-        }
-        else{
-            Collection c = new Collection();
-            c.setName(name);
-            List<Note> notes = new ArrayList<>();
-            c.setNotes(notes);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
-
-            String dataBase = "http://localhost:8080/collections";
-            restTemplate.postForObject(dataBase,requestEntity, Void.class);
-            refreshNotes();
-        }
+    public void updatePrivateCollectionname() {
+        collectionMenu.setText(currentCollection.getName());
     }
 
     /**
@@ -376,6 +330,36 @@ public class NoteController {
         for(int i = 0; i < notes.size(); i++){
             notes.get(i).setPosition(i);
             restTemplate.put(dataBaseUrl + "/" + notes.get(i).getId(), notes.get(i));
+        }
+    }
+
+    @FXML
+    public void clickCollectionSettings() {
+        System.out.println("ccs");
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"));
+            Parent root = loader.load();
+            collectionSettingsButton.setDisable(true);
+
+            collectionSceneController csc = loader.getController();
+            csc.setNoteController(this);
+
+            Stage newStage = new Stage();
+            newStage.setTitle("New Scene");
+            newStage.setScene(new Scene(root));
+
+            newStage.setResizable(false);
+
+            newStage.show();
+
+            newStage.setOnCloseRequest(event -> {
+                System.out.println("Second scene is closed.");
+                collectionSettingsButton.setDisable(false);
+            });
+
+            csc.updateCollectionsList(); // show all collections in menu before launch.
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
