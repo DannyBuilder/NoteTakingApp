@@ -110,6 +110,9 @@ public class NoteController {
     @FXML
     private ListView<HBox> embeddedFilesList;
 
+    @FXML
+    private Button collectionSettingsButton;
+
     private boolean isEditing = false;
 
     private Note selectedNote = null;
@@ -268,6 +271,16 @@ public class NoteController {
             refreshNotes();
         }
     }
+
+    /** Called by collectionSceneController, in order to minimise having to make variable public
+     * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
+     * By deleting a collection all notes within that collection are lost.
+     */
+    public void updatePrivateCollectionname() {
+        collectionMenu.setText(currentCollection.getName());
+    }
+
+
 
     /**
      * This method takes the text from
