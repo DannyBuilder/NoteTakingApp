@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="225.0" prefWidth="400.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.collectionSceneController">
+   <children>
+      <Pane layoutY="229.0" prefHeight="27.0" prefWidth="110.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0">
+         <children>
+            <Button fx:id="addButton" mnemonicParsing="false" onAction="#clickCreateCollectionButton" prefHeight="23.0" prefWidth="55.0" text="+" />
+            <Button fx:id="delButton" layoutX="55.0" mnemonicParsing="false" onAction="#clickDeleteCollectionButton" prefHeight="23.0" prefWidth="55.0" text="-" />
+         </children>
+      </Pane>
+      <TableView fx:id="collectionTableView" prefHeight="204.0" prefWidth="110.0" AnchorPane.bottomAnchor="27.0" AnchorPane.leftAnchor="0.0" AnchorPane.topAnchor="0.0">
+        <columns>
+          <TableColumn fx:id="collectionColumn" prefWidth="110.0" text="Collection" />
+        </columns>
+      </TableView>
+      <VBox fx:id="optionsVbox" alignment="CENTER" layoutX="109.0" prefHeight="226.0" prefWidth="290.0" AnchorPane.leftAnchor="110.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+         <children>
+            <Pane prefHeight="26.0" prefWidth="290.0">
+               <children>
+                  <Text layoutX="30.0" layoutY="16.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Text" wrappingWidth="61.16510009765625" />
+                  <TextField fx:id="collectionNameBox" alignment="CENTER" layoutX="100.0" prefHeight="23.0" prefWidth="159.0" text="myCollection">
+                     <opaqueInsets>
+                        <Insets />
+                     </opaqueInsets>
+                  </TextField>
+               </children>
+            </Pane>
+            <Pane layoutX="10.0" layoutY="110.0" prefHeight="26.0" prefWidth="290.0">
+               <children>
+                  <Text layoutX="30.0" layoutY="16.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Server" wrappingWidth="61.16510009765625" />
+                  <MenuButton fx:id="serverMenuDropdown" layoutX="100.0" mnemonicParsing="false" prefHeight="22.0" prefWidth="159.0" text="Server 1">
+                    <items>
+                      <MenuItem mnemonicParsing="false" text="Server 1" />
+                      <MenuItem mnemonicParsing="false" text="Server 2" />
+                    </items>
+                  </MenuButton>
+               </children>
+            </Pane>
+            <Pane layoutX="10.0" layoutY="123.0" prefHeight="26.0" prefWidth="290.0">
+               <children>
+                  <Text layoutX="30.0" layoutY="16.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Collection" wrappingWidth="61.16510009765625" />
+                  <TextField fx:id="collectionIdBox" alignment="CENTER" layoutX="100.0" prefWidth="159.0" text="my-collection" />
+               </children>
+            </Pane>
+            <Pane layoutX="10.0" layoutY="136.0" prefHeight="26.0" prefWidth="290.0">
+               <children>
+                  <Text layoutX="30.0" layoutY="16.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Status" wrappingWidth="61.16510009765625" />
+                  <Text fx:id="serverStatusText" layoutX="100.0" layoutY="16.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Server Status" wrappingWidth="158.97073364257812" />
+               </children>
+            </Pane>
+            <Pane layoutX="10.0" layoutY="149.0" prefHeight="26.0" prefWidth="290.0">
+               <children>
+                  <Button fx:id="saveButton" alignment="CENTER" layoutX="217.0" layoutY="30.0" mnemonicParsing="false" onAction="#saveNewOptions" text="Save" />
+                  <Text fx:id="saveStatusText" fill="#00ff11" layoutX="90.0" layoutY="50.0" opacity="0.39" strokeType="OUTSIDE" strokeWidth="0.0" text="All Changes Saved" />
+               </children>
+            </Pane>
+         </children>
+      </VBox>
+      <Pane fx:id="selectMessageText" layoutX="110.0" prefHeight="225.0" prefWidth="290.0" visible="false">
+         <children>
+            <Text fill="#d0d0d0" strokeType="OUTSIDE" strokeWidth="0.0" text="Please select a valid collection from the column" x="20.0" y="120.0" />
+         </children>
+      </Pane>
+   </children>
+</AnchorPane>
