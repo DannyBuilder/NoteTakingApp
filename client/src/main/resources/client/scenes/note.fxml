@@ -139,6 +139,12 @@
                                 </HBox>
 
                                 <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" visible="false" />
+                        <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0">
+                          <items>
+                            <MenuItem mnemonicParsing="false" text="Action 1" />
+                            <MenuItem mnemonicParsing="false" text="Action 2" />
+                          </items>
+                        </MenuButton>
                             </children>
                         </AnchorPane>
                     </content>
