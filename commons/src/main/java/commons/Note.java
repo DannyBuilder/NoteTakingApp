@@ -45,7 +45,8 @@ public class Note {
      * A default constructor - Make sure that the code compiles
      * after creating any other constructors for this entity!!!
      */
-    public Note() {  }
+    public Note() {
+    }
 
     /**
      * A regular getter
@@ -54,7 +55,6 @@ public class Note {
     public String getTitle() {
         return title;
     }
-
 
     /**
      * A regular getter

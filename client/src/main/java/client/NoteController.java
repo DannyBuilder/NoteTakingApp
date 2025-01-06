@@ -1,5 +1,7 @@
 package client;
 
+import commons.*;
+import commons.Collection;
 import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXMLLoader;
@@ -15,9 +17,6 @@ import javafx.stage.Stage;
 import netscape.javascript.JSObject;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import commons.Collection;
-import commons.EmbeddedFile;
-import commons.Note;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -122,6 +121,7 @@ public class NoteController {
     @FXML
     private Button collectionSettingsButton;
 
+    private int textFieldCounter;
     private boolean isEditing = false;
 
     private Note selectedNote = null;
@@ -142,6 +142,7 @@ public class NoteController {
     private final NoteService noteService = new NoteService();
 
     public final String defaultCollectionName = "default";
+    public List<UndoItem> undoList = new ArrayList<>();
 
 
     private boolean isUpdating = false;
@@ -251,10 +252,89 @@ public class NoteController {
      */
     @FXML
     public void undoClick() {
+        Stage popup = new Stage();
+        popup.setTitle("Undo Actions");
+        popup.initModality(Modality.APPLICATION_MODAL);
 
+        ListView<String> listOfUndoItems = new ListView<>();
+        //Collection[] collections = getAllCollections();
+
+        ObservableList<String> UndoItemsListed = FXCollections.observableArrayList();
+        for(UndoItem undo : undoList){
+            UndoItemsListed.add(undo.getDescription());
+        }
+        ObservableList<UndoItem> reversedList = FXCollections.observableArrayList(undoList);
+        java.util.Collections.reverse(reversedList);
+        UndoItemsListed.clear();
+        for (UndoItem undo : reversedList) {
+            UndoItemsListed.add(undo.getDescription());
+        }
+        listOfUndoItems.setItems(UndoItemsListed);
+
+        // 2 Click action
+        listOfUndoItems.setOnMouseClicked((MouseEvent event) -> {
+            if (event.getClickCount() == 2) {
+                String selectedUndoItem = null;
+                try {
+                    selectedUndoItem = listOfUndoItems.getSelectionModel().
+                            getSelectedItem();
+                    boolean check = true;
+                    while(check){
+                        check = resolve();
+                    }
+                } catch (Exception e) {
+                    popup.close();
+                }
+                resolve();
+                popup.close();
+            }
+        });
+        VBox listUndoItems = new VBox(listOfUndoItems);
+        Scene scene = new Scene(listUndoItems, 400, 300);
+        scene.getStylesheets().add(CURRENT_MODE);
+        popup.setScene(scene);
+        popup.showAndWait();
     }
 
+    /**
+     * This method resolves and deletes the last (most recent) undoItem
+     * Will be mapped to ctrl + z
+     */
+    public boolean resolve(){
 
+        if(undoList.isEmpty()){
+            return false;
+        }
+        UndoItem undoItem = undoList.getLast();
+        Note selected = getNoteById(undoItem.getId());
+        if(undoItem instanceof undoMove){
+            refreshNotes();
+            int currentPosition = selected.getPosition();
+            ObservableList<Note> notes = noteContainer.getItems();
+            try {
+                if(currentPosition > undoItem.getPosition()) {
+                    notes.set(currentPosition, notes.get(currentPosition - 1));
+                    notes.set(currentPosition - 1, selected);
+                }
+                if(currentPosition < undoItem.getPosition()) {
+                    notes.set(currentPosition, notes.get(currentPosition + 1));
+                    notes.set(currentPosition + 1, selected);
+                }
+                updatePosition();
+            }catch(Exception e){
+                createWarning("Request was not resolved");
+                return false;
+            }
+        }
+        else if(undoItem instanceof undoTyping){
+            selected.setText(undoItem.getValue());
+            updateNoteInDatabase(selected);
+        }
+        refreshNotes();
+        noteContainer.getSelectionModel().select(selected.getPosition());
+        undoList.removeLast();
+        return true;
+    }
 
     /**
      * This method moves a note to a different collection.
@@ -306,7 +386,11 @@ public class NoteController {
                                 .filter(note -> note.equals(selectedNote.getTitle())).count();
                         handleRepeatingTitles(repeats, popup);
                         popup.close();
+                        UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId());
+                        undoList.add(undoAction);
                         handleMovingNote(selectedCollection);
+
+
                     }else{
                         createWarning("Note is not selected!"+
                                 "\nPlease, select a note to be " +
@@ -445,6 +529,8 @@ public class NoteController {
         }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
+        undoList.add(undoAction);
         int notesSize = notes.size();
         if(selectedNote == null){return;}
         int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
@@ -473,6 +559,8 @@ public class NoteController {
         }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
+        undoList.add(undoAction);
         if(selectedNote == null){return;}
         int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
         if (currentSelectionIndex > 0) {
@@ -987,9 +1075,25 @@ public class NoteController {
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
+                    textFieldCounter += 1;
+                    if(textFieldCounter % 2 == 0) {
+                        UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
+                        undoList.add(undoAction);
+                    }
                     selectedNote.setText(newValue);  // Update note text immediately in memory
                     saveNoteToDatabase();            // Save to database
                     refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
+                    if(textFieldCounter >= 10){
+                        int x = 0;
+                        while(x < 5 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
+                                && undoList.get(undoList.size() - 2) instanceof undoTyping){
+                            undoList.removeLast();
+                            x ++;
+                        }
+                        UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
+                        undoList.add(undoMore);
+                        textFieldCounter = 0;
+                    }
                 });
 
         // Add listener to note selection to toggle file UI elements
@@ -1732,6 +1836,21 @@ public class NoteController {
         }
     }
 
+    /**
+     * Fetches note from DB by Id
+     * @param id the unique ID of the note
+     * @return the Note fetched
+     */
+    private Note getNoteById(Long id) {
+        try {
+            String url = "http://localhost:8080/notes/" + id;
+            return restTemplate.getForObject(url, Note.class);
+        } catch (Exception e) {
+            System.err.println("Failed to fetch note with ID: " + id);
+            return null;
+        }
+    }
+
 
 
 
@@ -1844,6 +1963,8 @@ public class NoteController {
             @Override
             public void startEdit() {
                 super.startEdit();
+                UndoItem undoAction = new undoRenameNote(selectedNote.getTitle(), selectedNote.getId());
+                undoList.add(undoAction);
                 isEditingTitle = true;
                 // Set TextField content to the current value
                 textField.setText(getItem());
@@ -1941,6 +2062,7 @@ public class NoteController {
             return;
         }
 
+
         FileChooser fileChooser = new FileChooser();
         File selectedFile = fileChooser.showOpenDialog(null); // Opens file dialog
 
@@ -1974,10 +2096,11 @@ public class NoteController {
 
                     // Refresh the embedded files list immediately
                     refreshEmbeddedFiles();
+                    UndoItem undoAction = new undoAddFile(uploadedFile, selectedNote.getId());
+                    undoList.add(undoAction);
                 } else {
                     createWarning("Failed to upload file: Response was not OK.");
                 }
-
             } catch (Exception e) {
                 createWarning("Failed to upload file: " + e.getMessage());
             }
@@ -2062,6 +2185,8 @@ public class NoteController {
 
                     // Refresh the embedded files list in the UI
                     refreshEmbeddedFiles();
+                    UndoItem undoAction = new undoDelFile(file, selectedNote.getId());
+                    undoList.add(undoAction);
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
                     createWarning("The file does not exist on the server.");
                 } else {
@@ -2129,6 +2254,7 @@ public class NoteController {
                 ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                    String oldName = file.getName();
                     file.setName(newFileName); // Update the local file object
 
                     // Call the updated renameEntryInDescriptionTextBox
@@ -2136,6 +2262,8 @@ public class NoteController {
 
                     // Refresh the embedded files list in the UI
                     refreshEmbeddedFiles();
+                    UndoItem undoAction = new undoRenameFile(file, oldName, selectedNote.getId());
+                    undoList.add(undoAction);
                 }
 
             } catch (Exception e) {
