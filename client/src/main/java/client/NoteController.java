@@ -299,6 +299,7 @@ public class NoteController {
     /**
      * This method resolves and deletes the last (most recent) undoItem
      * Will be mapped to ctrl + z
+     * @return check for whether the method was resolved as expected
      */
     public boolean resolve(){
 
