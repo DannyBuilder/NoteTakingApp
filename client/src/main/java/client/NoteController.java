@@ -214,7 +214,9 @@ public class NoteController {
      * @return choice - boolean choice
      */
     private boolean createPopup(String text){
+        choice = false;
         Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
         popupStage.setTitle("Warning");
         Label confirmationText = new Label(text);
         Label spaces = new Label("   ");
@@ -245,6 +247,16 @@ public class NoteController {
     }
 
     /**
+     * This method is yet to be implemented
+     */
+    @FXML
+    public void undoClick() {
+
+    }
+
+
+
+    /**
      * This method moves a note to a different collection.
      * Right after clicking the button, the previously selected note is saved.
      * Afterward, a list of all collections is shown in a pop-up.
@@ -258,6 +270,7 @@ public class NoteController {
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
         Stage popup = new Stage();
         popup.setTitle("Collections");
+        popup.initModality(Modality.APPLICATION_MODAL);
 
         //A ListView used to display all Collections in DB
         ListView<String> listOfCollections = new ListView<>();
@@ -502,6 +515,7 @@ public class NoteController {
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
             newStage.setScene(new Scene(root));
+            newStage.initModality(Modality.APPLICATION_MODAL);
 
             newStage.setResizable(false);
 
@@ -529,6 +543,7 @@ public class NoteController {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Warning");
         alert.setContentText(s);
+        alert.initModality(Modality.APPLICATION_MODAL);
         Optional<ButtonType> result = alert.showAndWait();
     }
 
