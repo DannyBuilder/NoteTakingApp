@@ -1697,7 +1697,7 @@ public class NoteController {
 
         // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
-        Node document = parser.parse(markdown);
+        Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         return renderer.render(document);
     }
