@@ -59,36 +59,36 @@
             <items>
                 <AnchorPane prefHeight="605.0" prefWidth="222.0">
                     <children>
-                        <TableView fx:id="noteContainer" layoutY="52.0" prefHeight="470.0" prefWidth="227.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
+                        <TableView fx:id="noteContainer" layoutY="52.0" prefHeight="496.0" prefWidth="228.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
                             <columns>
                                 <TableColumn fx:id="notesColumn" minWidth="-Infinity" prefWidth="140.0" text="Notes" />
                                 <TableColumn fx:id="collectionColumn" prefWidth="81.0" text="Collection" visible="false" />
 
                             </columns>
                         </TableView>
-                        <Button fx:id="arrowRight" alignment="CENTER" contentDisplay="CENTER" layoutX="175.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowRight" prefHeight="33.0" prefWidth="33.0" text="→" textAlignment="CENTER">
+                        <Button fx:id="arrowRight" alignment="CENTER" contentDisplay="CENTER" layoutX="190.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowRight" prefHeight="33.0" prefWidth="33.0" text="⮫" textAlignment="CENTER">
                             <font>
                                 <Font name="Wide Latin" size="14.0" />
                             </font>
                         </Button>
-                        <Button fx:id="arrowDown" alignment="CENTER" contentDisplay="CENTER" layoutX="128.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowDown" prefHeight="33.0" prefWidth="33.0" text="↓" textAlignment="CENTER">
+                        <Button fx:id="arrowDown" alignment="CENTER" contentDisplay="CENTER" layoutX="109.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowDown" prefHeight="33.0" prefWidth="33.0" text="⮟" textAlignment="CENTER">
                             <font>
                                 <Font name="Wide Latin" size="14.0" />
                             </font>
                         </Button>
-                        <Button fx:id="arrowUp" alignment="CENTER" contentDisplay="CENTER" layoutX="95.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowUp" prefHeight="33.0" prefWidth="33.0" text="↑" textAlignment="CENTER">
+                        <Button fx:id="arrowUp" alignment="CENTER" contentDisplay="CENTER" layoutX="76.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#arrowUp" prefHeight="33.0" prefWidth="33.0" text="⮝" textAlignment="CENTER">
                             <font>
                                 <Font name="Wide Latin" size="14.0" />
                             </font>
                         </Button>
-                        <Button fx:id="delNote" alignment="CENTER" contentDisplay="CENTER" layoutX="47.0" layoutY="537.0" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickDelNote" prefHeight="33.0" prefWidth="33.0" text="-" textAlignment="CENTER">
+                        <Button fx:id="delNote" alignment="CENTER" contentDisplay="CENTER" layoutX="37.0" layoutY="553.0" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickDelNote" prefHeight="33.0" prefWidth="33.0" text="🗑" textAlignment="CENTER">
                             <font>
-                                <Font name="Segoe UI" size="18.0" />
+                                <Font name="Bauhaus 93" size="15.0" />
                             </font>
                         </Button>
-                        <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" layoutX="14.0" layoutY="537.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="+" textAlignment="CENTER">
+                        <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="🖍" textAlignment="CENTER">
                             <font>
-                                <Font name="Segoe UI" size="16.0" />
+                                <Font name="Arial Bold" size="14.0" />
                             </font>
                         </Button>
                         <TextField fx:id="searchField" layoutY="26.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
@@ -103,6 +103,11 @@
                                 <Button fx:id="collectionSettingsButton" layoutX="194.0" mnemonicParsing="false" onAction="#clickCollectionSettings" prefHeight="26.0" prefWidth="33.0" text="⚙️" />
                             </children>
                         </Pane>
+                  <Button fx:id="Undo_Button" alignment="CENTER" contentDisplay="CENTER" layoutX="148.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#undoClick" prefHeight="33.0" prefWidth="42.0" text="⎌" textAlignment="CENTER">
+                     <font>
+                        <Font name="Segoe UI Italic" size="20.0" />
+                     </font>
+                  </Button>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefWidth="437.0">
