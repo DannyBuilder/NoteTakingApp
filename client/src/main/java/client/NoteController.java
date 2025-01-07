@@ -276,11 +276,11 @@ public class NoteController {
             if (event.getClickCount() == 2) {
                 String selectedUndoItem = null;
                 try {
-                    selectedUndoItem = listOfUndoItems.getSelectionModel().
-                            getSelectedItem();
+                    int selectedIndex = listOfUndoItems.getSelectionModel().getSelectedIndex();
                     boolean check = true;
-                    while(check){
+                    while(check && selectedIndex > 0){
                         check = resolve();
+                        selectedIndex -= 1;
                     }
                 } catch (Exception e) {
                     popup.close();
@@ -313,11 +313,11 @@ public class NoteController {
             int currentPosition = selected.getPosition();
             ObservableList<Note> notes = noteContainer.getItems();
             try {
-                if(currentPosition > undoItem.getPosition()) {
+                if(currentPosition > undoItem.getPosition() && currentPosition - 1 >= 0) {
                     notes.set(currentPosition, notes.get(currentPosition - 1));
                     notes.set(currentPosition - 1, selected);
                 }
-                if(currentPosition < undoItem.getPosition()) {
+                if(currentPosition < undoItem.getPosition() && currentPosition + 1 < notes.size()) {
                     notes.set(currentPosition, notes.get(currentPosition + 1));
                     notes.set(currentPosition + 1, selected);
                 }
@@ -1076,24 +1076,26 @@ public class NoteController {
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                    textFieldCounter += 1;
-                    if(textFieldCounter % 2 == 0) {
-                        UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
-                        undoList.add(undoAction);
-                    }
-                    selectedNote.setText(newValue);  // Update note text immediately in memory
-                    saveNoteToDatabase();            // Save to database
-                    refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
-                    if(textFieldCounter >= 10){
-                        int x = 0;
-                        while(x < 5 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
-                                && undoList.get(undoList.size() - 2) instanceof undoTyping){
-                            undoList.removeLast();
-                            x ++;
+                    if(selectedNote != null && Objects.equals(selectedNote.getText(), oldValue) && !Objects.equals(oldValue, newValue)){
+                        textFieldCounter += 1;
+                        if(textFieldCounter % 2 == 0) {
+                            UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
+                            undoList.add(undoAction);
                         }
-                        UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
-                        undoList.add(undoMore);
-                        textFieldCounter = 0;
+                        selectedNote.setText(newValue);  // Update note text immediately in memory
+                        saveNoteToDatabase();            // Save to database
+                        refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
+                        if(textFieldCounter >= 10){
+                            int x = 0;
+                            while(x < 5 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
+                                    && undoList.get(undoList.size() - 2) instanceof undoTyping){
+                                undoList.removeLast();
+                                x ++;
+                            }
+                            UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
+                            undoList.add(undoMore);
+                            textFieldCounter = 0;
+                        }
                     }
                 });
 
