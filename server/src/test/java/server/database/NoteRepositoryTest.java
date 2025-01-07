@@ -2,14 +2,12 @@ package server.database;
 
 import commons.EmbeddedFile;
 import commons.Note;
-import org.springframework.data.domain.Example;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.repository.query.FluentQuery;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -30,12 +28,12 @@ public class NoteRepositoryTest implements NoteRepository {
 
     @Override
     public <S extends Note> List<S> saveAllAndFlush(Iterable<S> entities) {
-        return List.of();
+        return saveAll(entities);
     }
 
     @Override
     public void deleteAllInBatch(Iterable<Note> entities) {
-
+        deleteAll();
     }
 
     @Override
@@ -100,23 +98,30 @@ public class NoteRepositoryTest implements NoteRepository {
 
     @Override
     public <S extends Note> S save(S entity) {
-        notes.add(new Note());
+        entity.setId((long) (notes.size() + 1)); // Auto-generate ID
+        notes.removeIf(note -> Objects.equals(note.getId(), entity.getId())); // Safely compare IDs
+        notes.add(entity);
         return entity;
     }
 
+
     @Override
     public <S extends Note> List<S> saveAll(Iterable<S> entities) {
-        return List.of();
+        List<S> savedNotes = new ArrayList<>();
+        for (S entity : entities) {
+            savedNotes.add(save(entity));
+        }
+        return savedNotes;
     }
 
     @Override
-    public Optional<Note> findById(Long aLong) {
-        return notes.stream().filter(note -> note.getId() == aLong).findFirst();
+    public Optional<Note> findById(Long id) {
+        return notes.stream().filter(note -> note.getId() == id).findFirst();
     }
 
     @Override
-    public boolean existsById(Long aLong) {
-        return notes.stream().anyMatch(note -> note.getId() == aLong);
+    public boolean existsById(Long id) {
+        return notes.stream().anyMatch(note -> note.getId() == id);
     }
 
     @Override
@@ -131,22 +136,22 @@ public class NoteRepositoryTest implements NoteRepository {
 
     @Override
     public long count() {
-        return 0;
+        return notes.size();
     }
 
     @Override
     public void deleteById(Long aLong) {
-
+        notes.removeIf(note -> Long.valueOf(note.getId()).equals(aLong));
     }
 
     @Override
     public void delete(Note entity) {
-
+        notes.remove(entity);
     }
 
     @Override
     public void deleteAllById(Iterable<? extends Long> longs) {
-
+        longs.forEach(this::deleteById);
     }
 
     @Override
@@ -161,12 +166,15 @@ public class NoteRepositoryTest implements NoteRepository {
 
     @Override
     public List<Note> findAll(Sort sort) {
-        return List.of();
+        return findAll();
     }
 
     @Override
     public Page<Note> findAll(Pageable pageable) {
-        return null;
+        List<Note> allNotes = findAll();
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), allNotes.size());
+        return new PageImpl<>(allNotes.subList(start, end), pageable, allNotes.size());
     }
 
     @Override
