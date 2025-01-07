@@ -26,9 +26,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
@@ -41,7 +39,6 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,7 +48,6 @@ import org.springframework.http.MediaType;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import client.RefreshThread;
 
 
 public class NoteController {
@@ -966,7 +962,7 @@ public class NoteController {
 
 
     /**
-     * This is ran when the NoteController is innitiliazed.
+     * This is ran when the NoteController is initialised.
      * The app is loaded, refreshed and everything is fetched
      */
     @FXML
@@ -1002,6 +998,21 @@ public class NoteController {
             }
         });
 
+        // Deleting temporary HTML files when the app closes
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            for (File file : generatedHtmlFiles) {
+                // Ensure the file is not already deleted
+                if (file.exists()) {
+                    if (file.delete()) {
+                        System.out.println("Deleted temporary file: " + file.getAbsolutePath());
+                    } else {
+                        System.err.println("Failed to delete file: " + file.getAbsolutePath());
+                    }
+                } else {
+                    System.out.println("File already deleted: " + file.getAbsolutePath());
+                }
+            }
+        }));
         rootVBox.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             keyBoardShortcuts(event);
         });
@@ -1764,7 +1775,7 @@ public class NoteController {
      * @return returns the HTML markdown
      */
     public String markdownToHtml(String markdown) {
-        if (markdown == null) {
+        if (markdown == null  || selectedNote == null) {
             return "";
         }
 
@@ -1807,8 +1818,43 @@ public class NoteController {
         Parser parser = Parser.builder().build();
         Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
-        return renderer.render(document);
+        String htmlContent = renderer.render(document);
+
+        // Save the HTML content to a file
+        saveHtmlToFile(htmlContent, selectedNote.getId());
+
+        return htmlContent;
     }
+
+    public void saveHtmlToFile(String htmlContent, Long noteId) {
+        try {
+            // Define the file path based on the note ID
+            File file = new File("notes/" + noteId + ".html");
+
+            // Ensure the directory exists
+            if (!file.getParentFile().exists()) {
+                file.getParentFile().mkdirs();
+            }
+
+            // Write the HTML content to the file
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.write(htmlContent);
+            }
+
+
+            // Add the file to the list of generated files if not already present
+            if (!generatedHtmlFiles.contains(file)) {
+                generatedHtmlFiles.add(file);
+                System.out.println("HTML file saved: " + file.getAbsolutePath());
+            }
+
+        } catch (IOException e) {
+            System.err.println("Failed to save HTML file: " + e.getMessage());
+        }
+    }
+    private final List<File> generatedHtmlFiles = new ArrayList<>();
+
+
 
     /**
      * Fetches file metadata by ID from a remote service.
