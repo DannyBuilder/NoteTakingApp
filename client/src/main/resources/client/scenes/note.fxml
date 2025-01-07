@@ -88,7 +88,7 @@
                         </Button>
                         <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="🖍" textAlignment="CENTER">
                             <font>
-                                <Font name="Arial Bold" size="14.0" />
+                                <Font name="Arial Bold" size="13.0" />
                             </font>
                         </Button>
                         <TextField fx:id="searchField" layoutY="26.0" prefHeight="25.0" prefWidth="227.0" promptText="Search keyword" />
