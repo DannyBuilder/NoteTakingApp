@@ -6,7 +6,11 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
@@ -49,7 +53,7 @@ import org.commonmark.renderer.html.HtmlRenderer;
 public class NoteController {
 
     @FXML
-    private VBox vbox;
+    private VBox rootVBox;
 
     @FXML
     private TextArea collectionText;
@@ -82,6 +86,9 @@ public class NoteController {
     private TableColumn<Note, String> notesColumn;
 
     @FXML
+    private AnchorPane rootPane;
+
+    @FXML
     private TextField editTitleField;
 
     @FXML
@@ -101,6 +108,9 @@ public class NoteController {
 
     @FXML
     TextField searchField;
+
+    @FXML
+    Button newNoteButton;
 
     @FXML
     private WebView htmlPreview;
@@ -166,7 +176,6 @@ public class NoteController {
 
 
 
-
     // Tags Filter
     @FXML
     private Button clearTagsButton;
@@ -221,9 +230,21 @@ public class NoteController {
             popupStage.close();
             choice = true;
         });
+        yesButton.setOnKeyPressed(event -> {
+            if(event.getCode() == KeyCode.ENTER){
+                popupStage.close();
+                choice = true;
+            }
+        });
         noButton.setOnMouseClicked((MouseEvent event) -> {
             popupStage.close();
             choice = false;
+        });
+        noButton.setOnKeyPressed(event -> {
+            if(event.getCode() == KeyCode.ENTER){
+                popupStage.close();
+                choice = false;
+            }
         });
         HBox buttonLayout = new HBox();
         buttonLayout.setAlignment(Pos.CENTER);
@@ -992,6 +1013,9 @@ public class NoteController {
                 }
             }
         }));
+        rootVBox.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            keyBoardShortcuts(event);
+        });
 
 
         // Automatically saves the note and updates the preview
@@ -1037,9 +1061,78 @@ public class NoteController {
         // Add a listener or onAction in FXML for the clear button
         clearTagsButton.setOnAction(event -> clearAllTags());
 
-
         initializeColors();
         readSavedColor();
+        searchField.requestFocus();
+    }
+
+    private void keyBoardShortcuts(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            searchField.requestFocus();
+            event.consume();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+            searchField.isFocused()) {
+            collectionMenu.requestFocus();
+        }
+        else if (event.getCode() == KeyCode.DOWN &&
+                searchField.isFocused()) {
+            if(noteContainer.getItems() != null) {
+                noteContainer.getSelectionModel().select(0);
+                noteContainer.requestFocus();
+            }
+        }
+        else if (event.getCode() == KeyCode.DOWN &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex() ==
+                        noteContainer.getItems().size() - 1) {
+            newNoteButton.requestFocus();
+        }
+        else if ((event.getCode() == KeyCode.DELETE) &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex()<
+                noteContainer.getItems().size()){
+                clickDelNote();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex() == 0){
+            searchField.requestFocus();
+        }
+        else{
+            keyBoardShortcutsBugs(event);
+        }
+
+    }
+
+    private void keyBoardShortcutsBugs(KeyEvent event) {
+        if(event.getCode() == KeyCode.DOWN &&
+        collectionMenu.isFocused()) {
+            searchField.requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex()<
+                        noteContainer.getItems().size()) {
+            descriptionTextBox.requestFocus();
+            selectedNote = noteContainer.getSelectionModel().getSelectedItem();
+        }
+
+        else if(event.getCode() == KeyCode.LEFT &&
+            descriptionTextBox.isFocused() &&
+                descriptionTextBox.getCaretPosition() == 0){
+            if(noteContainer.getItems() != null &&
+                    noteContainer.getSelectionModel().getSelectedIndex()<
+                    noteContainer.getItems().size()){
+                noteContainer.getSelectionModel().select(selectedNote);
+                noteContainer.requestFocus();
+            }
+            else{
+                arrowRight.requestFocus();
+            }
+        }
+        else{}
     }
 
     /**
@@ -2403,6 +2496,13 @@ public class NoteController {
             }
         } catch (IOException e) {
             System.out.println("Error occurred");
+        }
+    }
+
+    @FXML
+    public void escapeButtonSearch(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            searchField.requestFocus();
         }
     }
 
