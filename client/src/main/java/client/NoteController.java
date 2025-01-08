@@ -680,7 +680,7 @@ public class NoteController {
         searchField.setText(temp);
         searchInAllCheckbox.setSelected(tempBoolean);
         boolean choice = createPopup("Do you want to delete note" + "\n\"" +
-                                selectedNote.getTitle() + "\"?");
+                selectedNote.getTitle() + "\"?");
         if(choice){
             handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
         }
@@ -1188,7 +1188,7 @@ public class NoteController {
             event.consume();
         }
         else if (event.getCode() == KeyCode.UP &&
-            searchField.isFocused()) {
+                searchField.isFocused()) {
             collectionMenu.requestFocus();
         }
         else if(event.getCode() == KeyCode.RIGHT &&
@@ -1212,8 +1212,8 @@ public class NoteController {
         else if ((event.getCode() == KeyCode.DELETE) &&
                 noteContainer.getItems() != null &&
                 noteContainer.getSelectionModel().getSelectedIndex()<
-                noteContainer.getItems().size()){
-                clickDelNote();
+                        noteContainer.getItems().size()){
+            clickDelNote();
         }
         else if (event.getCode() == KeyCode.UP &&
                 noteContainer.getItems() != null &&
@@ -1233,7 +1233,7 @@ public class NoteController {
      */
     private void keyBoardShortcutsBugs(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN &&
-        collectionMenu.isFocused()) {
+                collectionMenu.isFocused()) {
             searchField.requestFocus();
             event.consume();
         }
@@ -1246,11 +1246,11 @@ public class NoteController {
         }
 
         else if(event.getCode() == KeyCode.LEFT &&
-            descriptionTextBox.isFocused() &&
+                descriptionTextBox.isFocused() &&
                 descriptionTextBox.getCaretPosition() == 0){
             if(noteContainer.getItems() != null &&
                     noteContainer.getSelectionModel().getSelectedIndex()<
-                    noteContainer.getItems().size()){
+                            noteContainer.getItems().size()){
                 noteContainer.getSelectionModel().select(selectedNote);
                 noteContainer.requestFocus();
             }
@@ -1707,7 +1707,7 @@ public class NoteController {
             }
         });
     }
-    
+
 
     /**
      * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
@@ -1902,7 +1902,7 @@ public class NoteController {
         noteContainer.setItems(filteredNotes);
         noteContainer.refresh();
     }
-    
+
 
     /** Markdown to HTML to String
      * Function that takes a String as input (note text) and converts this to HTML,
@@ -2300,12 +2300,12 @@ public class NoteController {
             fileNameLabel.setPrefWidth(200);
 
             // Rename button
-            Button renameButton = new Button("Rename");
+            Button renameButton = new Button("🖍");
             renameButton.setOnAction(event -> renameFile(file));
 
             // Delete button
-            Button deleteButton = new Button("-");
-            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
+            Button deleteButton = new Button("🗑");
+            //deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
             deleteButton.setOnAction(event -> deleteFile(file));
 
             // Add label and buttons to the HBox
@@ -2651,9 +2651,9 @@ public class NoteController {
                         || line.equals(RED_MODE)){
                     CURRENT_MODE = line;
                 }
-            else {
-                CURRENT_MODE = LIGHT_MODE;
-            }
+                else {
+                    CURRENT_MODE = LIGHT_MODE;
+                }
         } catch (IOException e) {
             System.out.println("Error occurred");
         }
