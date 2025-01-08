@@ -1059,6 +1059,8 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
+        ArrayList<ServerItem> serverItems = ServerItem.readServerItems();
+
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 
         createDefaultCollection();
