@@ -126,6 +126,8 @@ public class NoteController {
     @FXML
     private Button collectionSettingsButton;
 
+    public String currentPortNumber = "8080";
+
     private int textFieldCounter;
     private boolean isEditing = false;
 
@@ -446,10 +448,10 @@ public class NoteController {
      * @param selectedCollection
      */
     private void handleMovingNote(Collection selectedCollection){
-        String dataBaseDel = "http://localhost:8080/collections/" +
+        String dataBaseDel = "http://localhost:"+currentPortNumber+"/collections/" +
                 currentCollection.getId() + "/notes/" +
                 selectedNote.getId();
-        String dataBasePost = "http://localhost:8080/collections/" +
+        String dataBasePost = "http://localhost:"+currentPortNumber+"/collections/" +
                 selectedCollection.getId() + "/notes/" +
                 selectedNote.getId();
         restTemplate.delete(dataBaseDel);
@@ -478,7 +480,7 @@ public class NoteController {
                     deleteNote(note);
                 }
                 System.out.println("We have an arror here!");
-                String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
+                String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId();
                 try {
                     restTemplate.delete(dataBase);
                     System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
@@ -528,7 +530,7 @@ public class NoteController {
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
 
-            String dataBase = "http://localhost:8080/collections";
+            String dataBase = "http://localhost:"+currentPortNumber+"/collections";
             restTemplate.postForObject(dataBase,requestEntity, Void.class);
             refreshNotes();
         }
@@ -598,7 +600,7 @@ public class NoteController {
      * in a collection and pushes them to the database
      */
     public void updatePosition(){
-        String dataBaseUrl = "http://localhost:8080/notes";
+        String dataBaseUrl = "http://localhost:"+currentPortNumber+"/notes";
         ObservableList<Note> notes = noteContainer.getItems();
         for(int i = 0; i < notes.size(); i++){
             notes.get(i).setPosition(i);
@@ -727,8 +729,8 @@ public class NoteController {
 
         currentCollection.removeNote(note); // fixes an important problem
 
-        String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
-        String database = "http://localhost:8080/notes/" +id;
+        String dataBaseNoteDelete = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes/" + id;
+        String database = "http://localhost:"+currentPortNumber+"/notes/" +id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
             restTemplate.delete(database);
@@ -744,7 +746,7 @@ public class NoteController {
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
-        String dataBase = "http://localhost:8080/collections";
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections";
         return restTemplate.getForObject(dataBase, Collection[].class);
     }
 
@@ -797,7 +799,7 @@ public class NoteController {
         if (id == null){
             throw new NullPointerException("id must be not null");
         }
-        String dataBase = "http://localhost:8080/collections/" + id;
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + id;
         currentCollection = restTemplate.getForObject(dataBase, Collection.class);
         currentCollection.setId((long) Integer.parseInt(id));
         collectionMenu.setText(currentCollection.getName());
@@ -884,22 +886,22 @@ public class NoteController {
 
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        //String dataBase2 = "http://localhost:8080/notes";
+        //String dataBase2 = "http://localhost:"+currentPortNumber+"/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
 
-        String database2 = "http://localhost:8080/notes";
+        String database2 = "http://localhost:"+currentPortNumber+"/notes";
         restTemplate.postForObject(database2, newNote, Void.class);
 
         Note[] notes = getNotesDB();
         int nextId = (int) notes[notes.length-1].getId();
         newNote.setId(nextId);
 
-        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
         /*
         if (currentCollection != defaultCollection){
-            String dataBase3 = "http://localhost:8080/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
+            String dataBase3 = "http://localhost:"+currentPortNumber+"/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
             restTemplate.postForObject(dataBase3, newNote, Void.class);
         }*/
         refreshNotes();
@@ -915,7 +917,7 @@ public class NoteController {
 
 
     public Note[] getNotesFromCollectionsDatabase() {
-        String database = "http://localhost:8080/collections" + "/" + currentCollection.getId() + "/notes";
+        String database = "http://localhost:"+currentPortNumber+"/collections" + "/" + currentCollection.getId() + "/notes";
         return restTemplate.getForObject(database, Note[].class);
     }
 
@@ -979,7 +981,7 @@ public class NoteController {
      * @return an array of titles of all the notes
      */
     public Note[] getNotesDB(){
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         return restTemplate.getForObject(dataBase, Note[].class);
     }
 
@@ -988,7 +990,7 @@ public class NoteController {
      * @return an array of titles of all the notes in the current collection
      */
     public Note[] getNotesCollection(){
-        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes";
         return restTemplate.getForObject(dataBase, Note[].class);
     }
 
@@ -1030,7 +1032,7 @@ public class NoteController {
      */
     public void saveNoteToDatabase(){
         selectedNote.setText(descriptionTextBox.getText());
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         restTemplate.postForObject(dataBase, selectedNote, Void.class);
     }
 
@@ -1281,7 +1283,7 @@ public class NoteController {
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
 
-            String database = "http://localhost:8080/collections";
+            String database = "http://localhost:"+currentPortNumber+"/collections";
             restTemplate.postForObject(database, requestEntity, Void.class);
             defaultCollection.setId((long) 1);
         }else{
@@ -1931,17 +1933,17 @@ public class NoteController {
 
             if (file != null) {
                 // Generate a download link for all files
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/")
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+currentPortNumber+"/files/")
                         .append(id).append("/download)");
 
                 // Generate an <img> tag for image files
                 if (file.getType().startsWith("image/")) {
-                    updatedMarkdown.append("<br><img src=\"http://localhost:8080/files/")
+                    updatedMarkdown.append("<br><img src=\"http://localhost:"+currentPortNumber+"/files/")
                             .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
                 }
             } else {
                 // Handle missing file (optional)
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/").append(id).append("/download)");
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+currentPortNumber+"/files/").append(id).append("/download)");
             }
 
             lastMatchEnd = matcher.end(); // Update the end position of the last match
@@ -1999,7 +2001,7 @@ public class NoteController {
      */
     private EmbeddedFile getFileById(Long id) {
         try {
-            String url = "http://localhost:8080/files/" + id;
+            String url = "http://localhost:"+currentPortNumber+"/files/" + id;
             return restTemplate.getForObject(url, EmbeddedFile.class); // Fetch metadata
         } catch (Exception e) {
             System.err.println("Failed to fetch file with ID: " + id);
@@ -2014,7 +2016,7 @@ public class NoteController {
      */
     private Note getNoteById(Long id) {
         try {
-            String url = "http://localhost:8080/notes/" + id;
+            String url = "http://localhost:"+currentPortNumber+"/notes/" + id;
             return restTemplate.getForObject(url, Note.class);
         } catch (Exception e) {
             System.err.println("Failed to fetch note with ID: " + id);
@@ -2211,7 +2213,7 @@ public class NoteController {
     }
 
     public void updateNoteInDatabase(Note note) {
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
             System.out.println("Updated note with ID: " + note.getId());
@@ -2240,7 +2242,7 @@ public class NoteController {
         if (selectedFile != null) {
             try {
                 // Prepare the URL for the backend API
-                String url = "http://localhost:8080/files/" + selectedNote.getId();
+                String url = "http://localhost:"+currentPortNumber+"/files/" + selectedNote.getId();
 
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
@@ -2342,7 +2344,7 @@ public class NoteController {
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
                 // Backend API URL for file deletion
-                String url = "http://localhost:8080/files/" + file.getId();
+                String url = "http://localhost:"+currentPortNumber+"/files/" + file.getId();
 
                 // Send DELETE request
                 ResponseEntity<Void> response = restTemplate.exchange(url, HttpMethod.DELETE, null, Void.class);
@@ -2416,7 +2418,7 @@ public class NoteController {
 
         result.ifPresent(newFileName -> {
             try {
-                String url = "http://localhost:8080/files/" + file.getId() + "/rename";
+                String url = "http://localhost:"+currentPortNumber+"/files/" + file.getId() + "/rename";
 
                 // Prepare request payload
                 HttpEntity<String> request = new HttpEntity<>(newFileName);

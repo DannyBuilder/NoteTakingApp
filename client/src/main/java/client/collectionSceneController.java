@@ -230,7 +230,7 @@ public class collectionSceneController{
                 printErrorTrace(new IllegalArgumentException("Current collection is null"));
             }
             try {
-                String database = "http://localhost:8080/collections";
+                String database = "http://localhost:"+ noteController.currentPortNumber+"/collections";
                 noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
             } catch (Exception e) {
                 printErrorTrace(e);
@@ -311,7 +311,7 @@ public class collectionSceneController{
         HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
 
         // try posting to check for errors
-        String dataBase = "http://localhost:8080/collections";
+        String dataBase = "http://localhost:"+ noteController.currentPortNumber+"/collections";
         try {
             noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
         } catch (Exception e) {
@@ -344,7 +344,7 @@ public class collectionSceneController{
                 noteController.deleteNote(note);
             }
 
-            String dataBase = "http://localhost:8080/collections/" + noteController.currentCollection.getId();
+            String dataBase = "http://localhost:"+ noteController.currentPortNumber+"/collections/" + noteController.currentCollection.getId();
             try {
                 noteController.restTemplate.delete(dataBase);
                 System.out.println("Successfully deleted collection with ID: "
