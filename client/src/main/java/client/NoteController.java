@@ -1132,6 +1132,7 @@ public class NoteController {
                             textFieldCounter = 0;
                         }
                     }
+                    assert selectedNote != null;
                     selectedNote.setText(newValue);  // Update note text immediately in memory
                     saveNoteToDatabase();            // Save to database
                     refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
