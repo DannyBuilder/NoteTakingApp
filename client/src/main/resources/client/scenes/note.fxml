@@ -86,7 +86,7 @@
                                 <Font name="Bauhaus 93" size="15.0" />
                             </font>
                         </Button>
-                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="🖍" textAlignment="CENTER">
+                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="📝" textAlignment="CENTER">
                             <font>
                                 <Font name="Arial Bold" size="13.0" />
                             </font>
@@ -103,11 +103,11 @@
                                 <Button fx:id="collectionSettingsButton" layoutX="194.0" mnemonicParsing="false" onAction="#clickCollectionSettings" prefHeight="26.0" prefWidth="33.0" text="⚙️" />
                             </children>
                         </Pane>
-                  <Button fx:id="Undo_Button" alignment="CENTER" contentDisplay="CENTER" layoutX="148.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#undoClick" prefHeight="33.0" prefWidth="42.0" text="⎌" textAlignment="CENTER">
-                     <font>
-                        <Font name="Segoe UI Italic" size="20.0" />
-                     </font>
-                  </Button>
+                        <Button fx:id="Undo_Button" alignment="CENTER" contentDisplay="CENTER" layoutX="148.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#undoClick" prefHeight="33.0" prefWidth="42.0" text="⎌" textAlignment="CENTER">
+                            <font>
+                                <Font name="Segoe UI Italic" size="20.0" />
+                            </font>
+                        </Button>
                     </children>
                 </AnchorPane>
                 <ScrollPane prefWidth="437.0">
@@ -124,7 +124,7 @@
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
 
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
-                                <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="add file" />
+                                <Button fx:id="embedFileButton" layoutX="387.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="📎" />
                                 <ListView fx:id="embeddedFilesList" layoutX="4.0" layoutY="484.0" prefHeight="96.0" prefWidth="425.0" />
 
                                 <HBox layoutX="9.0" layoutY="55.0" prefHeight="40.0" prefWidth="435.0" spacing="10.0">
@@ -144,12 +144,12 @@
                                 </HBox>
 
                                 <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" visible="false" />
-                        <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0">
-                          <items>
-                            <MenuItem mnemonicParsing="false" text="Action 1" />
-                            <MenuItem mnemonicParsing="false" text="Action 2" />
-                          </items>
-                        </MenuButton>
+                                <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
+                                    <items>
+                                        <MenuItem mnemonicParsing="false" text="Action 1" />
+                                        <MenuItem mnemonicParsing="false" text="Action 2" />
+                                    </items>
+                                </MenuButton>
                             </children>
                         </AnchorPane>
                     </content>
