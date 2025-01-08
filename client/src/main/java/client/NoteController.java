@@ -183,6 +183,10 @@ public class NoteController {
     Set<String> selectedTags = new HashSet<>();
 
 
+    // Language
+    private ResourceBundle bundle;
+    private Locale currentLocale;
+
     /**
      * A getter of allNotes used for testing
      * @return allNotes
@@ -1049,6 +1053,109 @@ public class NoteController {
         noteContainer.getSelectionModel().select(selectedNote);
     }
 
+    /**
+     * Load the appropriate resource bundle for the selected locale.
+     */
+    private void loadResourceBundle(Locale locale) {
+        bundle = ResourceBundle.getBundle("languages", locale);
+        currentLocale = locale;
+    }
+
+    /**
+     * Apply localized text to all FXML elements dynamically.
+     */
+    private void applyLocalizedText() {
+        if (notesColumn != null) {
+            notesColumn.setText(bundle.getString("notes.label"));
+        }
+        if (collectionColumn != null) {
+            collectionColumn.setText(bundle.getString("collection.label"));
+        }
+        if (clickDelNote != null) {
+            clickDelNote.setText(bundle.getString("button.delete.note"));
+        }
+        if (newNoteButton != null) {
+            newNoteButton.setText(bundle.getString("button.new.note"));
+        }
+        if (arrowDown != null) {
+            arrowDown.setText(bundle.getString("button.arrow.down"));
+        }
+        if (arrowUp != null) {
+            arrowUp.setText(bundle.getString("button.arrow.up"));
+        }
+        if (arrowRight != null) {
+            arrowRight.setText(bundle.getString("button.arrow.right"));
+        }
+        if (searchField != null) {
+            searchField.setPromptText(bundle.getString("search.placeholder"));
+        }
+        if (saveNoteButton != null) {
+            saveNoteButton.setText(bundle.getString("button.add.file"));
+        }
+        if (collectionMenu != null) {
+            collectionMenu.setText(bundle.getString("menu.collection.all"));
+        }
+        if (clearTagsButton != null) {
+            clearTagsButton.setText(bundle.getString("button.clear.tags"));
+        }
+        if (searchInAllCheckbox != null) {
+            searchInAllCheckbox.setText(bundle.getString("checkbox.search.all"));
+        }
+        if (titleLabel != null) {
+//            titleLabel.setText(bundle.getString("label.title")); // Decide to include or not
+        }
+    }
+
+    @FXML
+    public void switchToEnglish() {
+        switchLanguage(new Locale("en", "UK"));
+    }
+
+    @FXML
+    public void switchToDutch() {
+        switchLanguage(new Locale("nl", "NL"));
+    }
+    @FXML
+    public void switchToGerman() {
+        switchLanguage(new Locale("de", "DE"));
+    }
+
+
+    /**
+     * Switch language dynamically and apply new localization to UI.
+     */
+    public void switchLanguage(Locale newLocale) {
+        loadResourceBundle(newLocale);
+        applyLocalizedText();
+        saveLanguagePreference(newLocale);
+    }
+
+    /**
+     * Save the selected language in a config file.
+     */
+    private void saveLanguagePreference(Locale locale) {
+        try (FileWriter writer = new FileWriter("config.properties")) {
+            Properties props = new Properties();
+            props.setProperty("language", locale.toString());
+            props.store(writer, null);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Load the previously selected language from the config file.
+     */
+    private Locale loadSavedLanguage() {
+        try {
+            ResourceBundle config = ResourceBundle.getBundle("config");
+            String lang = config.getString("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (Exception e) {
+            return Locale.ENGLISH;
+        }
+    }
+
 
     /**
      * This is ran when the NoteController is initialised.
@@ -1056,6 +1163,10 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
+        Locale savedLocale = loadSavedLanguage();
+        loadResourceBundle(savedLocale);
+        applyLocalizedText();
+
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 
         createDefaultCollection();
@@ -1155,7 +1266,7 @@ public class NoteController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception _) {
+                } catch (Exception e) {
                 }
             }
         });

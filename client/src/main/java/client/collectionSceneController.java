@@ -112,16 +112,17 @@ public class collectionSceneController {
      * initialise method for setting up listeners that listen for: <br>
      * - changing data test by client  <br>
      * - selecting the correct collection
+     * @noinspection checkstyle:LambdaParameterName
      */
     @FXML
     public void initialize() { // automatically invoked when FXML is loaded
-        collectionTableView.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
+        collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null) {
                 selectedCollection = newValue;
                 showSelectedCollectionData();
             }
         });
-        collectionNameBox.textProperty().addListener((_, _, _) -> {
+        collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
             // Call the method whenever the text changes
             updateSaveStatus();
         });
