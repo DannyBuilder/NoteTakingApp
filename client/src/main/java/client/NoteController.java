@@ -923,6 +923,7 @@ public class NoteController {
      * This method accepts a list of titles and prints them out as
      * labels into the NotesContainer when the refresh button is clicked
      */
+    @FXML
     public void refreshNotes() {
         if (searchField.getText().isEmpty()) {
             collectionColumn.setVisible(false);
@@ -1117,21 +1118,23 @@ public class NoteController {
                             UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
                             undoList.add(undoAction);
                         }
-                        selectedNote.setText(newValue);  // Update note text immediately in memory
-                        saveNoteToDatabase();            // Save to database
-                        refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                         if(textFieldCounter >= 10){
                             int x = 0;
-                            while(x < 5 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
+                            while(x < 4 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
                                     && undoList.get(undoList.size() - 2) instanceof undoTyping){
                                 undoList.removeLast();
                                 x ++;
                             }
+                            x ++;
                             UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
+                            undoList.removeLast();
                             undoList.add(undoMore);
                             textFieldCounter = 0;
                         }
                     }
+                    selectedNote.setText(newValue);  // Update note text immediately in memory
+                    saveNoteToDatabase();            // Save to database
+                    refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
 
         // Add listener to note selection to toggle file UI elements
