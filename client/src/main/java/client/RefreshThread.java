@@ -17,6 +17,7 @@ public class RefreshThread {
     /**
      * This is a constructor for the Thread. It takes a Note Controller
      * @param uiUtilities the UiUtilities needed for running this
+     * @param searchUtilities the SearchUtilities class
      */
     public RefreshThread(UiUtilities uiUtilities, SearchUtilities searchUtilities) {
         this.uiUtilities = uiUtilities;

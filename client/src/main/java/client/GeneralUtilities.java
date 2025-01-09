@@ -70,7 +70,8 @@ public class GeneralUtilities {
 
     /**
      * This method is used to handle repeating titles logic
-     * @param repeats
+     * @param repeats amount of repeats
+     * @param popup stage which is the popup
      */
     public void handleRepeatingTitles(long repeats, Stage popup){
         if(repeats >= 1){

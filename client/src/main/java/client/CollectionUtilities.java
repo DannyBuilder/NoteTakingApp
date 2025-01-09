@@ -48,8 +48,11 @@ public class CollectionUtilities {
 
     /**
      * This method is used to delete a collection
+     * @param selectedNote1 first Selected note
+     * @param temp temporary name
+     * @param tempBoolean temporary boolean
      */
-    public void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean){
+    void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean){
         int currentSelectionIndex = noteContainer.
                 getSelectionModel().getSelectedIndex();
         if(currentSelectionIndex > 0){
@@ -107,6 +110,7 @@ public class CollectionUtilities {
 
     /**
      * This method create the default collection when starting the app
+     * @return Collection - the default collection which is returned
      */
     public Collection createDefaultCollection() {
         Collection[] collections = getAllCollections();

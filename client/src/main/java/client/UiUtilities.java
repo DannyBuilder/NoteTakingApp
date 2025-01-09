@@ -115,6 +115,7 @@ public class UiUtilities {
 
     /**
      * This method creates a popup with a given text and yes / no choice options
+     * @param text text which should be displayed on popup
      * @return choice - boolean choice
      */
     public boolean createPopup(String text){
