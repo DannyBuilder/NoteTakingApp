@@ -6,23 +6,32 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
+import java.util.ResourceBundle;
 
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public class collectionSceneController {
+import static client.Main.INJECTOR;
+
+public class collectionSceneController{
 
     @FXML
     private Button addButton;
@@ -58,37 +67,16 @@ public class collectionSceneController {
     private Button saveButton;
 
     @FXML
+    private AnchorPane rootPane;
+
+    @FXML
     private Text saveStatusText;
 
     private Collection selectedCollection;
 
+    private NoteController noteController;
+
     private Boolean hasUnsavedChanges = false;
-
-
-    private CollectionUtilities collectionUtilities;
-    private MainController mainController;
-    private NoteUtilities noteUtilities;
-    private UiUtilities uiUtilities;
-
-    public collectionSceneController() {}
-
-    public void setupMainController(MainController mainController) {
-        this.mainController = mainController;
-    }
-
-    public void setupNoteUtilities(NoteUtilities noteUtilities) {
-        this.noteUtilities = noteUtilities;
-    }
-
-    public void setupUiUtilities(UiUtilities uiUtilities) {
-        this.uiUtilities = uiUtilities;
-    }
-
-    public void setupCollectionUtilities(CollectionUtilities collectionUtilities) {
-        this.collectionUtilities = collectionUtilities;
-    }
-
-
 
     /** <strong>Copy from NoteController, but for this scene</strong>
      * This method creates a warning that stays on the screen with the provided String.
@@ -113,6 +101,14 @@ public class collectionSceneController {
     }
 
     /**
+     * This is a manual injector for NoteController. It manually injects the other controller
+     * @param noteController a noteController that is being used in the other scene
+     */
+    public void setNoteController(NoteController noteController) {
+        this.noteController = noteController;
+    }
+
+    /**
      * updates the list of collections by getting all collections from the database
      * @return returns the length of all collections, which can then be used to update the selection model
      */
@@ -120,11 +116,11 @@ public class collectionSceneController {
         System.out.println("\033[35m"+"Updated all collections!"+"\033[0m");
 
         collectionTableView.getItems().clear(); // clear items beforehand
-        Collection[] allCollections = collectionUtilities.getAllCollections();
+        Collection[] allCollections = noteController.getAllCollections();
         ObservableList<Collection> collectionList = FXCollections.observableArrayList(allCollections);
         collectionColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         collectionTableView.setItems(collectionList);
-        mainController.refreshCollections();
+        noteController.refreshCollections();
         return allCollections.length;
     }
 
@@ -134,7 +130,14 @@ public class collectionSceneController {
      * - selecting the correct collection
      */
     @FXML
-    public void initialize() { // automatically invoked when FXML is loaded
+    public void initialize() {// automatically invoked when FXML is loaded
+
+        noteController = INJECTOR.getInstance(NoteController.class);
+
+        rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            keyBoardShortcuts(event);
+        });
+
         collectionTableView.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selectedCollection = newValue;
@@ -145,6 +148,73 @@ public class collectionSceneController {
             // Call the method whenever the text changes
             updateSaveStatus();
         });
+    }
+
+    /**
+     * This method handles the keyboard shortcuts in the collections scene
+     * such as deleting with DELETE button, and moving freely with the arrows
+     * @param event A key press on the scene
+     */
+    private void keyBoardShortcuts(KeyEvent event) {
+
+        if(event.getCode() == KeyCode.RIGHT && !selectMessageText.isVisible() && !addButton.isFocused()){
+            collectionNameBox.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.DOWN && collectionIdBox.isFocused()){
+            saveButton.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.DOWN && serverMenuDropdown.isFocused()){
+            collectionIdBox.requestFocus();
+            event.consume();
+        }
+        else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
+            collectionNameBox.requestFocus();
+        }
+        else if (event.getCode() == KeyCode.DELETE &&
+                !collectionTableView.getItems().isEmpty() &&
+                collectionTableView.getSelectionModel().getSelectedIndex() != -1){
+            clickDeleteCollectionButton();
+        }
+        else if(event.getCode() == KeyCode.DOWN &&
+                collectionTableView.getSelectionModel().getSelectedIndex() ==
+                        collectionTableView.getItems().size() - 1 &&
+                            collectionTableView.isFocused()) {
+            addButton.requestFocus();
+        }
+        else if(collectionNameBox.isFocused() && event.getCode() == KeyCode.DOWN){
+            serverMenuDropdown.requestFocus();
+        }
+        else{
+            keyBoardShortcutsBugs(event);
+        }
+
+    }
+
+    /**
+     * This method handles some bugs when moving with the arrows. It also makes it so that the
+     * arrows skip the delete button so no bugs occur
+     * @param event KeyEvent a keypress on the rootPane
+     */
+    private void keyBoardShortcutsBugs(KeyEvent event) {
+        if(saveButton.isFocused() && event.getCode() == KeyCode.LEFT){
+            addButton.requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
+            collectionNameBox.requestFocus();
+        }
+        else if(collectionIdBox.isFocused() && event.getCode() == KeyCode.UP){
+            serverMenuDropdown.requestFocus();
+            event.consume();
+        }
+        else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused() ||
+            collectionIdBox.isFocused()) && event.getCode() == KeyCode.LEFT){
+            collectionTableView.requestFocus();
+        }
+        else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
+            saveButton.requestFocus();
+            event.consume();
+        }
     }
 
     /**
@@ -161,7 +231,7 @@ public class collectionSceneController {
             }
             try {
                 String database = "http://localhost:8080/collections";
-                mainController.restTemplate.postForObject(database, selectedCollection, Void.class);
+                noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
             } catch (Exception e) {
                 printErrorTrace(e);
             }
@@ -171,10 +241,14 @@ public class collectionSceneController {
             collectionTableView.getSelectionModel().select(numberOfCollections);
             updateSaveStatus();
         }
+        Stage stage = (Stage) rootPane.getScene().getWindow();
+        stage.close();
+        noteController.setAvailable();
     }
 
     /**
-     * Function which is called to show the data (right side) correctly based on the selected Collection from the column.
+     * Function which is called to show the data (right side)
+     * correctly based on the selected Collection from the column.
      */
     public void showSelectedCollectionData() {
         System.out.println("\033[35mShow Selected collection data \033[0m");
@@ -198,7 +272,8 @@ public class collectionSceneController {
     private void updateSaveStatus() {
         if (selectedCollection != null) {
             // > check if changes have occurred
-            if (!collectionNameBox.getText().equals(selectedCollection.getName()) || !collectionIdBox.getText().equals(String.valueOf(selectedCollection.getId()))) {
+            if (!collectionNameBox.getText().equals(selectedCollection.getName())
+                    || !collectionIdBox.getText().equals(String.valueOf(selectedCollection.getId()))) {
                 hasUnsavedChanges = true;
                 // > set save status text
                 saveStatusText.setText("Unsaved changes.");
@@ -222,7 +297,7 @@ public class collectionSceneController {
     void clickCreateCollectionButton() {
         // create new collection and update menu
         String name = "UntitledCollection";
-        Collection[] allCollections = collectionUtilities.getAllCollections();
+        Collection[] allCollections = noteController.getAllCollections();
 
         // make a new collection
         Collection c = new Collection();
@@ -238,7 +313,7 @@ public class collectionSceneController {
         // try posting to check for errors
         String dataBase = "http://localhost:8080/collections";
         try {
-            mainController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
         } catch (Exception e) {
             printErrorTrace(e);
         }
@@ -251,37 +326,38 @@ public class collectionSceneController {
     }
 
     /**
-     * Primarily refactored function which was called "clickDeleteCollection" but modified so it can be used within this class
-     * Permanently deletes selected collection from database, including all notes that are in it.
+     * Primarily refactored function which was called "clickDeleteCollection"
+     * but modified so it can be used within this class
+     * Permanently deletes selected collection from database,
+     * including all notes that are in it.
      */
     @FXML
     void clickDeleteCollectionButton() {
-        if (Objects.equals(selectedCollection.getId(), mainController.getDefaultCollection().getId())){
+        if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
             createWarning("Deleting default collection is not possible!");
         } else {
-            mainController.setCurrentCollection(selectedCollection);
-            Note[] notes = collectionUtilities.getNotesCollection();
+            noteController.currentCollection = selectedCollection;
+            Note[] notes = noteController.getNotesCollection();
             ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
             for(Note note : notesToDelete){
                 System.out.println(note.getId());
-                noteUtilities.deleteNote(note);
+                noteController.deleteNote(note);
             }
 
-            String dataBase = "http://localhost:8080/collections/" + mainController.getCurrentCollection().getId();
+            String dataBase = "http://localhost:8080/collections/" + noteController.currentCollection.getId();
             try {
-                mainController.restTemplate.delete(dataBase);
-                System.out.println("Successfully deleted collection with ID: " + mainController.getCurrentCollection().getId() );
-            } catch (Exception e) {
-               printErrorTrace(e);
+                noteController.restTemplate.delete(dataBase);
+                System.out.println("Successfully deleted collection with ID: "
+                        + noteController.currentCollection.getId() );
+            }catch (Exception e) {
+                printErrorTrace(e);
             }
+            noteController.currentCollection = noteController.defaultCollection;
+            noteController.currentCollection.setId(noteController.defaultCollection.getId());
 
-            Collection cc = mainController.getDefaultCollection();
-            cc.setId(mainController.getDefaultCollection().getId());
-            mainController.setCurrentCollection(cc);
-
-            collectionUtilities.updatePrivateCollectionname();
-            mainController.refreshCollections();
-            uiUtilities.refreshNotes();
+            noteController.updatePrivateCollectionname();
+            noteController.refreshCollections();
+            noteController.refreshNotes();
         }
 
         System.out.println("\033[35mDeleted current collection! \033[0m");
