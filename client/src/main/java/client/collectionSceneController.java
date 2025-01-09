@@ -62,9 +62,33 @@ public class collectionSceneController {
 
     private Collection selectedCollection;
 
-    private NoteController noteController;
-
     private Boolean hasUnsavedChanges = false;
+
+
+    private CollectionUtilities collectionUtilities;
+    private MainController mainController;
+    private NoteUtilities noteUtilities;
+    private UiUtilities uiUtilities;
+
+    public collectionSceneController() {}
+
+    public void setupMainController(MainController mainController) {
+        this.mainController = mainController;
+    }
+
+    public void setupNoteUtilities(NoteUtilities noteUtilities) {
+        this.noteUtilities = noteUtilities;
+    }
+
+    public void setupUiUtilities(UiUtilities uiUtilities) {
+        this.uiUtilities = uiUtilities;
+    }
+
+    public void setupCollectionUtilities(CollectionUtilities collectionUtilities) {
+        this.collectionUtilities = collectionUtilities;
+    }
+
+
 
     /** <strong>Copy from NoteController, but for this scene</strong>
      * This method creates a warning that stays on the screen with the provided String.
@@ -88,10 +112,6 @@ public class collectionSceneController {
                 + " at line: " + stackTrace[2].getLineNumber());
     }
 
-    public void setNoteController(NoteController noteController) {
-        this.noteController = noteController;
-    }
-
     /**
      * updates the list of collections by getting all collections from the database
      * @return returns the length of all collections, which can then be used to update the selection model
@@ -100,11 +120,11 @@ public class collectionSceneController {
         System.out.println("\033[35m"+"Updated all collections!"+"\033[0m");
 
         collectionTableView.getItems().clear(); // clear items beforehand
-        Collection[] allCollections = noteController.getAllCollections();
+        Collection[] allCollections = collectionUtilities.getAllCollections();
         ObservableList<Collection> collectionList = FXCollections.observableArrayList(allCollections);
         collectionColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         collectionTableView.setItems(collectionList);
-        noteController.refreshCollections();
+        mainController.refreshCollections();
         return allCollections.length;
     }
 
@@ -141,7 +161,7 @@ public class collectionSceneController {
             }
             try {
                 String database = "http://localhost:8080/collections";
-                noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
+                mainController.restTemplate.postForObject(database, selectedCollection, Void.class);
             } catch (Exception e) {
                 printErrorTrace(e);
             }
@@ -202,7 +222,7 @@ public class collectionSceneController {
     void clickCreateCollectionButton() {
         // create new collection and update menu
         String name = "UntitledCollection";
-        Collection[] allCollections = noteController.getAllCollections();
+        Collection[] allCollections = collectionUtilities.getAllCollections();
 
         // make a new collection
         Collection c = new Collection();
@@ -218,7 +238,7 @@ public class collectionSceneController {
         // try posting to check for errors
         String dataBase = "http://localhost:8080/collections";
         try {
-            noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            mainController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
         } catch (Exception e) {
             printErrorTrace(e);
         }
@@ -236,30 +256,32 @@ public class collectionSceneController {
      */
     @FXML
     void clickDeleteCollectionButton() {
-        if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
+        if (Objects.equals(selectedCollection.getId(), mainController.getDefaultCollection().getId())){
             createWarning("Deleting default collection is not possible!");
         } else {
-            noteController.currentCollection = selectedCollection;
-            Note[] notes = noteController.getNotesCollection();
+            mainController.setCurrentCollection(selectedCollection);
+            Note[] notes = collectionUtilities.getNotesCollection();
             ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
             for(Note note : notesToDelete){
                 System.out.println(note.getId());
-                noteController.deleteNote(note);
+                noteUtilities.deleteNote(note);
             }
 
-            String dataBase = "http://localhost:8080/collections/" + noteController.currentCollection.getId();
+            String dataBase = "http://localhost:8080/collections/" + mainController.getCurrentCollection().getId();
             try {
-                noteController.restTemplate.delete(dataBase);
-                System.out.println("Successfully deleted collection with ID: " + noteController.currentCollection.getId() );
+                mainController.restTemplate.delete(dataBase);
+                System.out.println("Successfully deleted collection with ID: " + mainController.getCurrentCollection().getId() );
             } catch (Exception e) {
                printErrorTrace(e);
             }
-            noteController.currentCollection = noteController.defaultCollection;
-            noteController.currentCollection.setId(noteController.defaultCollection.getId());
 
-            noteController.updatePrivateCollectionname();
-            noteController.refreshCollections();
-            noteController.refreshNotes();
+            Collection cc = mainController.getDefaultCollection();
+            cc.setId(mainController.getDefaultCollection().getId());
+            mainController.setCurrentCollection(cc);
+
+            collectionUtilities.updatePrivateCollectionname();
+            mainController.refreshCollections();
+            uiUtilities.refreshNotes();
         }
 
         System.out.println("\033[35mDeleted current collection! \033[0m");
