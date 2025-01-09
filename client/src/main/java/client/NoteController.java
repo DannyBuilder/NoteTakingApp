@@ -126,7 +126,7 @@ public class NoteController {
     @FXML
     private Button collectionSettingsButton;
 
-    public String currentPortNumber = "8080";
+    protected String currentPortNumber = "8080";
 
     private int textFieldCounter;
     private boolean isEditing = false;
@@ -1059,7 +1059,6 @@ public class NoteController {
      */
     @FXML
     public void initialize() {
-        ArrayList<ServerItem> serverItems = ServerItem.readServerItems();
 
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 

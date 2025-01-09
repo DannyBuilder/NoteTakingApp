@@ -1,2 +1,2 @@
 MainServer 8080
-NotWorkingServer 9090
+NotWorkingServer 8090

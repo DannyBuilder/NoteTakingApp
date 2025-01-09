@@ -63,12 +63,12 @@ public class ServerItem {
                 }catch(Exception e){
                     checked = false;
                 }
-                ServerItem item = new ServerItem(parts[0], parts[1], checked);
+                ServerItem item = new ServerItem(parts[1], parts[0], checked);
                 String info = "not active";
                 if(checked) {
-                    info = "Avtive";
+                    info = "Active";
                 }
-                System.out.println(parts[1] + "   " + info);
+                System.out.println(parts[1] + "   " + info + "  " + parts[0]);
                 items.add(item);
             }
         } catch (FileNotFoundException e) {
@@ -76,5 +76,16 @@ public class ServerItem {
         }
 
         return items;
+    }
+
+    public static boolean isThisServerOnline(String port){
+        String database = "http://localhost:"+port+"/notes/healthCheck";
+        boolean checked;
+        try{
+            checked = Boolean.TRUE.equals(restTemplate.getForObject(database, Boolean.class));
+        }catch(Exception e){
+            checked = false;
+        }
+        return checked;
     }
 }
