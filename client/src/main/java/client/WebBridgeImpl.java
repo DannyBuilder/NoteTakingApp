@@ -4,17 +4,19 @@ import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
 
 public class WebBridgeImpl {
-    private final NoteController controller;
+    private final UiUtilities uiUtilities;
+    private final SearchUtilities searchUtilities;
 
-    public WebBridgeImpl(NoteController controller) {
-        this.controller = controller;
+    public WebBridgeImpl(UiUtilities uiUtilities, SearchUtilities searchUtilities) {
+        this.searchUtilities = searchUtilities;
+        this.uiUtilities = uiUtilities;
     }
 
     // Called when a tag is clicked
 
     public void onNoteLinkClicked(String noteTitle) {
         System.out.println("JS to Java bridge received title: " + noteTitle);
-        Platform.runLater(() -> controller.handleNoteLinkClick(noteTitle));
+        Platform.runLater(() -> uiUtilities.handleNoteLinkClick(noteTitle));
     }
 
     // Modify WebBridgeImpl to clear search and apply tag filter
@@ -23,25 +25,22 @@ public class WebBridgeImpl {
             String cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
 
             // If the tag is already selected, prevent unnecessary filtering
-            if (controller.selectedTags.contains(cleanTag)) {
+            if (searchUtilities.getSelectedTags().contains(cleanTag)) {
                 return;
             }
 
             // Locate an empty ComboBox or add a new one if necessary
-            ComboBox<String> targetComboBox = controller.tagComboBoxes.stream()
+            ComboBox<String> targetComboBox = searchUtilities.getTagComboBoxes().stream()
                     .filter(cb -> cb.getValue() == null)
                     .findFirst()
                     .orElseGet(() -> {
-                        controller.addTagComboBox();  // Add new ComboBox if none are available
-                        return controller.tagComboBoxes.get(controller.tagComboBoxes.size() - 1);
+                        searchUtilities.addTagComboBox();  // Add new ComboBox if none are available
+                        return searchUtilities.tagComboBoxes.get(searchUtilities.getTagComboBoxes().size() - 1);
                     });
 
             // Set the selected value and trigger UI update
             targetComboBox.setValue(cleanTag);
-            controller.handleTagSelection(targetComboBox);
+            searchUtilities.handleTagSelection(targetComboBox);
         });
     }
-
-
-
 }
