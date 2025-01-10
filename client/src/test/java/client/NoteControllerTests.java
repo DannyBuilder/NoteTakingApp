@@ -3,12 +3,11 @@ package client;
 import commons.Note;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-//import static client.NoteController.handleNumberAssigning;
+import static client.NoteController.handleNumberAssigning;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.*;
 
 public class NoteControllerTests {
-    /*
     private List<String> titlesWithPrompt;
     private NoteController noteController;
 
@@ -73,5 +72,4 @@ public class NoteControllerTests {
             assertEquals(NoteController.getAllNotes().getFirst().getText(), "[[new]] Note");
         }
     }
-     */
 }

@@ -35,14 +35,14 @@ public class Main extends Application {
 			return;
 		}
 
-		var note = FXML.load(MainController.class, "client", "scenes", "note.fxml");
+		var note = FXML.load(NoteController.class, "client", "scenes", "note.fxml");
 
 		var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
 		mainCtrl.initialize(primaryStage, note);
 
 		FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"));
 		Parent root = loader.load();  // Load the FXML file
-		MainController mainController = loader.getController();
+		NoteController noteController = loader.getController();
 
 		//RefreshThread refreshThread = new RefreshThread(noteController);
 
@@ -50,5 +50,7 @@ public class Main extends Application {
 			System.out.println("Window is closing...");
 			//refreshThread.stopThread();
 		});
+
+
 	}
 }
