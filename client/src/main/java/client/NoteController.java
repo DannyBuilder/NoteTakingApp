@@ -616,12 +616,13 @@ public class NoteController {
     public void clickCollectionSettings() {
         System.out.println("ccs");
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"), bundle);
             Parent root = loader.load();
             collectionSettingsButton.setDisable(true);
 
             collectionSceneController csc = loader.getController();
             csc.setNoteController(this);
+
 
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
@@ -1055,14 +1056,6 @@ public class NoteController {
         noteContainer.getSelectionModel().select(selectedNote);
     }
 
-//    /**
-//     * Load the appropriate resource bundle for the selected locale.
-//     */
-//    private void loadResourceBundle(Locale locale) {
-//        bundle = ResourceBundle.getBundle("languages", locale);
-//        currentLocale = locale;
-//    }
-//
     /**
      * Apply localized text to all FXML elements dynamically.
      */
@@ -1073,56 +1066,6 @@ public class NoteController {
         }
 
     }
-//
-//    @FXML
-//    public void switchToEnglish() {
-//        switchLanguage(new Locale("en", "UK"));
-//    }
-//
-//    @FXML
-//    public void switchToDutch() {
-//        switchLanguage(new Locale("nl", "NL"));
-//    }
-//    @FXML
-//    public void switchToGerman() {
-//        switchLanguage(new Locale("de", "DE"));
-//    }
-//
-//
-//    /**
-//     * Switch language dynamically and apply new localization to UI.
-//     */
-//    public void switchLanguage(Locale newLocale) {
-//        loadResourceBundle(newLocale);
-//        applyLocalizedText();
-//        saveLanguagePreference(newLocale);
-//    }
-//
-//    /**
-//     * Save the selected language in a config file.
-//     */
-//    private void saveLanguagePreference(Locale locale) {
-//        try (FileWriter writer = new FileWriter("config.properties")) {
-//            Properties props = new Properties();
-//            props.setProperty("language", locale.toString());
-//            props.store(writer, null);
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    /**
-//     * Load the previously selected language from the config file.
-//     */
-//    private Locale loadSavedLanguage() {
-//        try {
-//            ResourceBundle config = ResourceBundle.getBundle("config");
-//            String lang = config.getString("language");
-//            return Locale.forLanguageTag(lang.replace('_', '-'));
-//        } catch (Exception e) {
-//            return Locale.ENGLISH;
-//        }
-//    }
 
     /**
      * Load FXML with the selected resource bundle for localization.

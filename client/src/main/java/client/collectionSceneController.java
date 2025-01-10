@@ -17,10 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class collectionSceneController {
 
@@ -65,6 +62,11 @@ public class collectionSceneController {
     private NoteController noteController;
 
     private Boolean hasUnsavedChanges = false;
+
+    private ResourceBundle bundle;
+    private Locale currentLocale;
+
+
 
     /** <strong>Copy from NoteController, but for this scene</strong>
      * This method creates a warning that stays on the screen with the provided String.
@@ -116,6 +118,7 @@ public class collectionSceneController {
      */
     @FXML
     public void initialize() { // automatically invoked when FXML is loaded
+        // Load saved language
         collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null) {
                 selectedCollection = newValue;
@@ -268,5 +271,6 @@ public class collectionSceneController {
         collectionTableView.getSelectionModel().select(0); // select default
         updateCollectionsList();
     }
+
 
 }
