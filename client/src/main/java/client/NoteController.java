@@ -1063,45 +1063,16 @@ public class NoteController {
 //        currentLocale = locale;
 //    }
 //
-//    /**
-//     * Apply localized text to all FXML elements dynamically.
-//     */
-//    private void applyLocalizedText() {
-//        // Update all dynamically added ComboBoxes
-//        for (ComboBox<String> comboBox : tagComboBoxes) {
-//            comboBox.setPromptText(bundle.getString("combo.tag.prompt"));
-//        }
-//        if (searchField != null) {
-//            searchField.setPromptText(bundle.getString("search.keyword"));
-//        }
-//        if (notesColumn != null) {
-//            notesColumn.setText(bundle.getString("column.notes"));
-//        }
-//        if (filterText != null) {
-//            filterText.setText(bundle.getString("label.filter"));
-//        }
-//
-//        if (embedFileButton != null) {
-//            embedFileButton.setText(bundle.getString("button.embed.file"));
-//        }
-//
-//        if (saveNoteButton != null) {
-//            saveNoteButton.setText(bundle.getString("button.add.file"));
-//        }
-//        if (collectionMenu != null) {
-//            collectionMenu.setText(bundle.getString("menu.collection.all"));
-//        }
-//        if (clearTagsButton != null) {
-//            clearTagsButton.setText(bundle.getString("button.clear.tags"));
-//        }
-//        if (searchInAllCheckbox != null) {
-//            searchInAllCheckbox.setText(bundle.getString("checkbox.search.all"));
-//        }
-//        if (languageMenu != null)
-//        {
-//            languageMenu.setText(bundle.getString("menu.language"));
-//        }
-//    }
+    /**
+     * Apply localized text to all FXML elements dynamically.
+     */
+    private void applyLocalizedText() {
+        // Update all dynamically added ComboBoxes
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            comboBox.setPromptText(bundle.getString("combo.tag.prompt"));
+        }
+
+    }
 //
 //    @FXML
 //    public void switchToEnglish() {
@@ -1175,23 +1146,38 @@ public class NoteController {
         }
     }
 
+
+    /**
+     * Switch to English language.
+     */
     @FXML
     public void switchToEnglish() {
         Locale englishLocale = new Locale("en", "US");
         switchLanguage(englishLocale);
     }
 
+
+    /**
+     * Switch to Dutch language.
+     */
     @FXML
     public void switchToDutch() {
         Locale dutchLocale = new Locale("nl", "NL");
         switchLanguage(dutchLocale);
     }
 
+    /**
+     * Switch to German language.
+     */
     @FXML
     public void switchToGerman() {
         Locale germanLocale = new Locale("de", "DE");
         switchLanguage(germanLocale);
     }
+
+    /**
+     * Switch language dynamically and apply new localization to UI.
+     */
 
     public void switchLanguage(Locale newLocale) {
         if (currentLocale != null && currentLocale.equals(newLocale)) {
@@ -1219,6 +1205,9 @@ public class NoteController {
     }
 
 
+    /**
+     * Load the previously selected language from the config file.
+     */
     private Locale loadSavedLanguage() {
         try (InputStream input = new FileInputStream("config.properties")) {
             Properties props = new Properties();
@@ -1245,7 +1234,7 @@ public class NoteController {
 
 //        Locale savedLocale = loadSavedLanguage();
 //        loadResourceBundle(savedLocale);
-//        applyLocalizedText();
+        applyLocalizedText();
 
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 
