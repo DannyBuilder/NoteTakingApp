@@ -38,15 +38,20 @@ public class ConfigManager {
 
     /**
      * Gets the language code from the config.
-     * Default to "en" if not set.
+     * Defaults to "en" if not set.
+     *
+     * @return the language code from the configuration or "en" as default.
      */
+
     public static String getLanguage() {
         loadConfig();
         return properties.getProperty("language", "en");
     }
 
     /**
-     * Sets the language code and saves to file.
+     * Sets the language code and saves it to the configuration file.
+     *
+     * @param langCode the new language code to be set in the configuration.
      */
     public static void setLanguage(String langCode) {
         loadConfig();
