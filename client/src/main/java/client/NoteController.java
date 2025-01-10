@@ -1121,6 +1121,7 @@ public class NoteController {
     }
 
     /**
+     * @param newLocale The new locale to switch to.
      * Switch language dynamically and apply new localization to UI.
      */
 
