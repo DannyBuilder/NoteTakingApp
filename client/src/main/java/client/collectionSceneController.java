@@ -68,16 +68,26 @@ public class collectionSceneController {
 
 
 
-    /** <strong>Copy from NoteController, but for this scene</strong>
-     * This method creates a warning that stays on the screen with the provided String.
-     * @param s String text of a warning
+    /**
+     * This method creates a warning dialog using localized messages.
+     * @param messageKey The key for the message in the resource bundle.
      */
-    public void createWarning(String s){
+    public void createWarning(String messageKey) {
+        // Load the localized message from the resource bundle
+        String title = bundle.getString("warning_title");
+        String content = bundle.getString(messageKey);
+
         Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Warning");
-        alert.setContentText(s);
-        Optional<ButtonType> result = alert.showAndWait();
+        alert.setTitle(title);
+        alert.setContentText(content);
+        alert.showAndWait();
     }
+
+    public void setBundleAndLocale(ResourceBundle bundle, Locale currentLocale) {
+        this.bundle = bundle;
+        this.currentLocale = currentLocale;
+    }
+
 
     /**
      * Neatly prints the error from try-catches
@@ -185,12 +195,12 @@ public class collectionSceneController {
             if (!collectionNameBox.getText().equals(selectedCollection.getName()) || !collectionIdBox.getText().equals(String.valueOf(selectedCollection.getId()))) {
                 hasUnsavedChanges = true;
                 // > set save status text
-                saveStatusText.setText("Unsaved changes.");
+                saveStatusText.setText(bundle.getString("unsaved_changes"));
                 saveStatusText.setFill(Color.RED);
             } else {
                 hasUnsavedChanges = false;
 
-                saveStatusText.setText("Saved all changes.");
+                saveStatusText.setText(bundle.getString("saved_changes"));
                 saveStatusText.setFill(Color.GREEN);
             }
         }
@@ -241,7 +251,7 @@ public class collectionSceneController {
     @FXML
     void clickDeleteCollectionButton() {
         if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
-            createWarning("Deleting default collection is not possible!");
+            createWarning("delete_default_collection"); // Use the key from the ResourceBundle
         } else {
             noteController.currentCollection = selectedCollection;
             Note[] notes = noteController.getNotesCollection();
@@ -271,6 +281,9 @@ public class collectionSceneController {
         collectionTableView.getSelectionModel().select(0); // select default
         updateCollectionsList();
     }
+
+
+
 
 
 }

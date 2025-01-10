@@ -322,7 +322,7 @@ class TagTest {
 
         assertTrue(tag1.getNotes().contains(note), "Note should still be associated with the tag even if the tag list in note is null");
     }
-    
+
     @Test
     void testAddNullContent() {
         tag1.getContents().add(null);

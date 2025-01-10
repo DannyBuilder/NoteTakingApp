@@ -56,7 +56,7 @@
             <Pane layoutX="10.0" layoutY="149.0" prefHeight="26.0" prefWidth="290.0">
                <children>
                   <Button fx:id="saveButton" alignment="CENTER" layoutX="217.0" layoutY="30.0" mnemonicParsing="false" onAction="#saveNewOptions" text="%collection.button.save" />
-                  <Text fx:id="saveStatusText" fill="#00ff11" layoutX="90.0" layoutY="50.0" opacity="0.39" strokeType="OUTSIDE" strokeWidth="0.0" text="All Changes Saved" />
+                  <Text fx:id="saveStatusText" fill="#00ff11" layoutX="90.0" layoutY="50.0" opacity="0.39" strokeType="OUTSIDE" strokeWidth="0.0" text="%all_changes_saved" />
                </children>
             </Pane>
          </children>

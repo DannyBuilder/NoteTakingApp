@@ -617,10 +617,12 @@ public class NoteController {
         System.out.println("ccs");
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"), bundle);
+
             Parent root = loader.load();
             collectionSettingsButton.setDisable(true);
 
             collectionSceneController csc = loader.getController();
+            csc.setBundleAndLocale(bundle, currentLocale);
             csc.setNoteController(this);
 
 
