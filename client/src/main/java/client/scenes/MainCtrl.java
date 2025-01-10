@@ -1,6 +1,6 @@
 package client.scenes;
 
-import client.MainController;
+import client.NoteController;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -9,18 +9,18 @@ import javafx.util.Pair;
 public class MainCtrl {
 
     private Stage primaryStage;
-    private MainController mainController;
+    private NoteController noteController;
     private Scene overview;
     private AddQuoteCtrl addCtrl;
     private Scene add;
 
-    public void initialize(Stage primaryStage, Pair<MainController, Parent> overview) {
+    public void initialize(Stage primaryStage, Pair<NoteController, Parent> overview) {
         this.primaryStage = primaryStage;
-        this.mainController = overview.getKey();
+        this.noteController = overview.getKey();
         this.overview = new Scene(overview.getValue());
 
-        mainController.refreshNotes();
-        mainController.getSelectedNote();
+        noteController.refreshNotes();
+        noteController.getSelectedNote();
         showOverview();
         primaryStage.show();
     }
