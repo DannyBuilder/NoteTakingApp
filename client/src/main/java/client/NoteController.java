@@ -51,6 +51,8 @@ import org.commonmark.renderer.html.HtmlRenderer;
 
 public class NoteController {
 
+    public MenuButton languageMenu;
+    public Label filterText;
     @FXML
     private VBox rootVBox;
 
@@ -184,6 +186,10 @@ public class NoteController {
     private Button clearTagsButton;
     Set<String> selectedTags = new HashSet<>();
 
+
+    // Language
+    private ResourceBundle bundle;
+    private Locale currentLocale;
 
     /**
      * A getter of allNotes used for testing
@@ -612,12 +618,15 @@ public class NoteController {
     public void clickCollectionSettings() {
         System.out.println("ccs");
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"), bundle);
+
             Parent root = loader.load();
             collectionSettingsButton.setDisable(true);
 
             collectionSceneController csc = loader.getController();
+            csc.setBundleAndLocale(bundle, currentLocale);
             csc.setNoteController(this);
+
 
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
@@ -1054,13 +1063,127 @@ public class NoteController {
         noteContainer.getSelectionModel().select(selectedNote);
     }
 
+    /**
+     * Apply localized text to all FXML elements dynamically.
+     */
+    private void applyLocalizedText() {
+        // Update all dynamically added ComboBoxes
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            comboBox.setPromptText(bundle.getString("combo.tag.prompt"));
+        }
+
+    }
+
+    /**
+     * Load FXML with the selected resource bundle for localization.
+     */
+    private void loadFXMLWithBundle(Locale locale) {
+        try {
+            bundle = ResourceBundle.getBundle("languages", locale);
+            currentLocale = locale;
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"), bundle);
+            Parent loadedRoot = loader.load();
+
+            // Replace current scene with localized one
+            Stage stage = (Stage) rootVBox.getScene().getWindow();
+            stage.getScene().setRoot(loadedRoot);
+
+            saveLanguagePreference(locale);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    /**
+     * Switch to English language.
+     */
+    @FXML
+    public void switchToEnglish() {
+        Locale englishLocale = new Locale("en", "US");
+        switchLanguage(englishLocale);
+    }
+
+
+    /**
+     * Switch to Dutch language.
+     */
+    @FXML
+    public void switchToDutch() {
+        Locale dutchLocale = new Locale("nl", "NL");
+        switchLanguage(dutchLocale);
+    }
+
+    /**
+     * Switch to German language.
+     */
+    @FXML
+    public void switchToGerman() {
+        Locale germanLocale = new Locale("de", "DE");
+        switchLanguage(germanLocale);
+    }
+
+    /**
+     * @param newLocale The new locale to switch to.
+     * Switch language dynamically and apply new localization to UI.
+     */
+
+    public void switchLanguage(Locale newLocale) {
+        if (currentLocale != null && currentLocale.equals(newLocale)) {
+            System.out.println("Language is already set to " + newLocale);
+            return;
+        }
+        currentLocale = newLocale; // Update the current locale
+        saveLanguagePreference(newLocale); // Save new locale preference
+
+        loadFXMLWithBundle(newLocale); // Reloads FXML and sets the new locale
+    }
+
+
+    /**
+     * Save the selected language in a config file.
+     */
+    private void saveLanguagePreference(Locale locale) {
+        try (FileWriter writer = new FileWriter("config.properties")) {
+            Properties props = new Properties();
+            props.setProperty("language", locale.toString());
+            props.store(writer, null);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    /**
+     * Load the previously selected language from the config file.
+     */
+    private Locale loadSavedLanguage() {
+        try (InputStream input = new FileInputStream("config.properties")) {
+            Properties props = new Properties();
+            props.load(input);
+            String lang = props.getProperty("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (IOException e) {
+            return Locale.ENGLISH; // Fallback to English
+        }
+    }
 
     /**
      * This is ran when the NoteController is initialised.
      * The app is loaded, refreshed and everything is fetched
      */
     @FXML
-    public void initialize() {
+    public void initialize() {// Load the saved language for the initial state
+        Locale savedLocale = loadSavedLanguage();
+        bundle = ResourceBundle.getBundle("languages", savedLocale);
+        currentLocale = savedLocale;
+
+
+//        Locale savedLocale = loadSavedLanguage();
+//        loadResourceBundle(savedLocale);
+        applyLocalizedText();
 
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 
@@ -1163,7 +1286,7 @@ public class NoteController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception _) {
+                } catch (Exception e) {
                 }
             }
         });
@@ -1759,7 +1882,7 @@ public class NoteController {
      */
     void addTagComboBox() {
         ComboBox<String> tagComboBox = new ComboBox<>(allTags);
-        tagComboBox.setPromptText("Select Tag");
+//        tagComboBox.setPromptText(bundle.getString("combo.tag.prompt"));  // Localized prompt text
         tagComboBox.setOnAction(event -> handleTagSelection(tagComboBox));
 
         tagContainer.getChildren().add(tagComboBox);

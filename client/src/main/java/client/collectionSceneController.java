@@ -24,12 +24,13 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
 import java.util.ResourceBundle;
 
+
+import java.util.*;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-
 import static client.Main.INJECTOR;
 
 
@@ -82,21 +83,33 @@ public class collectionSceneController{
 
     private Boolean hasUnsavedChanges = false;
 
+    private ResourceBundle bundle;
+    private Locale currentLocale;
     private Boolean isChosenServerOnline = true;
 
     private String portOfServerInCheck;
 
 
-    /** <strong>Copy from NoteController, but for this scene</strong>
-     * This method creates a warning that stays on the screen with the provided String.
-     * @param s String text of a warning
+    /**
+     * This method creates a warning dialog using localized messages.
+     * @param messageKey The key for the message in the resource bundle.
      */
-    public void createWarning(String s){
+    public void createWarning(String messageKey) {
+        // Load the localized message from the resource bundle
+        String title = bundle.getString("warning_title");
+        String content = bundle.getString(messageKey);
+
         Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Warning");
-        alert.setContentText(s);
-        Optional<ButtonType> result = alert.showAndWait();
+        alert.setTitle(title);
+        alert.setContentText(content);
+        alert.showAndWait();
     }
+
+    public void setBundleAndLocale(ResourceBundle bundle, Locale currentLocale) {
+        this.bundle = bundle;
+        this.currentLocale = currentLocale;
+    }
+
 
     /**
      * Neatly prints the error from try-catches
@@ -137,6 +150,7 @@ public class collectionSceneController{
      * initialise method for setting up listeners that listen for: <br>
      * - changing data test by client  <br>
      * - selecting the correct collection
+     * @noinspection checkstyle:LambdaParameterName
      */
     @FXML
     public void initialize() {// automatically invoked when FXML is loaded
@@ -152,13 +166,13 @@ public class collectionSceneController{
             keyBoardShortcuts(event);
         });
 
-        collectionTableView.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
+        collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null) {
                 selectedCollection = newValue;
                 showSelectedCollectionData();
             }
         });
-        collectionNameBox.textProperty().addListener((_, _, _) -> {
+        collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
             // Call the method whenever the text changes
             updateSaveStatus();
         });
@@ -299,12 +313,12 @@ public class collectionSceneController{
                     || !collectionIdBox.getText().equals(String.valueOf(selectedCollection.getId()))) {
                 hasUnsavedChanges = true;
                 // > set save status text
-                saveStatusText.setText("Unsaved changes.");
+                saveStatusText.setText(bundle.getString("unsaved_changes"));
                 saveStatusText.setFill(Color.RED);
             } else {
                 hasUnsavedChanges = false;
 
-                saveStatusText.setText("Saved all changes.");
+                saveStatusText.setText(bundle.getString("saved_changes"));
                 saveStatusText.setFill(Color.GREEN);
             }
         }
@@ -357,7 +371,7 @@ public class collectionSceneController{
     @FXML
     void clickDeleteCollectionButton() {
         if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
-            createWarning("Deleting default collection is not possible!");
+            createWarning("delete_default_collection"); // Use the key from the ResourceBundle
         } else {
             noteController.currentCollection = selectedCollection;
             Note[] notes = noteController.getNotesCollection();

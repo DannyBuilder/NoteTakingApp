@@ -229,6 +229,151 @@ class TagTest {
         assertTrue(tag1.getNotes().isEmpty());
     }
 
+    @Test
+    void testEqualityWithDifferentIds() {
+        tag1.setId(1L);
+        tag2.setId(2L);
+        assertNotEquals(tag1, tag2, "Tags with different IDs should not be equal");
+    }
+
+    @Test
+    void testSetNullContents() {
+        tag1.setContents(null);
+        assertNull(tag1.getContents(), "Contents should be null after setting null");
+    }
+
+    @Test
+    void testSetNullNotes() {
+        tag1.setNotes(null);
+        assertNull(tag1.getNotes(), "Notes should be null after setting null");
+    }
+
+    @Test
+    void testEmptyContentsByDefault() {
+        assertTrue(tag1.getContents().isEmpty(), "Contents should be empty by default");
+    }
+
+    @Test
+    void testEmptyNotesByDefault() {
+        assertTrue(tag1.getNotes().isEmpty(), "Notes should be empty by default");
+    }
+
+    @Test
+    void testAddDuplicateContent() {
+        Content content = new Content();
+        content.setText("Duplicate Content");
+
+        tag1.getContents().add(content);
+        tag1.getContents().add(content);
+
+        assertEquals(1, tag1.getContents().size(), "Duplicate content should not increase the size of contents");
+    }
+
+    @Test
+    void testAddDuplicateNote() {
+        Note note = new Note();
+        note.setTitle("Duplicate Note");
+
+        tag1.getNotes().add(note);
+        tag1.getNotes().add(note);
+
+        assertEquals(1, tag1.getNotes().size(), "Duplicate note should not increase the size of notes");
+    }
+
+    @Test
+    void testContentsAndNotesAreIndependent() {
+        Content content = new Content();
+        Note note = new Note();
+
+        tag1.getContents().add(content);
+        tag1.getNotes().add(note);
+
+        assertEquals(1, tag1.getContents().size(), "Adding a note should not affect contents");
+        assertEquals(1, tag1.getNotes().size(), "Adding a content should not affect notes");
+    }
+
+    @Test
+    void testToStringWithNullFields() {
+        Tag tagWithNullFields = new Tag();
+        tagWithNullFields.setName(null);
+        tagWithNullFields.setColor(null);
+        String expected = "Tag{id=null, name='null', color='null'}";
+        assertEquals(expected, tagWithNullFields.toString(), "toString should handle null fields correctly");
+    }
+
+    @Test
+    void testAddContentWithNullTag() {
+        Content content = new Content();
+        content.setText("Null Tag Test");
+
+        tag1.getContents().add(content);
+        content.setTags(null);
+
+        assertTrue(tag1.getContents().contains(content), "Content should still be associated with the tag even if the tag list in content is null");
+    }
+
+    @Test
+    void testAddNoteWithNullTag() {
+        Note note = new Note();
+        note.setTitle("Null Tag Test");
+
+        tag1.getNotes().add(note);
+        note.setTags(null);
+
+        assertTrue(tag1.getNotes().contains(note), "Note should still be associated with the tag even if the tag list in note is null");
+    }
+
+    @Test
+    void testAddNullContent() {
+        tag1.getContents().add(null);
+        assertTrue(tag1.getContents().contains(null), "Null content should be allowed in the contents set");
+    }
+
+    @Test
+    void testAddNullNote() {
+        tag1.getNotes().add(null);
+        assertTrue(tag1.getNotes().contains(null), "Null note should be allowed in the notes set");
+    }
+
+    @Test
+    void testEqualsWithSameReference() {
+        assertEquals(tag1, tag1, "A tag should be equal to itself");
+    }
+
+    @Test
+    void testEqualsWithDifferentObjectTypes() {
+        String otherObject = "Not a Tag";
+        assertNotEquals(tag1, otherObject, "A tag should not be equal to an object of a different type");
+    }
+
+    @Test
+    void testHashCodeConsistency() {
+        tag1.setId(123L);
+        tag1.setName("Consistent Tag");
+        tag1.setColor("Consistent Color");
+
+        int hashCode1 = tag1.hashCode();
+        int hashCode2 = tag1.hashCode();
+
+        assertEquals(hashCode1, hashCode2, "Hash code should be consistent across multiple invocations");
+    }
+
+    @Test
+    void testContentsAndNotesDoNotAffectHashCode() {
+        tag1.setId(123L);
+        tag1.setName("Test Tag");
+        tag1.setColor("Test Color");
+
+        int hashCodeBefore = tag1.hashCode();
+
+        Content content = new Content();
+        Note note = new Note();
+        tag1.getContents().add(content);
+        tag1.getNotes().add(note);
+
+        int hashCodeAfter = tag1.hashCode();
+        assertEquals(hashCodeBefore, hashCodeAfter, "Adding contents or notes should not affect the hash code");
+    }
 
 
 
