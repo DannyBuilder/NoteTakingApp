@@ -57,9 +57,6 @@ public class NoteController {
     private VBox rootVBox;
 
     @FXML
-    private TextArea collectionText;
-
-    @FXML
     private Button arrowDown;
 
     @FXML
@@ -224,9 +221,10 @@ public class NoteController {
 
     /**
      * This method creates a popup with a given text and yes / no choice options
+     * @param text text which should be included in the popup
      * @return choice - boolean choice
      */
-    private boolean createPopup(String text){
+    public boolean createPopup(String text){
         choice = false;
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
@@ -451,7 +449,7 @@ public class NoteController {
 
     /**
      * This method is used to handle moving a note to a different collection
-     * @param selectedCollection
+     * @param selectedCollection collection that was selected
      */
     private void handleMovingNote(Collection selectedCollection){
         String dataBaseDel = "http://localhost:"+currentPortNumber+"/collections/" +
@@ -471,37 +469,6 @@ public class NoteController {
         refreshNotes();
     }
 
-    @FXML
-    public void clickDeleteCollection(){
-        if(currentCollection.getId() == defaultCollection.getId()){
-            createWarning("Deleting default collection is not possible!");
-        }else{
-            boolean choice = createPopup("Do you want to delete collection" + "\n\"" +
-                    currentCollection.getName() + "\"?");
-            if (choice){
-                Note[] notes = getNotesCollection();
-                ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
-                for(Note note : notesToDelete){
-                    System.out.println(note.getId());
-                    deleteNote(note);
-                }
-                System.out.println("We have an arror here!");
-                String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId();
-                try {
-                    restTemplate.delete(dataBase);
-                    System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
-                } catch (Exception e) {
-                    logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
-                }
-                currentCollection = defaultCollection;
-                currentCollection.setId(defaultCollection.getId());
-                collectionMenu.setText(currentCollection.getName());
-                refreshCollections();
-                refreshNotes();
-            }
-        }
-    }
-
     /** Called by collectionSceneController, in order to minimise having to make variable public
      * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
      * By deleting a collection all notes within that collection are lost.
@@ -510,37 +477,6 @@ public class NoteController {
         collectionMenu.setText(currentCollection.getName());
     }
 
-
-
-    /**
-     * This method takes the text from
-     * the collectionText component and creates
-     * new empty collection with the name that was specified
-     * in this component.
-     */
-    @FXML
-    public void clickNewCollection() {
-        String name = generateNewName(collectionText.getText());
-
-        if(name.trim().equals(defaultCollectionName)) {
-            System.out.println("Cant name a collection ALL");
-            createWarning("Cant name a collection ALL");
-        }
-        else{
-            Collection c = new Collection();
-            c.setName(name);
-            List<Note> notes = new ArrayList<>();
-            c.setNotes(notes);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
-
-            String dataBase = "http://localhost:"+currentPortNumber+"/collections";
-            restTemplate.postForObject(dataBase,requestEntity, Void.class);
-            refreshNotes();
-        }
-    }
 
     /**
      * This method moves a note one place down in the collection list
@@ -757,8 +693,13 @@ public class NoteController {
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
-        String dataBase = "http://localhost:"+currentPortNumber+"/collections";
-        return restTemplate.getForObject(dataBase, Collection[].class);
+        if (currentPortNumber != null){
+            String dataBase = "http://localhost:"+currentPortNumber+"/collections";
+            return restTemplate.getForObject(dataBase, Collection[].class);
+        } else {
+            String dataBase = "http://localhost:8080/collections";
+            return restTemplate.getForObject(dataBase, Collection[].class);
+        }
     }
 
 
@@ -830,10 +771,13 @@ public class NoteController {
                 .filter(collection -> collection.contains(prompt)).toList());
         List<String> titlesBeingPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
                 .filter(collection -> collection.equals(prompt)).toList());
-        if(titlesBeingPrompt.size() == 1 || !titlesWithPrompt.contains(prompt)){
-            return prompt;
+        // If the prompt is already taken (exact match exists), handle the numbering
+        if (titlesBeingPrompt.size() > 0) {
+            return handleNumberAssigning(prompt, titlesWithPrompt);
         }
-        return handleNumberAssigning(prompt, titlesWithPrompt);
+
+        // If the prompt isn't taken or if no collection contains it, return the prompt as is
+        return prompt;
     }
 
     public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
@@ -944,7 +888,7 @@ public class NoteController {
             collectionColumn.setVisible(true);
         }
 
-        System.out.println("Notes refreshed");
+        //System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
 
         List<Note> noteList;
@@ -1002,7 +946,11 @@ public class NoteController {
      */
     public Note[] getNotesCollection(){
         String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes";
-        return restTemplate.getForObject(dataBase, Note[].class);
+        if (currentCollection != null && currentCollection.getId() != 0){
+            return restTemplate.getForObject(dataBase, Note[].class);
+        }
+        System.out.println("NAME: " + currentCollection.getName());
+        return restTemplate.getForObject("http://localhost:"+currentPortNumber+"/collections/1/notes", Note[].class);
     }
 
     /**
