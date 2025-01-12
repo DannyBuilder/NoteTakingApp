@@ -1115,13 +1115,6 @@ public class NoteController {
                 }
             }
 
-            // Log notes for debugging
-            for (Note note : noteContainer.getItems()) {
-                System.out.println("Note Title: " + note.getTitle());
-                System.out.println("Description: " + note.getText());
-                System.out.println("--------------------------");
-            }
-
         } catch (IOException e) {
             e.printStackTrace();
         }
