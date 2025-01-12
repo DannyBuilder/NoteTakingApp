@@ -126,7 +126,7 @@ public class NoteController {
     @FXML
     private Button collectionSettingsButton;
 
-    protected String currentPortNumber = "8090";
+    protected String currentPortNumber = "8080";
 
     private int textFieldCounter;
     private boolean isEditing = false;
@@ -632,10 +632,7 @@ public class NoteController {
                 System.out.println("Second scene is closed.");
                 collectionSettingsButton.setDisable(false);
                 System.out.println(currentPortNumber);
-                //collectionMenu.getItems().clear();
-                //noteContainer.getItems().clear();
-                //refreshCollections();
-                //refreshNotes();
+                refreshCollections();
             });
 
             csc.updateCollectionsList(); // show all collections in menu before launch.

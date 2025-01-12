@@ -1,2 +1,3 @@
 MainServer 8080
-NotWorkingServer 8090
+SecondServer 8090
+ThirdServer 8070
