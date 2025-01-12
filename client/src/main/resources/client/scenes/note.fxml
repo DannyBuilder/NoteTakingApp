@@ -86,7 +86,7 @@
                                 <Font name="Bauhaus 93" size="15.0" />
                             </font>
                         </Button>
-                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="🖍" textAlignment="CENTER">
+                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="📝" textAlignment="CENTER">
                             <font>
                                 <Font name="Arial Bold" size="13.0" />
                             </font>
@@ -115,8 +115,8 @@
                         <AnchorPane id="Content" minHeight="-1.0" minWidth="-1.0" prefHeight="476.0" prefWidth="442.0">
                             <children>
                                 <Group layoutY="-1.0" />
-                                <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="109.0" prefHeight="483.0" prefWidth="666.0" promptText="This is a new note..." AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-                                <Label fx:id="titleLabel" alignment="CENTER" layoutX="40.0" layoutY="62.0" prefHeight="50.0" prefWidth="323.0" textAlignment="CENTER">
+                                <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="139.0" prefHeight="453.0" prefWidth="443.0" promptText="This is a new note..." AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
+                                <Label fx:id="titleLabel" alignment="CENTER" layoutX="5.0" layoutY="88.0" prefHeight="50.0" prefWidth="431.0" textAlignment="CENTER">
                                     <font>
                                         <Font name="Book Antiqua Bold" size="37.0" />
                                     </font>
@@ -124,34 +124,32 @@
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
 
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
-                                <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="add file" />
+                                <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="📎" />
                                 <ListView fx:id="embeddedFilesList" layoutX="4.0" layoutY="484.0" prefHeight="96.0" prefWidth="425.0" />
 
-                                <HBox layoutX="-1.0" layoutY="13.0" prefHeight="40.0" prefWidth="435.0" spacing="10.0" />
+                                <HBox layoutX="9.0" layoutY="55.0" prefHeight="40.0" prefWidth="435.0" spacing="10.0">
+                                    <children>
+                                        <Label contentDisplay="BOTTOM" prefHeight="40.0" prefWidth="42.0" text="Filter by Tag:" wrapText="true" />
+
+                                        <!-- Scrollable area for tag ComboBoxes -->
+                                        <ScrollPane fitToHeight="true" fitToWidth="false" hbarPolicy="ALWAYS" prefHeight="40.0" prefWidth="281.0">
+                                            <content>
+                                                <HBox fx:id="tagContainer" spacing="5.0" />
+                                            </content>
+                                        </ScrollPane>
+
+                                        <!-- Clear Tags Button (always visible) -->
+                                        <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearAllTags" style="-fx-background-color: transparent;" text="Clear Tags" underline="true" />
+                                    </children>
+                                </HBox>
 
                                 <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="Search in all collections" visible="false" />
-                                  <Label contentDisplay="BOTTOM" layoutX="9.0" layoutY="8.0" prefHeight="40.0" prefWidth="42.0" text="Filter by Tag:" wrapText="true" />
-
-                                  <!-- Scrollable area for tag ComboBoxes -->
-                                  <ScrollPane fitToHeight="true" fitToWidth="false" hbarPolicy="ALWAYS" layoutX="59.0" layoutY="13.0" prefHeight="40.0" prefWidth="281.0">
-                                      <content>
-                                          <HBox fx:id="tagContainer" spacing="5.0" />
-                                      </content>
-                                  </ScrollPane>
-
-                                  <!-- Clear Tags Button (always visible) -->
-                                  <Button fx:id="clearTagsButton" layoutX="346.0" layoutY="21.0" mnemonicParsing="false" onAction="#clearAllTags" style="-fx-background-color: transparent;" text="Clear Tags" underline="true" />
-                        <MenuButton fx:id="colorButton" layoutX="365.0" layoutY="76.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
+                        <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
                           <items>
                             <MenuItem mnemonicParsing="false" text="Action 1" />
                             <MenuItem mnemonicParsing="false" text="Action 2" />
                           </items>
                         </MenuButton>
-                        <Button fx:id="refreshButton" alignment="CENTER" contentDisplay="CENTER" layoutX="5.0" layoutY="70.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#refreshNotes" prefHeight="33.0" prefWidth="33.0" text="🔄" textAlignment="CENTER">
-                           <font>
-                              <Font name="Arial" size="14.0" />
-                           </font>
-                        </Button>
                             </children>
                         </AnchorPane>
                     </content>
