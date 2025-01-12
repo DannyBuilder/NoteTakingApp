@@ -33,7 +33,6 @@ import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
 
-
 public class collectionSceneController{
 
     @FXML
@@ -163,7 +162,13 @@ public class collectionSceneController{
 
 
         rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            keyBoardShortcuts(event);
+            if (collectionNameBox.isFocused() && event.getCode() == KeyCode.ENTER) {
+                serverMenuDropdown.requestFocus();
+            } else if (collectionNameBox.isFocused() && event.getCode() != KeyCode.ENTER){
+                // do nothing
+            } else {
+                keyBoardShortcuts(event);
+            }
         });
 
         collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -173,7 +178,9 @@ public class collectionSceneController{
             }
         });
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
-            // Call the method whenever the text changes
+           if (newValue.length() > 21) {
+               collectionNameBox.setText(oldValue);
+           }
             updateSaveStatus();
         });
         updateServersMenu();
@@ -217,7 +224,7 @@ public class collectionSceneController{
         } else if (event.getCode() == KeyCode.MINUS){ // to delete a collection
             clickDeleteCollectionButton();
             event.consume();
-        } 
+        }
         else{
             keyBoardShortcutsBugs(event);
         }
@@ -246,6 +253,22 @@ public class collectionSceneController{
     }
 
     /**
+     * Function that checks whether a collection name has already been taken, and if it is; returns true.
+     * If it is not taken; false
+     * @param name The name of the collection which should be compared with
+     * @return returns true/false
+     */
+    private boolean checkForExistingCollectionName(String name){
+        Collection[] allCollections = noteController.getAllCollections();
+        for (Collection collection : allCollections) {
+            if (collection.getName().equals(name.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Saves the new options to the database, in order to change Collection names.
      */
     @FXML
@@ -254,11 +277,20 @@ public class collectionSceneController{
 
         if(isChosenServerOnline) {
             if (hasUnsavedChanges) {
-                String newName = collectionNameBox.getText();
+                String newName = collectionNameBox.getText().trim();
                 selectedCollection.setName(newName);
+
+                // check if there is no collection selected (for some reason)
                 if (selectedCollection == null) {
                     printErrorTrace(new IllegalArgumentException("Current collection is null"));
                 }
+
+                // check if said collection name is empty or already taken
+                if (newName.isEmpty() || checkForExistingCollectionName(newName)) {
+                    createWarning("Name has been taken or is empty!");
+                    return;
+                }
+
                 try {
                     String database = "http://localhost:" + noteController.currentPortNumber+"/collections";
                     noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
@@ -329,23 +361,18 @@ public class collectionSceneController{
      */
     @FXML
     void clickCreateCollectionButton() {
-
-        System.out.println("\nNewCollectionController!!!\n");
-        // create new collection and update menu
         String name = noteController.generateNewName("Untitled Collection");
 
         if(name.trim().equals(noteController.defaultCollectionName)) {
-            System.out.println("Cant name a collection ALL");
             createWarning("Cant name a collection ALL");
         }
         else{
             Collection[] allCollections = noteController.getAllCollections();
 
-            // make a new collection
+            // make a new collection, and set it's name
             Collection c = new Collection();
             c.setName(name);
-            List<Note> notes = new ArrayList<>();
-            c.setNotes(notes);
+            c.setNotes(new ArrayList<>());
 
             // adding httpHeaders (done before) to stop big errors from happening
             HttpHeaders headers = new HttpHeaders();
@@ -380,6 +407,9 @@ public class collectionSceneController{
         if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
             createWarning("delete_default_collection"); // Use the key from the ResourceBundle
         } else {
+            if (selectedCollection == null) {
+                createWarning("selected_collection_null");
+            }
             boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
                     selectedCollection.getName() + "\"?");
             if(choice){
@@ -387,7 +417,6 @@ public class collectionSceneController{
                 Note[] notes = noteController.getNotesCollection();
                 ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
                 for(Note note : notesToDelete){
-                    System.out.println(note.getId());
                     noteController.deleteNote(note);
                 }
 
@@ -425,6 +454,11 @@ public class collectionSceneController{
         }
     }
 
+    /**
+     *
+     * @param port port that should be changed to
+     * @param name name of the port
+     */
     private void handleServerClick(String port, String name) {
         System.out.println(port + " " + name);
         serverMenuDropdown.setText(name);

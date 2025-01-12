@@ -448,7 +448,7 @@ public class NoteController {
 
     /**
      * This method is used to handle moving a note to a different collection
-     * @param selectedCollection
+     * @param selectedCollection collection that was selected
      */
     private void handleMovingNote(Collection selectedCollection){
         String dataBaseDel = "http://localhost:"+currentPortNumber+"/collections/" +
@@ -466,37 +466,6 @@ public class NoteController {
         temp.setPosition(selectedCollection.getNotes().size() +  1);
         updateNoteInDatabase(temp);
         refreshNotes();
-    }
-
-    @FXML
-    public void clickDeleteCollection(){
-        if(currentCollection.getId() == defaultCollection.getId()){
-            createWarning("Deleting default collection is not possible!");
-        }else{
-            boolean choice = createPopup("Do you want to delete collection" + "\n\"" +
-                    currentCollection.getName() + "\"?");
-            if (choice){
-                Note[] notes = getNotesCollection();
-                ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
-                for(Note note : notesToDelete){
-                    System.out.println(note.getId());
-                    deleteNote(note);
-                }
-                System.out.println("We have an arror here!");
-                String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId();
-                try {
-                    restTemplate.delete(dataBase);
-                    System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
-                } catch (Exception e) {
-                    logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
-                }
-                currentCollection = defaultCollection;
-                currentCollection.setId(defaultCollection.getId());
-                collectionMenu.setText(currentCollection.getName());
-                refreshCollections();
-                refreshNotes();
-            }
-        }
     }
 
     /** Called by collectionSceneController, in order to minimise having to make variable public
