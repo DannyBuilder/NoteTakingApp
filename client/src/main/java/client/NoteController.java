@@ -887,7 +887,6 @@ public class NoteController {
         } else {
             collectionColumn.setVisible(true);
         }
-
         //System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
 
@@ -917,6 +916,7 @@ public class NoteController {
         } else {
             loadContentIntoWebView("");  // Clear the WebView if there are no notes
         }
+
 
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
@@ -1027,20 +1027,46 @@ public class NoteController {
      */
     private void loadFXMLWithBundle(Locale locale) {
         try {
+            // Load the new bundle and FXML
             bundle = ResourceBundle.getBundle("languages", locale);
             currentLocale = locale;
 
             FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"), bundle);
             Parent loadedRoot = loader.load();
 
-            // Replace current scene with localized one
+            // Replace current scene with the localized one
             Stage stage = (Stage) rootVBox.getScene().getWindow();
             stage.getScene().setRoot(loadedRoot);
 
+            // Get the controller of the newly loaded FXML
+            NoteController newController = loader.getController();
+
+            // Transfer necessary state to the new controller
+            newController.setStateFromOldController(this);
+
+            // Save language preference
             saveLanguagePreference(locale);
 
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    public void setStateFromOldController(NoteController oldController) {
+        this.selectedNote = oldController.selectedNote;
+        this.currentCollection = oldController.currentCollection;
+        this.allNotes = oldController.allNotes;
+        this.defaultCollection = oldController.defaultCollection;
+        this.currentLocale = oldController.currentLocale;
+        this.bundle = oldController.bundle;
+        this.restTemplate = oldController.restTemplate;
+
+        // Restore the selected note in the UI
+        if (selectedNote != null) {
+            noteContainer.getSelectionModel().select(selectedNote);
+            titleLabel.setText(selectedNote.getTitle());
+            descriptionTextBox.setText(selectedNote.getText());
+            refreshTagsAndPreview();
         }
     }
 
@@ -1083,11 +1109,30 @@ public class NoteController {
             System.out.println("Language is already set to " + newLocale);
             return;
         }
+
+        // Save the currently selected note
+        Note previouslySelectedNote = selectedNote;
+
         currentLocale = newLocale; // Update the current locale
         saveLanguagePreference(newLocale); // Save new locale preference
 
-        loadFXMLWithBundle(newLocale); // Reloads FXML and sets the new locale
+        // Reload the FXML with the new language
+        loadFXMLWithBundle(newLocale);
+
+        // Restore the selected note after reloading the UI
+        if (previouslySelectedNote != null) {
+            selectedNote = previouslySelectedNote;
+
+            // Ensure UI elements are updated with the selected note
+            noteContainer.getSelectionModel().select(selectedNote); // Re-select the note in the table
+            titleLabel.setText(selectedNote.getTitle()); // Update the title label
+            descriptionTextBox.setText(selectedNote.getText()); // Update the description text area
+
+            // Refresh tags and WebView content for the selected note
+            refreshTagsAndPreview();
+        }
     }
+
 
 
     /**
@@ -1124,10 +1169,10 @@ public class NoteController {
      */
     @FXML
     public void initialize() {// Load the saved language for the initial state
+
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
-
 
 //        Locale savedLocale = loadSavedLanguage();
 //        loadResourceBundle(savedLocale);
@@ -1224,6 +1269,16 @@ public class NoteController {
             embeddedFilesList.setVisible(noteSelected);
         });
 
+        noteContainer.getSelectionModel().selectedItemProperty().addListener((observable, oldNote, newNote) -> {
+            if (newNote != null) {
+                selectedNote = newNote;
+                titleLabel.setText(newNote.getTitle()); // Load selected note's title
+                descriptionTextBox.setText(newNote.getText()); // Load selected note's text
+                refreshEmbeddedFiles();
+            }
+        });
+
+
         // Initially hide the file-related UI elements
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
@@ -1238,6 +1293,7 @@ public class NoteController {
                 }
             }
         });
+
 
         // Setup the tag filter
         initializeTags();
