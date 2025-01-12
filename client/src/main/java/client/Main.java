@@ -21,7 +21,7 @@ import client.RefreshThread;
 
 public class Main extends Application {
 
-	private static final Injector INJECTOR = createInjector(new MyModule());
+	static final Injector INJECTOR = createInjector(new MyModule());
 	private static final MyFXML FXML = new MyFXML(INJECTOR);
 	private RefreshThread refreshThread;
 
@@ -49,7 +49,6 @@ public class Main extends Application {
 
 
 
-		//RefreshThread refreshThread = new RefreshThread(noteController);
 
 		primaryStage.setOnCloseRequest(event -> {
 			System.out.println("Window is closing...");

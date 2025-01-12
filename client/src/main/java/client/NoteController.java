@@ -932,6 +932,7 @@ public class NoteController {
      * This method accepts a list of titles and prints them out as
      * labels into the NotesContainer when the refresh button is clicked
      */
+    @FXML
     public void refreshNotes() {
         if (searchField.getText().isEmpty()) {
             collectionColumn.setVisible(false);
@@ -1196,7 +1197,6 @@ public class NoteController {
         //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
-        setMarkDownTutorial();
         setupKeybindListener();
         searchInAllCheckbox.setOnAction(event -> filterNotes());
         // Listen for changes in the search field
@@ -1243,21 +1243,24 @@ public class NoteController {
                             UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
                             undoList.add(undoAction);
                         }
-                        selectedNote.setText(newValue);  // Update note text immediately in memory
-                        saveNoteToDatabase();            // Save to database
-                        refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                         if(textFieldCounter >= 10){
                             int x = 0;
-                            while(x < 5 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
+                            while(x < 4 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
                                     && undoList.get(undoList.size() - 2) instanceof undoTyping){
                                 undoList.removeLast();
                                 x ++;
                             }
+                            x ++;
                             UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
+                            undoList.removeLast();
                             undoList.add(undoMore);
                             textFieldCounter = 0;
                         }
                     }
+                    assert selectedNote != null;
+                    selectedNote.setText(newValue);  // Update note text immediately in memory
+                    saveNoteToDatabase();            // Save to database
+                    refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
 
         // Add listener to note selection to toggle file UI elements
@@ -1297,8 +1300,14 @@ public class NoteController {
         initializeColors();
         readSavedColor();
         searchField.requestFocus();
+        setMarkDownTutorial();
     }
 
+    /**
+     * This method handles some of the keyboard shortcuts such as moving from the search bar to
+     * the notes, from the  notes to add button.
+     * @param event A button clicked on the keyboard
+     */
     private void keyBoardShortcuts(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE) {
             searchField.requestFocus();
@@ -1307,6 +1316,11 @@ public class NoteController {
         else if (event.getCode() == KeyCode.UP &&
             searchField.isFocused()) {
             collectionMenu.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                collectionMenu.isFocused()){
+            collectionSettingsButton.requestFocus();
+            event.consume();
         }
         else if (event.getCode() == KeyCode.DOWN &&
                 searchField.isFocused()) {
@@ -1338,6 +1352,11 @@ public class NoteController {
 
     }
 
+    /**
+     * This method handles different keyboardShortcuts and ways the user can try to bug them
+     * It handles cycling through collections and being able to type and go back to notes.
+     * @param event
+     */
     private void keyBoardShortcutsBugs(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN &&
         collectionMenu.isFocused()) {
@@ -1414,12 +1433,22 @@ public class NoteController {
                 **This is bold text.**
                 
                 ## Headers
-                Use `#` followed by a space to create headers.\s
-                Add more `#` for smaller headers: \s
-                # Header 1 \s
-                ## Header 2 \s
-                ### Header 3 \s
-                ---""";
+                Use `#` followed by a space to create headers. 
+                Add more `#` for smaller headers:
+                # Header 1 
+                ## Header 2 
+                ### Header 3
+                
+                ## Tags
+                Use `#` to create tags in your notes. 
+                Example: `#Important` or `#Todo`
+
+                ## Note Links
+                Use double square brackets `[[NoteName]]` to refer to another note. 
+                Example: `[[MeetingNotes]]` will create a link to the note titled "MeetingNotes".
+                
+                ---
+                """;
         htmlPreview.getEngine().
                 loadContent(markdownToHtml(tutorial),
                         "text/html");
@@ -2763,4 +2792,11 @@ public class NoteController {
         }
     }
 
+    /**
+     * This method activates the collection button when the scene is closed. It is called
+     * in the collection Scene controller
+     */
+    public void setAvailable() {
+        collectionSettingsButton.setDisable(false);
+    }
 }
