@@ -65,6 +65,7 @@ public class CollectionController {
      * This mapping is used to delete a collection with
      * a given ID from database
      * @param id
+     * @return Returns ResponseEntity status of what happened when trying to delete a Collection
      */
     @DeleteMapping(value = "/{id}")
     @ResponseBody
