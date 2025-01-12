@@ -2,6 +2,7 @@ package client;
 
 import commons.Collection;
 import commons.Note;
+import commons.ServerItem;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
+
 
 public class collectionSceneController{
 
@@ -73,6 +75,8 @@ public class collectionSceneController{
     @FXML
     private Text saveStatusText;
 
+    ArrayList<ServerItem> serverItems = new ArrayList<>();
+
     private Collection selectedCollection;
 
     private NoteController noteController;
@@ -81,7 +85,9 @@ public class collectionSceneController{
 
     private ResourceBundle bundle;
     private Locale currentLocale;
+    private Boolean isChosenServerOnline = true;
 
+    private String portOfServerInCheck;
 
 
     /**
@@ -149,7 +155,12 @@ public class collectionSceneController{
     @FXML
     public void initialize() {// automatically invoked when FXML is loaded
 
+        serverItems = ServerItem.readServerItems();
+
+        System.out.println(serverItems.getFirst().getName());
         noteController = INJECTOR.getInstance(NoteController.class);
+        System.out.println(serverItems.getLast().getName());
+
 
         rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             keyBoardShortcuts(event);
@@ -165,6 +176,7 @@ public class collectionSceneController{
             // Call the method whenever the text changes
             updateSaveStatus();
         });
+        updateServersMenu();
     }
 
     /**
@@ -240,27 +252,35 @@ public class collectionSceneController{
     @FXML
     public void saveNewOptions() {
         // save collection name / id, check for duplicate name
-        if (hasUnsavedChanges) {
-            String newName = collectionNameBox.getText();
-            selectedCollection.setName(newName);
-            if (selectedCollection == null) {
-                printErrorTrace(new IllegalArgumentException("Current collection is null"));
-            }
-            try {
-                String database = "http://localhost:8080/collections";
-                noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
-            } catch (Exception e) {
-                printErrorTrace(e);
-            }
 
-            // update and get the number of collections, select the current collection after updating
-            int numberOfCollections = updateCollectionsList();
-            collectionTableView.getSelectionModel().select(numberOfCollections);
-            updateSaveStatus();
+        if(isChosenServerOnline) {
+            if (hasUnsavedChanges) {
+                String newName = collectionNameBox.getText();
+                selectedCollection.setName(newName);
+                if (selectedCollection == null) {
+                    printErrorTrace(new IllegalArgumentException("Current collection is null"));
+                }
+                try {
+                    String database = "http://localhost:" + noteController.currentPortNumber+"/collections";
+                    noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
+                } catch (Exception e) {
+                    printErrorTrace(e);
+                }
+
+                // update and get the number of collections, select the current collection after updating
+                int numberOfCollections = updateCollectionsList();
+                collectionTableView.getSelectionModel().select(numberOfCollections);
+                updateSaveStatus();
+            }
+            Stage stage = (Stage) rootPane.getScene().getWindow();
+            stage.close();
+            noteController.setAvailable();
+
+            noteController.currentPortNumber = portOfServerInCheck;
         }
-        Stage stage = (Stage) rootPane.getScene().getWindow();
-        stage.close();
-        noteController.setAvailable();
+        else{
+            createWarning("This server is offline");
+        }
     }
 
     /**
@@ -328,7 +348,7 @@ public class collectionSceneController{
         HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
 
         // try posting to check for errors
-        String dataBase = "http://localhost:8080/collections";
+        String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections";
         try {
             noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
         } catch (Exception e) {
@@ -361,7 +381,7 @@ public class collectionSceneController{
                 noteController.deleteNote(note);
             }
 
-            String dataBase = "http://localhost:8080/collections/" + noteController.currentCollection.getId();
+            String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + noteController.currentCollection.getId();
             try {
                 noteController.restTemplate.delete(dataBase);
                 System.out.println("Successfully deleted collection with ID: "
@@ -383,8 +403,30 @@ public class collectionSceneController{
         updateCollectionsList();
     }
 
+    public void updateServersMenu(){
+        serverMenuDropdown.getItems().clear();
+        System.out.println(0);
+        for(int i=0;i<serverItems.size();i++){
+            MenuItem item = new MenuItem(serverItems.get(i).getName());
+            item.setId(serverItems.get(i).getPort());
+            item.setOnAction(event -> handleServerClick(item.getId(), item.getText()));
+            serverMenuDropdown.getItems().add(item);
+        }
+    }
 
-
+    private void handleServerClick(String port, String name) {
+        System.out.println(port + " " + name);
+        serverMenuDropdown.setText(name);
+        portOfServerInCheck = port;
+        if(ServerItem.isThisServerOnline(port)){
+            serverStatusText.setText("Server is online.");
+            isChosenServerOnline = true;
+        }
+        else{
+            serverStatusText.setText("Server is offline.");
+            isChosenServerOnline = false;
+        }
+    }
 
 
 }
