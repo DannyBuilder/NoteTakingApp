@@ -1071,7 +1071,6 @@ public class NoteController {
         //setupColletionColumn();
         setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
-        setMarkDownTutorial();
         setupKeybindListener();
         searchInAllCheckbox.setOnAction(event -> filterNotes());
         // Listen for changes in the search field
@@ -1175,8 +1174,14 @@ public class NoteController {
         initializeColors();
         readSavedColor();
         searchField.requestFocus();
+        setMarkDownTutorial();
     }
 
+    /**
+     * This method handles some of the keyboard shortcuts such as moving from the search bar to
+     * the notes, from the  notes to add button.
+     * @param event A button clicked on the keyboard
+     */
     private void keyBoardShortcuts(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE) {
             searchField.requestFocus();
@@ -1185,6 +1190,11 @@ public class NoteController {
         else if (event.getCode() == KeyCode.UP &&
             searchField.isFocused()) {
             collectionMenu.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                collectionMenu.isFocused()){
+            collectionSettingsButton.requestFocus();
+            event.consume();
         }
         else if (event.getCode() == KeyCode.DOWN &&
                 searchField.isFocused()) {
@@ -1216,6 +1226,11 @@ public class NoteController {
 
     }
 
+    /**
+     * This method handles different keyboardShortcuts and ways the user can try to bug them
+     * It handles cycling through collections and being able to type and go back to notes.
+     * @param event
+     */
     private void keyBoardShortcutsBugs(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN &&
         collectionMenu.isFocused()) {
@@ -1292,12 +1307,22 @@ public class NoteController {
                 **This is bold text.**
                 
                 ## Headers
-                Use `#` followed by a space to create headers.\s
-                Add more `#` for smaller headers: \s
-                # Header 1 \s
-                ## Header 2 \s
-                ### Header 3 \s
-                ---""";
+                Use `#` followed by a space to create headers. 
+                Add more `#` for smaller headers:
+                # Header 1 
+                ## Header 2 
+                ### Header 3
+                
+                ## Tags
+                Use `#` to create tags in your notes. 
+                Example: `#Important` or `#Todo`
+
+                ## Note Links
+                Use double square brackets `[[NoteName]]` to refer to another note. 
+                Example: `[[MeetingNotes]]` will create a link to the note titled "MeetingNotes".
+                
+                ---
+                """;
         htmlPreview.getEngine().
                 loadContent(markdownToHtml(tutorial),
                         "text/html");
@@ -2641,4 +2666,11 @@ public class NoteController {
         }
     }
 
+    /**
+     * This method activates the collection button when the scene is closed. It is called
+     * in the collection Scene controller
+     */
+    public void setAvailable() {
+        collectionSettingsButton.setDisable(false);
+    }
 }
