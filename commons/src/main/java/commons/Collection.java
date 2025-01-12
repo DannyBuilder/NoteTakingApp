@@ -73,7 +73,9 @@ public class Collection {
      * @param notes
      */
     public void setNotes(List<Note> notes){
-        this.notes = notes;
+        if (notes != null) {
+            this.notes = notes;
+        }
     }
 
     /**
@@ -81,7 +83,7 @@ public class Collection {
      * @param note
      */
     public void addNote(Note note){
-        notes.add(note);
+        this.notes.add(note);
         note.setCollection(this);
     }
 
