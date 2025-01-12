@@ -43,9 +43,6 @@ public class collectionSceneController{
     private TableColumn<Collection, String> collectionColumn;
 
     @FXML
-    private TextField collectionIdBox;
-
-    @FXML
     private TextField collectionNameBox;
 
     @FXML
@@ -161,6 +158,9 @@ public class collectionSceneController{
         noteController = INJECTOR.getInstance(NoteController.class);
         System.out.println(serverItems.getLast().getName());
 
+        optionsVbox.setVisible(false);
+        selectMessageText.setVisible(true);
+
 
         rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             keyBoardShortcuts(event);
@@ -189,11 +189,11 @@ public class collectionSceneController{
         if(event.getCode() == KeyCode.RIGHT && !selectMessageText.isVisible() && !addButton.isFocused()){
             collectionNameBox.requestFocus();
         }
-        else if(event.getCode() == KeyCode.DOWN && collectionIdBox.isFocused()){
+        else if(event.getCode() == KeyCode.DOWN && saveButton.isFocused()){
             saveButton.requestFocus();
         }
         else if(event.getCode() == KeyCode.DOWN && serverMenuDropdown.isFocused()){
-            collectionIdBox.requestFocus();
+            collectionNameBox.requestFocus();
             event.consume();
         }
         else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
@@ -207,16 +207,20 @@ public class collectionSceneController{
         else if(event.getCode() == KeyCode.DOWN &&
                 collectionTableView.getSelectionModel().getSelectedIndex() ==
                         collectionTableView.getItems().size() - 1 &&
-                            collectionTableView.isFocused()) {
+                collectionTableView.isFocused()) {
             addButton.requestFocus();
         }
         else if(collectionNameBox.isFocused() && event.getCode() == KeyCode.DOWN){
             serverMenuDropdown.requestFocus();
-        }
+        } else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){ // add a collection
+            clickCreateCollectionButton();
+        } else if (event.getCode() == KeyCode.MINUS){ // to delete a collection
+            clickDeleteCollectionButton();
+            event.consume();
+        } 
         else{
             keyBoardShortcutsBugs(event);
         }
-
     }
 
     /**
@@ -232,12 +236,7 @@ public class collectionSceneController{
         else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         }
-        else if(collectionIdBox.isFocused() && event.getCode() == KeyCode.UP){
-            serverMenuDropdown.requestFocus();
-            event.consume();
-        }
-        else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused() ||
-            collectionIdBox.isFocused()) && event.getCode() == KeyCode.LEFT){
+        else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused())){
             collectionTableView.requestFocus();
         }
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
@@ -294,7 +293,6 @@ public class collectionSceneController{
             selectMessageText.setVisible(false);
 
             collectionNameBox.setText(selectedCollection.getName());
-            collectionIdBox.setText(String.valueOf(selectedCollection.getId()));
             updateSaveStatus();
         } else {
             optionsVbox.setVisible(false);
@@ -309,8 +307,7 @@ public class collectionSceneController{
     private void updateSaveStatus() {
         if (selectedCollection != null) {
             // > check if changes have occurred
-            if (!collectionNameBox.getText().equals(selectedCollection.getName())
-                    || !collectionIdBox.getText().equals(String.valueOf(selectedCollection.getId()))) {
+            if (!collectionNameBox.getText().equals(selectedCollection.getName())) {
                 hasUnsavedChanges = true;
                 // > set save status text
                 saveStatusText.setText(bundle.getString("unsaved_changes"));
@@ -332,34 +329,44 @@ public class collectionSceneController{
      */
     @FXML
     void clickCreateCollectionButton() {
+
+        System.out.println("\nNewCollectionController!!!\n");
         // create new collection and update menu
-        String name = "UntitledCollection";
-        Collection[] allCollections = noteController.getAllCollections();
+        String name = noteController.generateNewName("Untitled Collection");
 
-        // make a new collection
-        Collection c = new Collection();
-        c.setName(name);
-        List<Note> notes = new ArrayList<>();
-        c.setNotes(notes);
-
-        // adding httpHeaders (done before) to stop big errors from happening
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
-
-        // try posting to check for errors
-        String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections";
-        try {
-            noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
-        } catch (Exception e) {
-            printErrorTrace(e);
+        if(name.trim().equals(noteController.defaultCollectionName)) {
+            System.out.println("Cant name a collection ALL");
+            createWarning("Cant name a collection ALL");
         }
-        System.out.println("\033[35mAdded collection!\033[0m");
-        updateCollectionsList();
+        else{
+            Collection[] allCollections = noteController.getAllCollections();
 
-        // select the new collection
-        collectionTableView.getSelectionModel().select(allCollections.length);
-        selectedCollection = c;
+            // make a new collection
+            Collection c = new Collection();
+            c.setName(name);
+            List<Note> notes = new ArrayList<>();
+            c.setNotes(notes);
+
+            // adding httpHeaders (done before) to stop big errors from happening
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
+
+            // try posting to check for errors
+            String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections";
+            try {
+                noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
+            } catch (Exception e) {
+                printErrorTrace(e);
+            }
+            System.out.println("\033[35mAdded collection!\033[0m");
+            updateCollectionsList();
+            noteController.refreshNotes();
+
+            // select the new collection
+            collectionTableView.getSelectionModel().select(allCollections.length);
+            selectedCollection = c;
+        }
     }
 
     /**
@@ -373,28 +380,32 @@ public class collectionSceneController{
         if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
             createWarning("delete_default_collection"); // Use the key from the ResourceBundle
         } else {
-            noteController.currentCollection = selectedCollection;
-            Note[] notes = noteController.getNotesCollection();
-            ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
-            for(Note note : notesToDelete){
-                System.out.println(note.getId());
-                noteController.deleteNote(note);
-            }
+            boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
+                    selectedCollection.getName() + "\"?");
+            if(choice){
+                noteController.currentCollection = selectedCollection;
+                Note[] notes = noteController.getNotesCollection();
+                ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
+                for(Note note : notesToDelete){
+                    System.out.println(note.getId());
+                    noteController.deleteNote(note);
+                }
 
-            String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + noteController.currentCollection.getId();
-            try {
-                noteController.restTemplate.delete(dataBase);
-                System.out.println("Successfully deleted collection with ID: "
-                        + noteController.currentCollection.getId() );
-            }catch (Exception e) {
-                printErrorTrace(e);
-            }
-            noteController.currentCollection = noteController.defaultCollection;
-            noteController.currentCollection.setId(noteController.defaultCollection.getId());
+                String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + noteController.currentCollection.getId();
+                try {
+                    noteController.restTemplate.delete(dataBase);
+                    System.out.println("Successfully deleted collection with ID: "
+                            + noteController.currentCollection.getId() );
+                }catch (Exception e) {
+                    printErrorTrace(e);
+                }
+                noteController.currentCollection = noteController.defaultCollection;
+                noteController.currentCollection.setId(noteController.defaultCollection.getId());
 
-            noteController.updatePrivateCollectionname();
-            noteController.refreshCollections();
-            noteController.refreshNotes();
+                noteController.updatePrivateCollectionname();
+                noteController.refreshCollections();
+                noteController.refreshNotes();
+            }
         }
 
         System.out.println("\033[35mDeleted current collection! \033[0m");
