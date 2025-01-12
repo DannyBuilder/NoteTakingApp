@@ -2,13 +2,16 @@ package server;
 
 import commons.Collection;
 import commons.Note;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import server.database.CollectionRepository;
 import server.database.NoteRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/collections")
@@ -65,9 +68,15 @@ public class CollectionController {
      */
     @DeleteMapping(value = "/{id}")
     @ResponseBody
-    public void deleteCollection(@PathVariable Long id){
-        Collection c = cr.findById(id).get();
-        cr.delete(c);
+    public ResponseEntity<Void> deleteCollection(@PathVariable Long id){
+        Optional<Collection> collectionOpt = cr.findById(id);
+        if (collectionOpt.isPresent()) { // there is a collection
+            Collection collection = collectionOpt.get();
+            cr.delete(collection);
+            return ResponseEntity.noContent().build();
+        } else { // not found
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
     }
 
     /**

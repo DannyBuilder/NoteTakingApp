@@ -180,6 +180,7 @@ public class collectionSceneController{
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
            if (newValue.length() > 21) {
                collectionNameBox.setText(oldValue);
+               noteController.createWarning("Collection name can be a maximum or 21 characters long!");
            }
             updateSaveStatus();
         });
@@ -286,8 +287,11 @@ public class collectionSceneController{
                 }
 
                 // check if said collection name is empty or already taken
-                if (newName.isEmpty() || checkForExistingCollectionName(newName)) {
-                    createWarning("Name has been taken or is empty!");
+                if (newName.isEmpty()) {
+                    noteController.createWarning("Collection name cannot be empty!");
+                    return;
+                } else if (checkForExistingCollectionName(newName)) {
+                    noteController.createWarning("Collection already exists!");
                     return;
                 }
 
@@ -397,6 +401,21 @@ public class collectionSceneController{
     }
 
     /**
+     * Function for getting the current selected collection
+     * @return returns the collection that was selected by the user.
+     */
+    private Collection getSelectedCollectionFromTableView(){
+        Collection currentSelectedCollection = collectionTableView.getSelectionModel().getSelectedItem();
+        if (currentSelectedCollection != null) {
+            selectedCollection = currentSelectedCollection;
+            return currentSelectedCollection;
+        } else {
+            System.out.println("Selected Collection is NULL");
+            return null;
+        }
+    }
+
+    /**
      * Primarily refactored function which was called "clickDeleteCollection"
      * but modified so it can be used within this class
      * Permanently deletes selected collection from database,
@@ -404,11 +423,14 @@ public class collectionSceneController{
      */
     @FXML
     void clickDeleteCollectionButton() {
-        if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())){
+        getSelectedCollectionFromTableView();
+        if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())) {
             createWarning("delete_default_collection"); // Use the key from the ResourceBundle
+            return;
         } else {
             if (selectedCollection == null) {
-                createWarning("selected_collection_null");
+                noteController.createWarning("Selected collection is null");
+                return;
             }
             boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
                     selectedCollection.getName() + "\"?");
@@ -420,7 +442,7 @@ public class collectionSceneController{
                     noteController.deleteNote(note);
                 }
 
-                String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + noteController.currentCollection.getId();
+                String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + selectedCollection.getId();
                 try {
                     noteController.restTemplate.delete(dataBase);
                     System.out.println("Successfully deleted collection with ID: "
@@ -434,6 +456,8 @@ public class collectionSceneController{
                 noteController.updatePrivateCollectionname();
                 noteController.refreshCollections();
                 noteController.refreshNotes();
+            } else {
+                return;
             }
         }
 
