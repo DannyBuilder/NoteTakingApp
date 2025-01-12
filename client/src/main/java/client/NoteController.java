@@ -1027,13 +1027,6 @@ public class NoteController {
      */
     private void loadFXMLWithBundle(Locale locale) {
         try {
-            // Save current state (e.g., selected note and its text)
-            Note previousSelectedNote = selectedNote;
-            String previousText = null;
-            if (selectedNote != null) {
-                previousText = selectedNote.getText();
-            }
-
             // Load the new bundle and FXML
             bundle = ResourceBundle.getBundle("languages", locale);
             currentLocale = locale;
@@ -1051,17 +1044,6 @@ public class NoteController {
             // Reinitialize the rest of the UI
             refreshNotes();
             refreshCollections();
-
-            // Restore previously selected note and its content
-            if (previousSelectedNote != null) {
-                for (Note note : noteContainer.getItems()) {
-                    if (note.equals(previousSelectedNote)) {
-                        selectedNote = note;
-                        selectedNote.setText(previousText); // Restore the text
-                        break;
-                    }
-                }
-            }
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -1153,8 +1135,6 @@ public class NoteController {
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
-
-        System.out.println("Im here");
 
 
 
