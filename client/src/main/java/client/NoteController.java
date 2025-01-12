@@ -1079,17 +1079,48 @@ public class NoteController {
      */
     private void loadFXMLWithBundle(Locale locale) {
         try {
+            // Save current state (e.g., selected note and its text)
+            Note previousSelectedNote = selectedNote;
+            String previousText = null;
+            if (selectedNote != null) {
+                previousText = selectedNote.getText();
+            }
+
+            // Load the new bundle and FXML
             bundle = ResourceBundle.getBundle("languages", locale);
             currentLocale = locale;
 
             FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"), bundle);
             Parent loadedRoot = loader.load();
 
-            // Replace current scene with localized one
+            // Replace current scene with the localized one
             Stage stage = (Stage) rootVBox.getScene().getWindow();
             stage.getScene().setRoot(loadedRoot);
 
+            // Restore language preference
             saveLanguagePreference(locale);
+
+            // Reinitialize the rest of the UI
+            refreshNotes();
+            refreshCollections();
+
+            // Restore previously selected note and its content
+            if (previousSelectedNote != null) {
+                for (Note note : noteContainer.getItems()) {
+                    if (note.equals(previousSelectedNote)) {
+                        selectedNote = note;
+                        selectedNote.setText(previousText); // Restore the text
+                        break;
+                    }
+                }
+            }
+
+            // Log notes for debugging
+            for (Note note : noteContainer.getItems()) {
+                System.out.println("Note Title: " + note.getTitle());
+                System.out.println("Description: " + note.getText());
+                System.out.println("--------------------------");
+            }
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -1139,6 +1170,7 @@ public class NoteController {
         saveLanguagePreference(newLocale); // Save new locale preference
 
         loadFXMLWithBundle(newLocale); // Reloads FXML and sets the new locale
+
     }
 
 
@@ -1176,9 +1208,13 @@ public class NoteController {
      */
     @FXML
     public void initialize() {// Load the saved language for the initial state
+
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
+
+        System.out.println("Im here");
+
 
 
 //        Locale savedLocale = loadSavedLanguage();
@@ -1276,6 +1312,14 @@ public class NoteController {
             embeddedFilesList.setVisible(noteSelected);
         });
 
+        noteContainer.getSelectionModel().selectedItemProperty().addListener((observable, oldNote, newNote) -> {
+            if (newNote != null) {
+                selectedNote = newNote;
+                descriptionTextBox.setText(newNote.getText()); // Load selected note's text
+                refreshEmbeddedFiles();
+            }
+        });
+
         // Initially hide the file-related UI elements
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
@@ -1290,6 +1334,7 @@ public class NoteController {
                 }
             }
         });
+
 
         // Setup the tag filter
         initializeTags();
