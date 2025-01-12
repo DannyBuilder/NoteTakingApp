@@ -1833,7 +1833,7 @@ public class NoteController {
             }
         });
     }
-    
+
 
     /**
      * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
@@ -2028,7 +2028,7 @@ public class NoteController {
         noteContainer.setItems(filteredNotes);
         noteContainer.refresh();
     }
-    
+
 
     /** Markdown to HTML to String
      * Function that takes a String as input (note text) and converts this to HTML,
@@ -2426,12 +2426,12 @@ public class NoteController {
             fileNameLabel.setPrefWidth(200);
 
             // Rename button
-            Button renameButton = new Button("Rename");
+            Button renameButton = new Button("🖍");
             renameButton.setOnAction(event -> renameFile(file));
 
             // Delete button
-            Button deleteButton = new Button("-");
-            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
+            Button deleteButton = new Button("🗑");
+//            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
             deleteButton.setOnAction(event -> deleteFile(file));
 
             // Add label and buttons to the HBox

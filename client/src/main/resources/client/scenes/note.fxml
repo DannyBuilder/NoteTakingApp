@@ -124,7 +124,7 @@
                                 <Font name="Bauhaus 93" size="15.0" />
                             </font>
                         </Button>
-                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="🖍" textAlignment="CENTER">
+                        <Button fx:id="newNoteButton" alignment="CENTER" contentDisplay="CENTER" layoutX="4.0" layoutY="553.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#clickNewNote" prefHeight="33.0" prefWidth="33.0" text="📝" textAlignment="CENTER">
                             <font>
                                 <Font name="Arial Bold" size="13.0" />
                             </font>
@@ -162,15 +162,13 @@
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
 
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
-                                <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="%button.embed.file" />
+                                <Button fx:id="embedFileButton" layoutX="363.0" layoutY="452.0" mnemonicParsing="false" onAction="#embedFile" text="📎" />
                                 <ListView fx:id="embeddedFilesList" layoutX="4.0" layoutY="484.0" prefHeight="96.0" prefWidth="425.0" />
 
                                 <HBox layoutX="9.0" layoutY="55.0" prefHeight="40.0" prefWidth="435.0" spacing="10.0">
                                     <children>
-                                        <Label fx:id="filterText" contentDisplay="BOTTOM" prefHeight="40.0" prefWidth="42.0" text="%label.filter" wrapText="true">
-                                            <font>
-                                                <Font size="10.0" />
-                                            </font></Label>
+
+                                        <Label fx:id="filterText" contentDisplay="BOTTOM" prefHeight="40.0" prefWidth="42.0" text="%label.filter" wrapText="true" />
 
                                         <!-- Scrollable area for tag ComboBoxes -->
                                         <ScrollPane fitToHeight="true" fitToWidth="false" hbarPolicy="ALWAYS" prefHeight="40.0" prefWidth="281.0">
@@ -185,17 +183,12 @@
                                 </HBox>
 
                                 <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="%checkbox.search.all" visible="false" />
-                        <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0">
+                        <MenuButton fx:id="colorButton" layoutX="361.0" layoutY="100.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
                           <items>
                             <MenuItem mnemonicParsing="false" text="Action 1" />
                             <MenuItem mnemonicParsing="false" text="Action 2" />
                           </items>
                         </MenuButton>
-                        <Button fx:id="refreshButton" alignment="CENTER" contentDisplay="CENTER" layoutX="5.0" layoutY="70.0" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#refreshNotes" prefHeight="33.0" prefWidth="33.0" text="🔄" textAlignment="CENTER">
-                           <font>
-                              <Font name="Arial" size="14.0" />
-                           </font>
-                        </Button>
                             </children>
                         </AnchorPane>
                     </content>
