@@ -22,6 +22,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
+
+import java.security.Key;
 import java.util.ResourceBundle;
 
 
@@ -83,7 +85,7 @@ public class collectionSceneController{
     private Locale currentLocale;
     private Boolean isChosenServerOnline = true;
 
-    private String portOfServerInCheck;
+    private String portOfServerInCheck = "8080";
 
 
     /**
@@ -162,13 +164,14 @@ public class collectionSceneController{
 
 
         rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (collectionNameBox.isFocused() && event.getCode() == KeyCode.ENTER) {
+            keyBoardShortcuts(event);
+            /*if (collectionNameBox.isFocused() && event.getCode() == KeyCode.ENTER) {
                 serverMenuDropdown.requestFocus();
             } else if (collectionNameBox.isFocused() && event.getCode() != KeyCode.ENTER){
                 // do nothing
             } else {
                 keyBoardShortcuts(event);
-            }
+            }*/
         });
 
         collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -201,7 +204,7 @@ public class collectionSceneController{
             saveButton.requestFocus();
         }
         else if(event.getCode() == KeyCode.DOWN && serverMenuDropdown.isFocused()){
-            collectionNameBox.requestFocus();
+            saveButton.requestFocus();
             event.consume();
         }
         else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
@@ -222,9 +225,6 @@ public class collectionSceneController{
             serverMenuDropdown.requestFocus();
         } else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){ // add a collection
             clickCreateCollectionButton();
-        } else if (event.getCode() == KeyCode.MINUS){ // to delete a collection
-            clickDeleteCollectionButton();
-            event.consume();
         }
         else{
             keyBoardShortcutsBugs(event);
@@ -238,19 +238,23 @@ public class collectionSceneController{
      */
     private void keyBoardShortcutsBugs(KeyEvent event) {
         if(saveButton.isFocused() && event.getCode() == KeyCode.LEFT){
-            addButton.requestFocus();
+            delButton.requestFocus();
             event.consume();
         }
         else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         }
         else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused())){
-            collectionTableView.requestFocus();
+            return;
         }
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
-            saveButton.requestFocus();
+            delButton.requestFocus();
             event.consume();
         }
+        else if(event.getCode() == KeyCode.LEFT && collectionNameBox.isFocused()){
+            collectionTableView.requestFocus();
+        }
+        else{}
     }
 
     /**
