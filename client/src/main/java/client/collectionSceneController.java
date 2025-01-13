@@ -22,6 +22,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
+
+import java.security.Key;
 import java.util.ResourceBundle;
 
 
@@ -248,6 +250,9 @@ public class collectionSceneController{
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
             delButton.requestFocus();
             event.consume();
+        }
+        else if(event.getCode() == KeyCode.LEFT && collectionNameBox.isFocused()){
+            collectionTableView.requestFocus();
         }
         else{}
     }

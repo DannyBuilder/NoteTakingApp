@@ -3,6 +3,9 @@ package client;
 import commons.*;
 import commons.Collection;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
@@ -934,7 +937,7 @@ public class NoteController {
             //noteContainer.getSelectionModel().select(0);
             refreshTagsAndPreview();
         } else {
-            loadContentIntoWebView("");  // Clear the WebView if there are no notes
+            setMarkDownTutorial();
         }
 
 
@@ -1194,7 +1197,6 @@ public class NoteController {
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
-
 //        Locale savedLocale = loadSavedLanguage();
 //        loadResourceBundle(savedLocale);
         applyLocalizedText();
@@ -1219,7 +1221,6 @@ public class NoteController {
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
             filterNotes(); // Filter and highlight notes dynamically
         });
-
 
         // Listen for changes on FocusProperty of searchField
         // (true when client is focused on textField and false if it is otherwise)
@@ -1299,6 +1300,9 @@ public class NoteController {
                 descriptionTextBox.setText(newNote.getText()); // Load selected note's text
                 refreshEmbeddedFiles();
             }
+            else {
+                titleLabel.setText("Select a note");
+            }
         });
 
 
@@ -1317,6 +1321,15 @@ public class NoteController {
             }
         });
 
+        titleLabel.textProperty().addListener(new ChangeListener<String>() {
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                if (newValue.equals("Select a note")) {
+                    setMarkDownTutorial();
+                    descriptionTextBox.setVisible(false);
+                }
+            }
+        });
 
         // Setup the tag filter
         initializeTags();
@@ -1331,6 +1344,7 @@ public class NoteController {
         searchField.requestFocus();
         noteContainer.getSelectionModel().clearSelection();
         setMarkDownTutorial();
+        titleLabel.setText("Select a note");
     }
 
     /**
@@ -1423,7 +1437,10 @@ public class NoteController {
                 noteContainer.getSelectionModel().getSelectedIndex()<
                         noteContainer.getItems().size()){
             clickDelNote();
-            getSelectedNote();
+            if(noteContainer.getItems().isEmpty()) {
+                titleLabel.setText("Select a note");
+                descriptionTextBox.setVisible(false);
+            }
         }
         else if (event.getCode() == KeyCode.UP &&
                 descriptionTextBox.isFocused() &&
@@ -1442,7 +1459,10 @@ public class NoteController {
             descriptionTextBox.requestFocus();
             selectedNote = noteContainer.getSelectionModel().getSelectedItem();
         }
-
+        else if(noteContainer.isFocused() && event.getCode() == KeyCode.UP
+        && noteContainer.getItems().isEmpty()){
+            searchField.requestFocus();
+        }
         else if(event.getCode() == KeyCode.LEFT &&
             descriptionTextBox.isFocused() &&
                 descriptionTextBox.getCaretPosition() == 0){
@@ -2110,7 +2130,7 @@ public class NoteController {
      */
     public String markdownToHtml(String markdown) {
         if (markdown == null) {
-            return "";
+            return "proba";
         }
 
         // Match references to files like "name"[id]
@@ -2699,7 +2719,7 @@ public class NoteController {
                 }
                 int selected = -1;
                 int caret = 0;
-                if(noteContainer.isFocused()) {
+                if(!noteContainer.getItems().isEmpty()) {
                     selected = noteContainer.getSelectionModel().getSelectedIndex();
                     caret = descriptionTextBox.getCaretPosition();
                 }
@@ -2708,9 +2728,12 @@ public class NoteController {
                 refreshNotes();  // Updates allNotes, but avoids overwriting noteContainer directly
 
                 // Restore selection and caret position
-                if(selected != -1) {
+                if(selected >= 0) {
                     noteContainer.getSelectionModel().select(selected);
                     descriptionTextBox.positionCaret(caret);
+                }
+                else{
+                    titleLabel.setText("Select a note");
                 }
 
             } catch (Exception e) {
