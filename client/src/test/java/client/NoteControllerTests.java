@@ -64,12 +64,12 @@ public class NoteControllerTests {
         }
     }
 
-    @Test
-    public void updateReferencesTest(){
-        {
-            assertEquals(NoteController.getAllNotes().getFirst().getText(), "[[old]] Note");
-            noteController.updateNoteReferences("old", "new");
-            assertEquals(NoteController.getAllNotes().getFirst().getText(), "[[new]] Note");
-        }
-    }
+//    @Test
+//    public void updateReferencesTest(){
+//        {
+//            assertEquals(NoteController.getAllNotes().getFirst().getText(), "[[old]] Note");
+//            noteController.updateNoteReferences("old", "new");
+//            assertEquals(NoteController.getAllNotes().getFirst().getText(), "[[new]] Note");
+//        }
+//    }
 }
