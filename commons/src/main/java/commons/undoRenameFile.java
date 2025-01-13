@@ -1,5 +1,7 @@
 package commons;
 
+import java.util.Objects;
+
 public class undoRenameFile extends UndoItem{
 
     /**
@@ -13,5 +15,22 @@ public class undoRenameFile extends UndoItem{
         this.description = "File " + file.getId() + " renamed from " + value;
         this.file = file;
         this.value = value;
+    }
+
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof undoRenameFile)) return false;
+        if (!super.equals(o)) return false;
+
+        undoRenameFile that = (undoRenameFile) o;
+        return Objects.equals(file, that.file) &&
+                Objects.equals(value, that.value);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), file, value);
     }
 }
