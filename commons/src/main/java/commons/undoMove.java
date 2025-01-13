@@ -22,7 +22,7 @@ public class undoMove{
 
     /**
      * A getter method
-     * @return
+     * @return undoItem
      */
     public UndoItem getUndo() {
         return undo;

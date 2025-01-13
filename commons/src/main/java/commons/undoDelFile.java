@@ -20,7 +20,7 @@ public class undoDelFile{
 
     /**
      * A getter method
-     * @return
+     * @return undoItem
      */
     public UndoItem getUndo() {
         return undo;

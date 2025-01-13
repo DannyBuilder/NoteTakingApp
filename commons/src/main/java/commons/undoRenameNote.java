@@ -20,7 +20,7 @@ public class undoRenameNote{
 
     /**
      * A getter method
-     * @return
+     * @return undoItem
      */
     public UndoItem getUndo() {
         return undo;

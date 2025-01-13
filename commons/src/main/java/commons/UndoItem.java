@@ -34,7 +34,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return type
      */
     public String getType() {
         return type;
@@ -50,7 +50,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return id
      */
     public long getId() {
         return id;
@@ -58,7 +58,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return description
      */
     public String getDescription() {
         return description;
@@ -66,7 +66,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return the old name / note value
      */
     public String getOldName() {
         return oldName;
@@ -74,7 +74,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return file Id
      */
     public long getFileId() {
         return fileId;
@@ -82,7 +82,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return collection Id
      */
     public long getCollectionId() {
         return collectionId;
@@ -90,7 +90,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return Position
      */
     public int getPosition() {
         return position;
@@ -98,7 +98,7 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
-     * @return
+     * @return note Id
      */
     public long getNote() {
         return note;
