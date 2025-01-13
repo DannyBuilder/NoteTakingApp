@@ -2064,14 +2064,6 @@ public class NoteController {
     private void initializeTags() {
         // Fetch all notes from the database
         List<Note> allNotes = new ArrayList<>();
-//        try {
-//            Note[] notesFromDatabase = getNotesDB(); // Fetch all notes from the database
-//            if (notesFromDatabase != null) {
-//                allNotes.addAll(Arrays.asList(notesFromDatabase));
-//            }
-//        } catch (Exception e) {
-//            logger.error("Failed to fetch notes from the database", e);
-//        }
 
         allNotes = FXCollections.observableArrayList(noteContainer.getItems());
 
@@ -2163,20 +2155,12 @@ public class NoteController {
     }
 
 
-
-
     void applyFilteredNotes(ObservableList<Note> filteredNotes) {
-        // Display filtered notes in the noteContainer
         noteContainer.setItems(filteredNotes);
         noteContainer.refresh();
 
         if (filteredNotes.isEmpty()) {
             showNonBlockingWarning("No notes match the selected tags.");
-            loadContentIntoWebView(""); // Clear the WebView if no notes match
-        } else {
-            // Optionally select the first note in the filtered list
-            noteContainer.getSelectionModel().select(0);
-            refreshTagsAndPreview();
         }
     }
 
