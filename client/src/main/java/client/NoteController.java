@@ -766,6 +766,11 @@ public class NoteController {
         currentCollection = restTemplate.getForObject(dataBase, Collection.class);
         currentCollection.setId((long) Integer.parseInt(id));
         collectionMenu.setText(currentCollection.getName());
+
+        // Reinitialize tags for the newly selected collection
+        initializeTags();
+
+
         refreshNotes();
         noteContainer.getSelectionModel().select(null);
         setMarkDownTutorial();
@@ -1190,6 +1195,8 @@ public class NoteController {
     @FXML
     public void initialize() {// Load the saved language for the initial state
 
+        System.out.println("Im here");
+
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
@@ -1537,16 +1544,10 @@ public class NoteController {
             noteContainer.setItems(allNotes);
             return;
         }
-        System.out.println("Searching for: " + searchQuery);
 
-        // Fetch notes from all collections
-        Collection[] allCollections = getAllCollections();
-        allNotes = FXCollections.observableArrayList();
-        for (Collection collection : allCollections) {
-            allNotes.addAll(collection.getNotes());
-        }
-        collectionColumn.setVisible(true);
-
+        // Fetch notes from the current collection only
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+        collectionColumn.setVisible(false); // Hide collection column as only current collection is used
         allNotes.sort(Comparator.comparingInt(Note::getPosition));
 
         // Start with the currently filtered list
@@ -1588,6 +1589,7 @@ public class NoteController {
 
 
 
+
     public void handleNoteLinkClick(String noteTitle) {
         System.out.println("Navigating to note: " + noteTitle);
 
@@ -1614,14 +1616,12 @@ public class NoteController {
     }
 
     private Note findNoteByTitle(String title) {
-        Collection[] allCollections = getAllCollections(); // Fetch all collections
-        for (Collection collection : allCollections) {
-            for (Note note : collection.getNotes()) {
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+            for (Note note : allNotes) {
                 if (note.getTitle().equalsIgnoreCase(title)) {
                     return note;
                 }
             }
-        }
         return null;
     }
 
@@ -1868,19 +1868,19 @@ public class NoteController {
 
 
     private String findClosestMatchingNoteTitle(String noteTitle) {
-        Collection[] allCollections = getAllCollections();
         String closestMatch = null;
         int minDistance = Integer.MAX_VALUE;
 
-        for (Collection collection : allCollections) {
-            for (Note note : collection.getNotes()) {
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+
+
+            for (Note note : allNotes) {
                 int distance = calculateLevenshteinDistance(noteTitle.toLowerCase(), note.getTitle().toLowerCase());
                 if (distance < minDistance) {
                     minDistance = distance;
                     closestMatch = note.getTitle();
                 }
             }
-        }
 
         // Define a threshold to only suggest reasonably close matches
         return (minDistance <= 6) ? closestMatch : null;
@@ -2067,29 +2067,45 @@ public class NoteController {
      * filter notes by available tags.
      */
     private void initializeTags() {
-        if (!selectedTags.isEmpty()) {
-            return;  // Skip re-initialization if tags are already selected
+        // Fetch all notes from the database
+        List<Note> allNotes = new ArrayList<>();
+//        try {
+//            Note[] notesFromDatabase = getNotesDB(); // Fetch all notes from the database
+//            if (notesFromDatabase != null) {
+//                allNotes.addAll(Arrays.asList(notesFromDatabase));
+//            }
+//        } catch (Exception e) {
+//            logger.error("Failed to fetch notes from the database", e);
+//        }
+
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+
+        // Extract tags from all notes
+        Set<String> globalTags = new LinkedHashSet<>();
+        for (Note note : allNotes) {
+            globalTags.addAll(extractTags(note.getText()));
         }
 
-        // Fetch all notes from all collections
-        Collection[] allCollections = getAllCollections();
-        List<Note> allNotesList = new ArrayList<>();
-        for (Collection collection : allCollections) {
-            allNotesList.addAll(collection.getNotes());
-        }
-        Note[] allNotesFromServer = allNotesList.toArray(new Note[0]);
-
-        // Extract unique tags from all notes
-        Set<String> extractedTags = new LinkedHashSet<>();
-        if (allNotesFromServer != null) {
-            for (Note note : allNotesFromServer) {
-                extractedTags.addAll(extractTags(note.getText()));
-            }
+        // Extract tags specific to the current collection
+        Set<String> collectionTags = new LinkedHashSet<>();
+        for (Note note : currentCollection.getNotes()) {
+            collectionTags.addAll(extractTags(note.getText()));
         }
 
-        // Update the observable list of tags
-        allTags.setAll(extractedTags);
+        // Combine tags: Current collection tags appear first, followed by global tags
+        LinkedHashSet<String> combinedTags = new LinkedHashSet<>(collectionTags);
+        combinedTags.addAll(globalTags);
+
+        // Update the tag list
+        allTags.setAll(combinedTags);
+
+        // Refresh the tag ComboBoxes
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            comboBox.setItems(FXCollections.observableArrayList(allTags));
+        }
     }
+
+
 
 
     private void preserveComboBoxState() {
@@ -2115,6 +2131,9 @@ public class NoteController {
     /**
      * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
      */
+    /**
+     * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
+     */
     void handleTagSelection(ComboBox<String> selectedComboBox) {
         String selectedTag = selectedComboBox.getValue();
         if (selectedTag == null) return;
@@ -2124,19 +2143,14 @@ public class NoteController {
         selectedTags.add(selectedTag);
         preserveComboBoxState();  // Store current selections
 
-        // Always retrieve notes from all collections
-        ObservableList<Note> notesToFilter = FXCollections.observableArrayList();
-        Collection[] allCollections = getAllCollections();
-        for (Collection collection : allCollections) {
-            notesToFilter.addAll(collection.getNotes());
-        }
+        // Filter notes from the current collection
+        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(noteContainer.getItems());
 
-        // Filter notes by selected tags
-        ObservableList<Note> filteredNotes = notesToFilter.filtered(note ->
+        ObservableList<Note> filteredNotes = notesFromCurrentCollection.filtered(note ->
                 selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
         );
 
-        // Extract remaining tags from filtered notes
+        // Extract tags from filtered notes
         Set<String> remainingTags = filteredNotes.stream()
                 .flatMap(note -> extractTags(note.getText()).stream())
                 .collect(Collectors.toSet());
@@ -2152,6 +2166,7 @@ public class NoteController {
         resetUnselectedComboBoxes(remainingTags);  // Reset with unselected tags
         applyFilteredNotes(filteredNotes);
     }
+
 
 
 
@@ -2534,6 +2549,7 @@ public class NoteController {
 
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
+
     }
 
     /**
@@ -2543,20 +2559,26 @@ public class NoteController {
      * @param newTitle change to newTitle
      */
     void updateNoteReferences(String oldTitle, String newTitle) {
-        Collection[] allCollections = getAllCollections(); // Fetch all collections
-        for (Collection collection : allCollections) {
-            for (Note note : collection.getNotes()) {
-                String updatedText = note.getText().replaceAll(
-                        "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
-                        "[[" + newTitle + "]]"
-                );
-                if (!updatedText.equals(note.getText())) {
-                    note.setText(updatedText);
-                    updateNoteInDatabase(note);
-                }
+        if (currentCollection == null) {
+            return; // No current collection, so nothing to update
+        }
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+
+        for (Note note : allNotes) {
+            // Replace the old title reference with the new title reference in the note's text
+            String updatedText = note.getText().replaceAll(
+                    "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
+                    "[[" + newTitle + "]]"
+            );
+
+            // If the text was updated, save the note to the database
+            if (!updatedText.equals(note.getText())) {
+                note.setText(updatedText);
+                updateNoteInDatabase(note);
             }
         }
     }
+
 
     public void updateNoteInDatabase(Note note) {
         String dataBase = "http://localhost:"+currentPortNumber+"/notes";
