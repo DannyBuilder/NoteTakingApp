@@ -1194,9 +1194,6 @@ public class NoteController {
      */
     @FXML
     public void initialize() {// Load the saved language for the initial state
-
-        System.out.println("Im here");
-
         Locale savedLocale = loadSavedLanguage();
         bundle = ResourceBundle.getBundle("languages", savedLocale);
         currentLocale = savedLocale;
@@ -1591,8 +1588,6 @@ public class NoteController {
 
 
     public void handleNoteLinkClick(String noteTitle) {
-        System.out.println("Navigating to note: " + noteTitle);
-
         // Find and select the note based on its title
         Note linkedNote = findNoteByTitle(noteTitle);
         if (linkedNote != null) {
