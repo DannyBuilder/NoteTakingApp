@@ -1517,17 +1517,17 @@ public class NoteController {
             noteContainer.setItems(allNotes);
             return;
         }
+        System.out.println("Searching for: " + searchQuery);
 
-        // Determine whether to search all collections or the current one
-        if (searchInAllCheckbox.isSelected()) {
-            allNotes = FXCollections.observableArrayList(getNotesDB());
-            collectionColumn.setVisible(true);
-        } else {
-            allNotes = FXCollections.observableArrayList(getNotesCollection());
-            collectionColumn.setVisible(false);
+        // Fetch notes from all collections
+        Collection[] allCollections = getAllCollections();
+        allNotes = FXCollections.observableArrayList();
+        for (Collection collection : allCollections) {
+            allNotes.addAll(collection.getNotes());
         }
-        allNotes.sort(Comparator.comparingInt(Note::getPosition));
+        collectionColumn.setVisible(true);
 
+        allNotes.sort(Comparator.comparingInt(Note::getPosition));
 
         // Start with the currently filtered list
         ObservableList<Note> searchResults = FXCollections.observableArrayList(allNotes);
@@ -1566,6 +1566,8 @@ public class NoteController {
         }
     }
 
+
+
     public void handleNoteLinkClick(String noteTitle) {
         System.out.println("Navigating to note: " + noteTitle);
 
@@ -1592,10 +1594,15 @@ public class NoteController {
     }
 
     private Note findNoteByTitle(String title) {
-        return allNotes.stream()
-                .filter(note -> note.getTitle().equalsIgnoreCase(title))
-                .findFirst()
-                .orElse(null);
+        Collection[] allCollections = getAllCollections(); // Fetch all collections
+        for (Collection collection : allCollections) {
+            for (Note note : collection.getNotes()) {
+                if (note.getTitle().equalsIgnoreCase(title)) {
+                    return note;
+                }
+            }
+        }
+        return null;
     }
 
     private void refreshHTMLPreview() {
@@ -1659,6 +1666,93 @@ public class NoteController {
     public String parseAndReplaceTagsInText(String content) {
         if (content == null || content.isEmpty()) return "";
 
+        // Add inline CSS and JavaScript
+        StringBuilder cssStyles = new StringBuilder();
+        cssStyles.append("""
+<style>
+    .tag {
+        display: inline-block;
+        background-color: #d0d0d0;
+        color: #000000;
+        border: 1px solid #000000;
+        border-radius: 8px;
+        padding: 2px 6px;
+        margin: 2px;
+        font-size: 12px;
+        font-family: Arial, sans-serif;
+        cursor: pointer;
+    }
+    .tag:hover {
+        background-color: #a0a0a0;
+        color: #ffffff;
+    }
+    .note-link.valid-link {
+        color: #404040;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+    .note-link.valid-link:hover {
+        color: #303030;
+    }
+    .note-link.invalid-link {
+        color: red;
+        text-decoration: underline dashed;
+        cursor: not-allowed;
+        position: relative;
+    }
+    .tooltip {
+        display: none;
+        position: absolute;
+        top: 20px;
+        left: 0;
+        background-color: #ffdddd;
+        color: #000000;
+        padding: 4px 8px;
+        border: 1px solid red;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        z-index: 1000;
+    }
+    .note-link.invalid-link:hover .tooltip {
+        display: block;
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const tooltips = document.querySelectorAll('.tooltip');
+        tooltips.forEach(tooltip => {
+            let hideTimeout;
+
+            tooltip.parentElement.addEventListener('mouseover', () => {
+                clearTimeout(hideTimeout);
+                tooltip.style.display = 'block';
+            });
+
+            tooltip.parentElement.addEventListener('mouseout', () => {
+                hideTimeout = setTimeout(() => {
+                    tooltip.style.display = 'none';
+                }, 2000); // 2 seconds delay
+            });
+        });
+    });
+
+    function replaceReference(oldReference, newReference, event) {
+        event.stopPropagation(); // Prevent propagation to parent elements
+        console.log("Attempting to replace:", oldReference, "with:", newReference);
+        if (window.thisApplicationBridge) {
+            try {
+                window.thisApplicationBridge.onReferenceReplace(oldReference, newReference);
+            } catch (e) {
+                console.error("Failed to replace reference:", e);
+            }
+        } else {
+            console.error("Java bridge (thisApplicationBridge) is not set.");
+        }
+    }
+</script>
+""");
+
         // Handle Markdown Headers <p> tags
         content = content.replaceAll("(?m)<p>\\s*#\\s(.+?)</p>", "<h1>$1</h1>");
         content = content.replaceAll("(?m)<p>\\s*##\\s(.+?)</p>", "<h2>$1</h2>");
@@ -1670,12 +1764,11 @@ public class NoteController {
         StringBuffer tagBuffer = new StringBuffer();
 
         while (tagMatcher.find()) {
-            String tag = tagMatcher.group(1);  // Full match with #
-            String cleanTag = tag.substring(1);  // Remove # for display
+            String tag = tagMatcher.group(1); // Full match with #
+            String cleanTag = tag.substring(1); // Remove # for display
             String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
-                    + cleanTag + "</span>";  // Render without #
+                    + cleanTag + "</span>"; // Render without #
             tagMatcher.appendReplacement(tagBuffer, replacement);
-
         }
         tagMatcher.appendTail(tagBuffer);
 
@@ -1686,14 +1779,99 @@ public class NoteController {
 
         while (linkMatcher.find()) {
             String noteTitle = linkMatcher.group(1);
-            String linkReplacement = "<a href='#' class='note-link' data-note-title='" + noteTitle + "'>"
-                    + noteTitle + "</a>";
-            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
+            Note linkedNote = findNoteByTitle(noteTitle);
 
+            // Apply different styling for existing vs. non-existing notes
+            String linkReplacement;
+            if (linkedNote != null) {
+                // Existing note: style as a valid link
+                linkReplacement = "<a href='#' class='note-link valid-link' data-note-title='" + noteTitle + "'>"
+                        + noteTitle + "</a>";
+            } else {
+                // Non-existing note: style as an invalid link with a tooltip suggesting a close match
+                String closestMatch = findClosestMatchingNoteTitle(noteTitle);
+                String tooltipText = (closestMatch != null)
+                        ? "Note not found. Did you mean \"" + closestMatch + "\"?"
+                        : "Note not found.";
+                String replaceButton = (closestMatch != null)
+                        ? "<button onclick='replaceReference(\"" + noteTitle + "\", \"" + closestMatch + "\", event)'>Replace</button>"
+                        : "";
+                linkReplacement = """
+                <a href='#' class='note-link invalid-link' data-note-title='%s'>
+                    %s
+                    <span class='tooltip'>
+                        %s %s
+                    </span>
+                </a>
+            """.formatted(noteTitle, noteTitle, tooltipText, replaceButton);
+            }
+            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
         }
         linkMatcher.appendTail(linkBuffer);
 
-        return linkBuffer.toString();
+        // Combine the CSS and content
+        return cssStyles.toString() + linkBuffer.toString();
+    }
+
+
+
+    public void replaceNoteReference(String oldReference, String newReference) {
+        if (selectedNote == null) {
+            createWarning("No note selected to update.");
+            return;
+        }
+
+        String currentText = selectedNote.getText();
+        String updatedText = currentText.replace(
+                "[[" + oldReference + "]]",
+                "[[" + newReference + "]]"
+        );
+
+        selectedNote.setText(updatedText);
+        saveNoteToDatabase(); // Save the changes to the database
+        refreshTagsAndPreview(); // Update the UI
+        createWarning("Reference replaced successfully."); // Optional feedback
+    }
+
+
+
+    private String findClosestMatchingNoteTitle(String noteTitle) {
+        Collection[] allCollections = getAllCollections();
+        String closestMatch = null;
+        int minDistance = Integer.MAX_VALUE;
+
+        for (Collection collection : allCollections) {
+            for (Note note : collection.getNotes()) {
+                int distance = calculateLevenshteinDistance(noteTitle.toLowerCase(), note.getTitle().toLowerCase());
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestMatch = note.getTitle();
+                }
+            }
+        }
+
+        // Define a threshold to only suggest reasonably close matches
+        return (minDistance <= 3) ? closestMatch : null; // Example threshold
+    }
+
+
+    private int calculateLevenshteinDistance(String s1, String s2) {
+        int[][] dp = new int[s1.length() + 1][s2.length() + 1];
+
+        for (int i = 0; i <= s1.length(); i++) {
+            for (int j = 0; j <= s2.length(); j++) {
+                if (i == 0) {
+                    dp[i][j] = j;
+                } else if (j == 0) {
+                    dp[i][j] = i;
+                } else if (s1.charAt(i - 1) == s2.charAt(j - 1)) {
+                    dp[i][j] = dp[i - 1][j - 1];
+                } else {
+                    dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], Math.min(dp[i - 1][j], dp[i][j - 1]));
+                }
+            }
+        }
+        return dp[s1.length()][s2.length()];
     }
 
 
@@ -1861,17 +2039,26 @@ public class NoteController {
             return;  // Skip re-initialization if tags are already selected
         }
 
-        Note[] allNotesFromServer = getNotesDB();
-        Set<String> extractedTags = new LinkedHashSet<>();
+        // Fetch all notes from all collections
+        Collection[] allCollections = getAllCollections();
+        List<Note> allNotesList = new ArrayList<>();
+        for (Collection collection : allCollections) {
+            allNotesList.addAll(collection.getNotes());
+        }
+        Note[] allNotesFromServer = allNotesList.toArray(new Note[0]);
 
+        // Extract unique tags from all notes
+        Set<String> extractedTags = new LinkedHashSet<>();
         if (allNotesFromServer != null) {
             for (Note note : allNotesFromServer) {
                 extractedTags.addAll(extractTags(note.getText()));
             }
         }
 
+        // Update the observable list of tags
         allTags.setAll(extractedTags);
     }
+
 
     private void preserveComboBoxState() {
         for (ComboBox<String> comboBox : tagComboBoxes) {
@@ -1905,11 +2092,19 @@ public class NoteController {
         selectedTags.add(selectedTag);
         preserveComboBoxState();  // Store current selections
 
-        ObservableList<Note> filteredNotes = allNotes.filtered(note ->
+        // Always retrieve notes from all collections
+        ObservableList<Note> notesToFilter = FXCollections.observableArrayList();
+        Collection[] allCollections = getAllCollections();
+        for (Collection collection : allCollections) {
+            notesToFilter.addAll(collection.getNotes());
+        }
+
+        // Filter notes by selected tags
+        ObservableList<Note> filteredNotes = notesToFilter.filtered(note ->
                 selectedTags.stream().allMatch(tag -> note.getText().contains("#" + tag))
         );
 
-        // Extract tags from filtered notes
+        // Extract remaining tags from filtered notes
         Set<String> remainingTags = filteredNotes.stream()
                 .flatMap(note -> extractTags(note.getText()).stream())
                 .collect(Collectors.toSet());
@@ -1927,14 +2122,22 @@ public class NoteController {
     }
 
 
+
     void applyFilteredNotes(ObservableList<Note> filteredNotes) {
+        // Display filtered notes in the noteContainer
         noteContainer.setItems(filteredNotes);
         noteContainer.refresh();
 
         if (filteredNotes.isEmpty()) {
             showNonBlockingWarning("No notes match the selected tags.");
+            loadContentIntoWebView(""); // Clear the WebView if no notes match
+        } else {
+            // Optionally select the first note in the filtered list
+            noteContainer.getSelectionModel().select(0);
+            refreshTagsAndPreview();
         }
     }
+
 
     void resetUnselectedComboBoxes(Set<String> remainingTags) {
         for (ComboBox<String> comboBox : tagComboBoxes) {
@@ -1945,8 +2148,6 @@ public class NoteController {
             }
         }
     }
-
-
 
 
 
@@ -1978,26 +2179,6 @@ public class NoteController {
             tags.add(matcher.group(1));  // Extract tag without #
         }
         return tags;
-    }
-
-    void applyFilters() {
-        List<Note> filteredNotes = new ArrayList<>(allNotes);
-
-        if (!selectedTags.isEmpty()) {
-            filteredNotes = filteredNotes.stream()
-                    .filter(note -> selectedTags.stream()
-                            .allMatch(tag -> note.getText().contains("#" + tag)))
-                    .collect(Collectors.toList());
-        }
-
-        // Sort and display notes
-        filteredNotes.sort(Comparator.comparingInt(Note::getPosition));
-        noteContainer.setItems(FXCollections.observableArrayList(filteredNotes));
-        noteContainer.refresh();
-
-        if (filteredNotes.isEmpty()) {
-            showNonBlockingWarning("No notes match the selected tags.");
-        }
     }
 
 
@@ -2330,14 +2511,17 @@ public class NoteController {
      * @param newTitle change to newTitle
      */
     void updateNoteReferences(String oldTitle, String newTitle) {
-        for (Note note : allNotes) {
-            String updatedText = note.getText().replaceAll(
-                    "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
-                    "[[" + newTitle + "]]"
-            );
-            if (!updatedText.equals(note.getText())) {
-                note.setText(updatedText);
-                updateNoteInDatabase(note);
+        Collection[] allCollections = getAllCollections(); // Fetch all collections
+        for (Collection collection : allCollections) {
+            for (Note note : collection.getNotes()) {
+                String updatedText = note.getText().replaceAll(
+                        "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
+                        "[[" + newTitle + "]]"
+                );
+                if (!updatedText.equals(note.getText())) {
+                    note.setText(updatedText);
+                    updateNoteInDatabase(note);
+                }
             }
         }
     }
