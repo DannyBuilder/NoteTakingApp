@@ -63,6 +63,9 @@ public class NoteController {
     private Button arrowUp;
 
     @FXML
+    private Label statusBar;
+
+    @FXML
     private Button arrowRight;
 
     @FXML
@@ -112,9 +115,6 @@ public class NoteController {
 
     @FXML
     private WebView htmlPreview;
-
-    @FXML
-    private TableColumn<Note, String> collectionColumn;
 
     @FXML
     private Button embedFileButton;
@@ -397,21 +397,29 @@ public class NoteController {
                 } catch (Exception e) {
                     popup.close();
                 }
+
                 if (selectedCollectionName != null) {
                     for(Collection collectionInDB : collections){
                         if(collectionInDB.getName().equals(selectedCollectionName)){
                             selectedCollection = collectionInDB;
                         }
                     }
+
                     if (selectedCollection != null && selectedNote != null) {
-                        List<Note> notesList = selectedCollection.getNotes();
-                        long repeats =  notesList.stream().map(Note::getTitle)
-                                .filter(note -> note.equals(selectedNote.getTitle())).count();
-                        handleRepeatingTitles(repeats, popup);
-                        popup.close();
-                        UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId());
-                        undoList.add(undoAction);
-                        handleMovingNote(selectedCollection);
+                        boolean choice = createPopup("Do you want to move " + selectedNote.getTitle() +
+                                " to\n " + selectedCollection.getName());
+                        if(choice) {
+                            List<Note> notesList = selectedCollection.getNotes();
+                            long repeats = notesList.stream().map(Note::getTitle)
+                                    .filter(note -> note.equals(selectedNote.getTitle())).count();
+                            handleRepeatingTitles(repeats, popup);
+                            popup.close();
+                            UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId());
+                            undoList.add(undoAction);
+                            handleMovingNote(selectedCollection);
+                            statusBar.setStyle("-fx-text-fill: #17a2b8;");
+                            statusBar.setText("Moved " + selectedNote.getTitle() + " to " + selectedCollection.getName() + " →");
+                        }
 
 
                     }else{
@@ -501,6 +509,8 @@ public class NoteController {
         }
         updatePosition();
         refreshNotes();
+        statusBar.setStyle("-fx-text-fill: blue;");
+        statusBar.setText("Moved note " + selectedNote.getTitle() + " down ↓");
         if(currentSelectionIndex == notesSize - 1){
             noteContainer.getSelectionModel().select(currentSelectionIndex);
         }else if(currentSelectionIndex >= 0){
@@ -530,6 +540,8 @@ public class NoteController {
         }
         updatePosition();
         refreshNotes();
+        statusBar.setStyle("-fx-text-fill: blue;");
+        statusBar.setText("Moved note " + selectedNote.getTitle() + " up ↑");
         if(currentSelectionIndex == 0){
             noteContainer.getSelectionModel().select(0);
         }else if(currentSelectionIndex >= 0){
@@ -631,6 +643,8 @@ public class NoteController {
         boolean choice = createPopup("Do you want to delete note" + "\n\"" +
                                 selectedNote.getTitle() + "\"?");
         if(choice){
+            statusBar.setStyle("-fx-text-fill: red;");
+            statusBar.setText("Deleted note " + selectedNote1.getTitle() + "\uD83D\uDDD1");
             handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
         }
     }
@@ -865,6 +879,8 @@ public class NoteController {
 
         noteContainer.getSelectionModel().select(getNotesCollection().length - 1);
         noteContainer.edit(getNotesCollection().length - 1, notesColumn);
+        statusBar.setStyle("-fx-text-fill: green;");
+        statusBar.setText("Added a new note ✎");
 
         //System.out.println(currentCollection.getNotes().size());
     }
@@ -883,9 +899,8 @@ public class NoteController {
     @FXML
     public void refreshNotes() {
         if (searchField.getText().isEmpty()) {
-            collectionColumn.setVisible(false);
         } else {
-            collectionColumn.setVisible(true);
+           // collectionColumn.setVisible(true);
         }
         //System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
@@ -923,10 +938,10 @@ public class NoteController {
 
         initializeTags();
 
-        collectionColumn.setCellValueFactory(cellData -> {
+/*        collectionColumn.setCellValueFactory(cellData -> {
             int id = (int) cellData.getValue().getId();
             return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
-        });
+        });*/
     }
 
 
@@ -1319,6 +1334,23 @@ public class NoteController {
             searchField.requestFocus();
             event.consume();
         }
+        else if(event.getCode() == KeyCode.RIGHT && searchField.isFocused()){
+            tagComboBoxes.get(0).requestFocus();
+        }
+        else if(tagComboBoxes.getFirst().isFocused()){
+            tagsKeyboardShortcuts(event);
+        }
+        else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
+            clickNewNote();
+        }
+        else if(event.getCode() == KeyCode.C && !descriptionTextBox.isFocused()){
+            collectionMenu.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                collectionSettingsButton.isFocused()){
+            tagComboBoxes.getFirst().requestFocus();
+            event.consume();
+        }
         else if (event.getCode() == KeyCode.UP &&
             searchField.isFocused()) {
             collectionMenu.requestFocus();
@@ -1341,21 +1373,29 @@ public class NoteController {
                         noteContainer.getItems().size() - 1) {
             newNoteButton.requestFocus();
         }
-        else if ((event.getCode() == KeyCode.DELETE) &&
-                noteContainer.getItems() != null &&
-                noteContainer.getSelectionModel().getSelectedIndex()<
-                noteContainer.getItems().size()){
-                clickDelNote();
+        else{
+            keyBoardShortcutsBugs(event);
         }
-        else if (event.getCode() == KeyCode.UP &&
-                noteContainer.getItems() != null &&
-                noteContainer.getSelectionModel().getSelectedIndex() == 0){
+
+    }
+
+    private void tagsKeyboardShortcuts(KeyEvent event) {
+        if(event.getCode() == KeyCode.DOWN){
+            descriptionTextBox.requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.RIGHT){
+            clearTagsButton.requestFocus();
+        }
+        else if(event.getCode() == KeyCode.ENTER){
+            tagComboBoxes.getFirst().show();
+        }
+        else if(event.getCode() == KeyCode.LEFT){
             searchField.requestFocus();
         }
         else{
             keyBoardShortcutsBugs(event);
         }
-
     }
 
     /**
@@ -1368,6 +1408,22 @@ public class NoteController {
         collectionMenu.isFocused()) {
             searchField.requestFocus();
             event.consume();
+        }
+        else if ((event.getCode() == KeyCode.DELETE) &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex()<
+                        noteContainer.getItems().size()){
+            clickDelNote();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                descriptionTextBox.isFocused() &&
+                descriptionTextBox.getCaretPosition() == 0) {
+            tagComboBoxes.getFirst().requestFocus();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                noteContainer.getItems() != null &&
+                noteContainer.getSelectionModel().getSelectedIndex() == 0){
+            searchField.requestFocus();
         }
         else if(event.getCode() == KeyCode.RIGHT &&
                 noteContainer.getItems() != null &&
@@ -1467,16 +1523,16 @@ public class NoteController {
         if(searchInAllCheckbox.isSelected()) {
             allNotes = FXCollections.observableArrayList(getNotesDB());
             // sets visibility of collectionsColumn based on if the user is typing
-            if (searchField.getText().isEmpty()) {
+/*            if (searchField.getText().isEmpty()) {
                 collectionColumn.setVisible(false);
             }
             else {
                 collectionColumn.setVisible(true);
-            }
+            }*/
         }
         else {
             allNotes = FXCollections.observableArrayList(getNotesCollection());
-            collectionColumn.setVisible(false);
+            //collectionColumn.setVisible(false);
         }
         isSearching = true;
         String searchQuery = searchField.getText();
@@ -1521,10 +1577,10 @@ public class NoteController {
         // Determine whether to search all collections or the current one
         if (searchInAllCheckbox.isSelected()) {
             allNotes = FXCollections.observableArrayList(getNotesDB());
-            collectionColumn.setVisible(true);
+            //collectionColumn.setVisible(true);
         } else {
             allNotes = FXCollections.observableArrayList(getNotesCollection());
-            collectionColumn.setVisible(false);
+            //collectionColumn.setVisible(false);
         }
         allNotes.sort(Comparator.comparingInt(Note::getPosition));
 
