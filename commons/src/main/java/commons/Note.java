@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 
 
+import java.io.Serializable;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-public class Note {
+public class Note implements Serializable {
     //The generated ID will be set as a unique number after posting on DB
     @Id
     @GeneratedValue( strategy = GenerationType.AUTO)
