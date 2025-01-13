@@ -1,5 +1,6 @@
 package client;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.*;
 import commons.Collection;
 import javafx.application.Platform;
@@ -282,6 +283,13 @@ public class NoteController {
         //Collection[] collections = getAllCollections();
 
         ObservableList<String> UndoItemsListed = FXCollections.observableArrayList();
+        String dataBase = "http://localhost:"+currentPortNumber+"/undo";
+        UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
+        if(undoActions == null){
+            createWarning("No Undo Actions created yet!");
+            return;
+        }
+        undoList = (List.of(undoActions));
         for(UndoItem undo : undoList){
             UndoItemsListed.add(undo.getDescription());
         }
@@ -324,13 +332,15 @@ public class NoteController {
      * @return check for whether the method was resolved as expected
      */
     public boolean resolve(){
-
-        if(undoList.isEmpty()){
+        String dataBase = "http://localhost:"+currentPortNumber+"/undo";
+        UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
+        if(undoActions == null || undoActions.length == 0){
             return false;
         }
+        undoList = (List.of(undoActions));
         UndoItem undoItem = undoList.getLast();
-        Note selected = getNoteById(undoItem.getId());
-        if(undoItem instanceof undoMove){
+        Note selected = getNoteById(undoItem.getNote());
+        if(undoItem.getType().equals("move")){
             refreshNotes();
             int currentPosition = selected.getPosition();
             ObservableList<Note> notes = noteContainer.getItems();
@@ -349,13 +359,14 @@ public class NoteController {
                 return false;
             }
         }
-        else if(undoItem instanceof undoTyping){
-            selected.setText(undoItem.getValue());
+        else if(undoItem.getType().equals("typing")){
+            selected.setText(undoItem.getOldName());
             updateNoteInDatabase(selected);
         }
         refreshNotes();
         noteContainer.getSelectionModel().select(selected.getPosition());
-        undoList.removeLast();
+        String database2 = "http://localhost:"+currentPortNumber+"/undo";
+        restTemplate.delete(database2, Void.class);
         return true;
     }
 
@@ -409,8 +420,8 @@ public class NoteController {
                                 .filter(note -> note.equals(selectedNote.getTitle())).count();
                         handleRepeatingTitles(repeats, popup);
                         popup.close();
-                        UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId());
-                        undoList.add(undoAction);
+                        UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId()).getUndo();
+
                         handleMovingNote(selectedCollection);
 
 
@@ -490,8 +501,7 @@ public class NoteController {
         }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
-        undoList.add(undoAction);
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         int notesSize = notes.size();
         if(selectedNote == null){return;}
         int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
@@ -506,6 +516,8 @@ public class NoteController {
         }else if(currentSelectionIndex >= 0){
             noteContainer.getSelectionModel().select(currentSelectionIndex + 1);
         }
+        String database2 = "http://localhost:"+currentPortNumber+"/undo";
+        restTemplate.postForObject(database2, undoAction, Void.class);
     }
 
     /**
@@ -520,8 +532,7 @@ public class NoteController {
         }
         ObservableList<Note> notes = noteContainer.getItems();
         Note selectedNote = noteContainer.getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
-        undoList.add(undoAction);
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         if(selectedNote == null){return;}
         int currentSelectionIndex = noteContainer.getSelectionModel().getSelectedIndex();
         if (currentSelectionIndex > 0) {
@@ -535,6 +546,8 @@ public class NoteController {
         }else if(currentSelectionIndex >= 0){
             noteContainer.getSelectionModel().select(currentSelectionIndex - 1);
         }
+        String database2 = "http://localhost:"+currentPortNumber+"/undo";
+        restTemplate.postForObject(database2, undoAction, Void.class);
     }
 
     /**
@@ -682,6 +695,8 @@ public class NoteController {
             restTemplate.delete(dataBaseNoteDelete);
             restTemplate.delete(database);
             System.out.println("Successfully deleted note with ID: " + id);
+            String database2 = "http://localhost:"+currentPortNumber+"/undo/note/" + id;
+            restTemplate.delete(database2, Void.class);
         } catch (Exception e) {
             logger.error("Failed to delete note with ID: {}", id, e);
         }
@@ -898,6 +913,9 @@ public class NoteController {
         } else {
             noteList = allNotes;
         }
+
+        String database2 = "http://localhost:"+currentPortNumber+"/undo/update";
+        restTemplate.delete(database2, Void.class);
 
         // Create a mutable list to avoid UnsupportedOperationException
         List<Note> modifiableNoteList = new ArrayList<>(noteList);
@@ -1233,22 +1251,29 @@ public class NoteController {
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
                     if(selectedNote != null && Objects.equals(selectedNote.getText(), oldValue) && !Objects.equals(oldValue, newValue)){
+                        String database2 = "http://localhost:"+currentPortNumber+"/undo";
                         textFieldCounter += 1;
                         if(textFieldCounter % 2 == 0) {
-                            UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2);
-                            undoList.add(undoAction);
+                            UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2).getUndo();
+                            restTemplate.postForEntity(database2, undoAction, Void.class);
                         }
                         if(textFieldCounter >= 10){
+                            UndoItem[] undoActions = (restTemplate.getForObject("http://localhost:8080/undo", UndoItem[].class));
+                            undoList = (List.of(undoActions));
                             int x = 0;
-                            while(x < 4 && undoList.size() >= 2 && undoList.getLast() instanceof undoTyping
-                                    && undoList.get(undoList.size() - 2) instanceof undoTyping){
-                                undoList.removeLast();
+                            while(x < 4 && undoList.size() >= 3 && undoList.getLast().getType().equals("typing")
+                                    && undoList.get(undoList.size() - 2).getType().equals("typing")){
+                                database2 = "http://localhost:"+currentPortNumber+"/undo";
+                                restTemplate.delete(database2, Void.class);
+                                undoActions = (restTemplate.getForObject("http://localhost:8080/undo", UndoItem[].class));
+                                undoList = (List.of(undoActions));
                                 x ++;
                             }
                             x ++;
-                            UndoItem undoMore = new undoTyping(undoList.getLast().getValue(), selectedNote.getId(), x*2);
-                            undoList.removeLast();
-                            undoList.add(undoMore);
+                            UndoItem undoMore = new undoTyping(undoList.getLast().getOldName(), selectedNote.getId(), x*2).getUndo();
+                            database2 = "http://localhost:"+currentPortNumber+"/undo";
+                            restTemplate.delete(database2, Void.class);
+                            restTemplate.postForObject(database2, undoMore, Void.class);
                             textFieldCounter = 0;
                         }
                     }
@@ -1257,6 +1282,7 @@ public class NoteController {
                     saveNoteToDatabase();            // Save to database
                     refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
+
 
         // Add listener to note selection to toggle file UI elements
         noteContainer.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -2266,8 +2292,8 @@ public class NoteController {
             @Override
             public void startEdit() {
                 super.startEdit();
-                UndoItem undoAction = new undoRenameNote(selectedNote.getTitle(), selectedNote.getId());
-                undoList.add(undoAction);
+                UndoItem undoAction = new undoRenameNote(selectedNote.getTitle(), selectedNote.getId()).getUndo();
+
                 isEditingTitle = true;
                 // Set TextField content to the current value
                 textField.setText(getItem());
@@ -2399,7 +2425,7 @@ public class NoteController {
 
                     // Refresh the embedded files list immediately
                     refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoAddFile(uploadedFile, selectedNote.getId());
+                    UndoItem undoAction = new undoAddFile(uploadedFile, selectedNote.getId()).getUndo();
                     undoList.add(undoAction);
                 } else {
                     createWarning("Failed to upload file: Response was not OK.");
@@ -2488,7 +2514,7 @@ public class NoteController {
 
                     // Refresh the embedded files list in the UI
                     refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoDelFile(file, selectedNote.getId());
+                    UndoItem undoAction = new undoDelFile(file, selectedNote.getId()).getUndo();
                     undoList.add(undoAction);
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
                     createWarning("The file does not exist on the server.");
@@ -2565,7 +2591,7 @@ public class NoteController {
 
                     // Refresh the embedded files list in the UI
                     refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoRenameFile(file, oldName, selectedNote.getId());
+                    UndoItem undoAction = new undoRenameFile(file, oldName, selectedNote.getId()).getUndo();
                     undoList.add(undoAction);
                 }
 

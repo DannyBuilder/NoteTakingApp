@@ -1,14 +1,38 @@
 package commons;
 
-public class undoMove extends UndoItem{
+
+
+
+public class undoMove{
+
+    private UndoItem undo;
+
     /**
      * undo move constructor
      * @param position that the note was moved from
      * @param id of the note
      */
     public undoMove(int position, long id) {
-        super(id);
-        this.description = "Note moved from position " + position;
-        this.position = position;
+        this.undo = new UndoItem();
+        this.undo.description = "Note moved from position " + position;
+        this.undo.position = position;
+        this.undo.note = id;
+        this.undo.type = "move";
+    }
+
+    /**
+     * A getter method
+     * @return
+     */
+    public UndoItem getUndo() {
+        return undo;
+    }
+
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }

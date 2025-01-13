@@ -1,6 +1,9 @@
 package commons;
 
-public class undoTyping extends UndoItem{
+public class undoTyping{
+
+    private UndoItem undo;
+
     /**
      * Undo rename file constructor
      * @param value stores the previous name of the file
@@ -8,8 +11,27 @@ public class undoTyping extends UndoItem{
      * @param textChanges the number of changes that this undoItem will revert
      */
     public undoTyping(String value, long id, int textChanges) {
-        super(id);
-        this.description = "Typing... (" + textChanges + " Note text editing request(s) processed)";
-        this.value = value;
+        this.undo = new UndoItem();
+        this.undo.description = "Typing... (" + textChanges + " Note text editing request(s) processed)";
+        this.undo.oldName = value;
+        this.undo.note = id;
+        this.undo.type = "typing";
+    }
+
+
+    /**
+     * A getter method
+     * @return
+     */
+    public UndoItem getUndo() {
+        return undo;
+    }
+
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }
