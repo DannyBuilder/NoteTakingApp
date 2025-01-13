@@ -2,8 +2,12 @@ package client;
 
 import static com.google.inject.Guice.createInjector;
 
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URISyntaxException;
+import java.util.Locale;
+import java.util.Properties;
 
 import com.google.inject.Injector;
 
@@ -34,15 +38,16 @@ public class Main extends Application {
 			System.err.println(msg);
 			return;
 		}
+		Locale locale = loadSavedLanguage();
 
-		var note = FXML.load(NoteController.class, "client", "scenes", "note.fxml");
+		// Load the NoteController and FXML
+		var note = FXML.load(NoteController.class, locale,"client", "scenes", "note.fxml");
 
+		// Initialize MainCtrl
 		var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
 		mainCtrl.initialize(primaryStage, note);
 
-		FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"));
-		Parent root = loader.load();  // Load the FXML file
-		NoteController noteController = loader.getController();
+
 
 
 		primaryStage.setOnCloseRequest(event -> {
@@ -51,5 +56,16 @@ public class Main extends Application {
 		});
 
 
+	}
+
+	private Locale loadSavedLanguage() {
+		try (InputStream input = new FileInputStream("config.properties")) {
+			Properties props = new Properties();
+			props.load(input);
+			String lang = props.getProperty("language");
+			return Locale.forLanguageTag(lang.replace('_', '-'));
+		} catch (IOException e) {
+			return Locale.ENGLISH; // Fallback to English
+		}
 	}
 }

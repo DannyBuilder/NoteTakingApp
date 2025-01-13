@@ -51,11 +51,10 @@ import org.commonmark.renderer.html.HtmlRenderer;
 
 public class NoteController {
 
+    public MenuButton languageMenu;
+    public Label filterText;
     @FXML
     private VBox rootVBox;
-
-    @FXML
-    private TextArea collectionText;
 
     @FXML
     private Button arrowDown;
@@ -126,6 +125,8 @@ public class NoteController {
     @FXML
     private Button collectionSettingsButton;
 
+    protected String currentPortNumber = "8080";
+
     private int textFieldCounter;
     private boolean isEditing = false;
 
@@ -183,6 +184,10 @@ public class NoteController {
     Set<String> selectedTags = new HashSet<>();
 
 
+    // Language
+    private ResourceBundle bundle;
+    private Locale currentLocale;
+
     /**
      * A getter of allNotes used for testing
      * @return allNotes
@@ -216,9 +221,10 @@ public class NoteController {
 
     /**
      * This method creates a popup with a given text and yes / no choice options
+     * @param text text which should be included in the popup
      * @return choice - boolean choice
      */
-    private boolean createPopup(String text){
+    public boolean createPopup(String text){
         choice = false;
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
@@ -443,13 +449,13 @@ public class NoteController {
 
     /**
      * This method is used to handle moving a note to a different collection
-     * @param selectedCollection
+     * @param selectedCollection collection that was selected
      */
     private void handleMovingNote(Collection selectedCollection){
-        String dataBaseDel = "http://localhost:8080/collections/" +
+        String dataBaseDel = "http://localhost:"+currentPortNumber+"/collections/" +
                 currentCollection.getId() + "/notes/" +
                 selectedNote.getId();
-        String dataBasePost = "http://localhost:8080/collections/" +
+        String dataBasePost = "http://localhost:"+currentPortNumber+"/collections/" +
                 selectedCollection.getId() + "/notes/" +
                 selectedNote.getId();
         restTemplate.delete(dataBaseDel);
@@ -463,37 +469,6 @@ public class NoteController {
         refreshNotes();
     }
 
-    @FXML
-    public void clickDeleteCollection(){
-        if(currentCollection.getId() == defaultCollection.getId()){
-            createWarning("Deleting default collection is not possible!");
-        }else{
-            boolean choice = createPopup("Do you want to delete collection" + "\n\"" +
-                    currentCollection.getName() + "\"?");
-            if (choice){
-                Note[] notes = getNotesCollection();
-                ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
-                for(Note note : notesToDelete){
-                    System.out.println(note.getId());
-                    deleteNote(note);
-                }
-                System.out.println("We have an arror here!");
-                String dataBase = "http://localhost:8080/collections/" + currentCollection.getId();
-                try {
-                    restTemplate.delete(dataBase);
-                    System.out.println("Successfully deleted collection with ID: " +currentCollection.getId() );
-                } catch (Exception e) {
-                    logger.error("Failed to delete collection with ID: {}", currentCollection.getId(), e);
-                }
-                currentCollection = defaultCollection;
-                currentCollection.setId(defaultCollection.getId());
-                collectionMenu.setText(currentCollection.getName());
-                refreshCollections();
-                refreshNotes();
-            }
-        }
-    }
-
     /** Called by collectionSceneController, in order to minimise having to make variable public
      * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
      * By deleting a collection all notes within that collection are lost.
@@ -502,37 +477,6 @@ public class NoteController {
         collectionMenu.setText(currentCollection.getName());
     }
 
-
-
-    /**
-     * This method takes the text from
-     * the collectionText component and creates
-     * new empty collection with the name that was specified
-     * in this component.
-     */
-    @FXML
-    public void clickNewCollection() {
-        String name = generateNewName(collectionText.getText());
-
-        if(name.trim().equals(defaultCollectionName)) {
-            System.out.println("Cant name a collection ALL");
-            createWarning("Cant name a collection ALL");
-        }
-        else{
-            Collection c = new Collection();
-            c.setName(name);
-            List<Note> notes = new ArrayList<>();
-            c.setNotes(notes);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
-
-            String dataBase = "http://localhost:8080/collections";
-            restTemplate.postForObject(dataBase,requestEntity, Void.class);
-            refreshNotes();
-        }
-    }
 
     /**
      * This method moves a note one place down in the collection list
@@ -598,7 +542,7 @@ public class NoteController {
      * in a collection and pushes them to the database
      */
     public void updatePosition(){
-        String dataBaseUrl = "http://localhost:8080/notes";
+        String dataBaseUrl = "http://localhost:"+currentPortNumber+"/notes";
         ObservableList<Note> notes = noteContainer.getItems();
         for(int i = 0; i < notes.size(); i++){
             notes.get(i).setPosition(i);
@@ -610,12 +554,15 @@ public class NoteController {
     public void clickCollectionSettings() {
         System.out.println("ccs");
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/newScene.fxml"), bundle);
+
             Parent root = loader.load();
             collectionSettingsButton.setDisable(true);
 
             collectionSceneController csc = loader.getController();
+            csc.setBundleAndLocale(bundle, currentLocale);
             csc.setNoteController(this);
+
 
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
@@ -629,6 +576,8 @@ public class NoteController {
             newStage.setOnCloseRequest(event -> {
                 System.out.println("Second scene is closed.");
                 collectionSettingsButton.setDisable(false);
+                System.out.println(currentPortNumber);
+                refreshCollections();
             });
 
             csc.updateCollectionsList(); // show all collections in menu before launch.
@@ -727,8 +676,8 @@ public class NoteController {
 
         currentCollection.removeNote(note); // fixes an important problem
 
-        String dataBaseNoteDelete = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + id;
-        String database = "http://localhost:8080/notes/" +id;
+        String dataBaseNoteDelete = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes/" + id;
+        String database = "http://localhost:"+currentPortNumber+"/notes/" +id;
         try {
             restTemplate.delete(dataBaseNoteDelete);
             restTemplate.delete(database);
@@ -744,8 +693,13 @@ public class NoteController {
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
-        String dataBase = "http://localhost:8080/collections";
-        return restTemplate.getForObject(dataBase, Collection[].class);
+        if (currentPortNumber != null){
+            String dataBase = "http://localhost:"+currentPortNumber+"/collections";
+            return restTemplate.getForObject(dataBase, Collection[].class);
+        } else {
+            String dataBase = "http://localhost:8080/collections";
+            return restTemplate.getForObject(dataBase, Collection[].class);
+        }
     }
 
 
@@ -797,7 +751,7 @@ public class NoteController {
         if (id == null){
             throw new NullPointerException("id must be not null");
         }
-        String dataBase = "http://localhost:8080/collections/" + id;
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + id;
         currentCollection = restTemplate.getForObject(dataBase, Collection.class);
         currentCollection.setId((long) Integer.parseInt(id));
         collectionMenu.setText(currentCollection.getName());
@@ -817,10 +771,13 @@ public class NoteController {
                 .filter(collection -> collection.contains(prompt)).toList());
         List<String> titlesBeingPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
                 .filter(collection -> collection.equals(prompt)).toList());
-        if(titlesBeingPrompt.size() == 1 || !titlesWithPrompt.contains(prompt)){
-            return prompt;
+        // If the prompt is already taken (exact match exists), handle the numbering
+        if (titlesBeingPrompt.size() > 0) {
+            return handleNumberAssigning(prompt, titlesWithPrompt);
         }
-        return handleNumberAssigning(prompt, titlesWithPrompt);
+
+        // If the prompt isn't taken or if no collection contains it, return the prompt as is
+        return prompt;
     }
 
     public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
@@ -884,22 +841,22 @@ public class NoteController {
 
 
         //I used a RestTemplate to post (and get) the Note Object https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html
-        //String dataBase2 = "http://localhost:8080/notes";
+        //String dataBase2 = "http://localhost:"+currentPortNumber+"/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
 
-        String database2 = "http://localhost:8080/notes";
+        String database2 = "http://localhost:"+currentPortNumber+"/notes";
         restTemplate.postForObject(database2, newNote, Void.class);
 
         Note[] notes = getNotesDB();
         int nextId = (int) notes[notes.length-1].getId();
         newNote.setId(nextId);
 
-        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes/" + newNote.getId();
         restTemplate.postForObject(dataBase, newNote, Void.class);
 
         /*
         if (currentCollection != defaultCollection){
-            String dataBase3 = "http://localhost:8080/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
+            String dataBase3 = "http://localhost:"+currentPortNumber+"/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
             restTemplate.postForObject(dataBase3, newNote, Void.class);
         }*/
         refreshNotes();
@@ -915,7 +872,7 @@ public class NoteController {
 
 
     public Note[] getNotesFromCollectionsDatabase() {
-        String database = "http://localhost:8080/collections" + "/" + currentCollection.getId() + "/notes";
+        String database = "http://localhost:"+currentPortNumber+"/collections" + "/" + currentCollection.getId() + "/notes";
         return restTemplate.getForObject(database, Note[].class);
     }
 
@@ -930,8 +887,7 @@ public class NoteController {
         } else {
             collectionColumn.setVisible(true);
         }
-
-        System.out.println("Notes refreshed");
+        //System.out.println("Notes refreshed");
         allNotes = FXCollections.observableArrayList(getNotesFromCollectionsDatabase());
 
         List<Note> noteList;
@@ -961,6 +917,7 @@ public class NoteController {
             loadContentIntoWebView("");  // Clear the WebView if there are no notes
         }
 
+
         notesColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
 
@@ -979,7 +936,7 @@ public class NoteController {
      * @return an array of titles of all the notes
      */
     public Note[] getNotesDB(){
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         return restTemplate.getForObject(dataBase, Note[].class);
     }
 
@@ -988,8 +945,12 @@ public class NoteController {
      * @return an array of titles of all the notes in the current collection
      */
     public Note[] getNotesCollection(){
-        String dataBase = "http://localhost:8080/collections/" + currentCollection.getId() + "/notes";
-        return restTemplate.getForObject(dataBase, Note[].class);
+        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes";
+        if (currentCollection != null && currentCollection.getId() != 0){
+            return restTemplate.getForObject(dataBase, Note[].class);
+        }
+        System.out.println("NAME: " + currentCollection.getName());
+        return restTemplate.getForObject("http://localhost:"+currentPortNumber+"/collections/1/notes", Note[].class);
     }
 
     /**
@@ -1030,7 +991,7 @@ public class NoteController {
      */
     public void saveNoteToDatabase(){
         selectedNote.setText(descriptionTextBox.getText());
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         restTemplate.postForObject(dataBase, selectedNote, Void.class);
     }
 
@@ -1050,13 +1011,173 @@ public class NoteController {
         noteContainer.getSelectionModel().select(selectedNote);
     }
 
+    /**
+     * Apply localized text to all FXML elements dynamically.
+     */
+    private void applyLocalizedText() {
+        // Update all dynamically added ComboBoxes
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            comboBox.setPromptText(bundle.getString("combo.tag.prompt"));
+        }
+
+    }
+
+    /**
+     * Load FXML with the selected resource bundle for localization.
+     */
+    private void loadFXMLWithBundle(Locale locale) {
+        try {
+            // Load the new bundle and FXML
+            bundle = ResourceBundle.getBundle("languages", locale);
+            currentLocale = locale;
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"), bundle);
+            Parent loadedRoot = loader.load();
+
+            // Replace current scene with the localized one
+            Stage stage = (Stage) rootVBox.getScene().getWindow();
+            stage.getScene().setRoot(loadedRoot);
+
+            // Get the controller of the newly loaded FXML
+            NoteController newController = loader.getController();
+
+            // Transfer necessary state to the new controller
+            newController.setStateFromOldController(this);
+
+            // Save language preference
+            saveLanguagePreference(locale);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void setStateFromOldController(NoteController oldController) {
+        this.selectedNote = oldController.selectedNote;
+        this.currentCollection = oldController.currentCollection;
+        this.allNotes = oldController.allNotes;
+        this.defaultCollection = oldController.defaultCollection;
+        this.currentLocale = oldController.currentLocale;
+        this.bundle = oldController.bundle;
+        this.restTemplate = oldController.restTemplate;
+
+        // Restore the selected note in the UI
+        if (selectedNote != null) {
+            noteContainer.getSelectionModel().select(selectedNote);
+            titleLabel.setText(selectedNote.getTitle());
+            descriptionTextBox.setText(selectedNote.getText());
+            refreshTagsAndPreview();
+        }
+    }
+
+
+    /**
+     * Switch to English language.
+     */
+    @FXML
+    public void switchToEnglish() {
+        Locale englishLocale = new Locale("en", "US");
+        switchLanguage(englishLocale);
+    }
+
+
+    /**
+     * Switch to Dutch language.
+     */
+    @FXML
+    public void switchToDutch() {
+        Locale dutchLocale = new Locale("nl", "NL");
+        switchLanguage(dutchLocale);
+    }
+
+    /**
+     * Switch to German language.
+     */
+    @FXML
+    public void switchToGerman() {
+        Locale germanLocale = new Locale("de", "DE");
+        switchLanguage(germanLocale);
+    }
+
+    /**
+     * @param newLocale The new locale to switch to.
+     * Switch language dynamically and apply new localization to UI.
+     */
+
+    public void switchLanguage(Locale newLocale) {
+        if (currentLocale != null && currentLocale.equals(newLocale)) {
+            System.out.println("Language is already set to " + newLocale);
+            return;
+        }
+
+        // Save the currently selected note
+        Note previouslySelectedNote = selectedNote;
+
+        currentLocale = newLocale; // Update the current locale
+        saveLanguagePreference(newLocale); // Save new locale preference
+
+        // Reload the FXML with the new language
+        loadFXMLWithBundle(newLocale);
+
+        // Restore the selected note after reloading the UI
+        if (previouslySelectedNote != null) {
+            selectedNote = previouslySelectedNote;
+
+            // Ensure UI elements are updated with the selected note
+            noteContainer.getSelectionModel().select(selectedNote); // Re-select the note in the table
+            titleLabel.setText(selectedNote.getTitle()); // Update the title label
+            descriptionTextBox.setText(selectedNote.getText()); // Update the description text area
+
+            // Refresh tags and WebView content for the selected note
+            refreshTagsAndPreview();
+        }
+    }
+
+
+
+    /**
+     * Save the selected language in a config file.
+     */
+    private void saveLanguagePreference(Locale locale) {
+        try (FileWriter writer = new FileWriter("config.properties")) {
+            Properties props = new Properties();
+            props.setProperty("language", locale.toString());
+            props.store(writer, null);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    /**
+     * Load the previously selected language from the config file.
+     */
+    private Locale loadSavedLanguage() {
+        try (InputStream input = new FileInputStream("config.properties")) {
+            Properties props = new Properties();
+            props.load(input);
+            String lang = props.getProperty("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (IOException e) {
+            return Locale.ENGLISH; // Fallback to English
+        }
+    }
 
     /**
      * This is ran when the NoteController is initialised.
      * The app is loaded, refreshed and everything is fetched
      */
     @FXML
-    public void initialize() {
+    public void initialize() {// Load the saved language for the initial state
+
+        Locale savedLocale = loadSavedLanguage();
+        bundle = ResourceBundle.getBundle("languages", savedLocale);
+        currentLocale = savedLocale;
+
+//        Locale savedLocale = loadSavedLanguage();
+//        loadResourceBundle(savedLocale);
+        applyLocalizedText();
+
         htmlPreview.getEngine().setJavaScriptEnabled(true);
 
         createDefaultCollection();
@@ -1148,6 +1269,16 @@ public class NoteController {
             embeddedFilesList.setVisible(noteSelected);
         });
 
+        noteContainer.getSelectionModel().selectedItemProperty().addListener((observable, oldNote, newNote) -> {
+            if (newNote != null) {
+                selectedNote = newNote;
+                titleLabel.setText(newNote.getTitle()); // Load selected note's title
+                descriptionTextBox.setText(newNote.getText()); // Load selected note's text
+                refreshEmbeddedFiles();
+            }
+        });
+
+
         // Initially hide the file-related UI elements
         embedFileButton.setVisible(false);
         embeddedFilesList.setVisible(false);
@@ -1158,10 +1289,11 @@ public class NoteController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception _) {
+                } catch (Exception e) {
                 }
             }
         });
+
 
         // Setup the tag filter
         initializeTags();
@@ -1281,7 +1413,7 @@ public class NoteController {
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<Collection> requestEntity = new HttpEntity<>(defaultCollection, headers);
 
-            String database = "http://localhost:8080/collections";
+            String database = "http://localhost:"+currentPortNumber+"/collections";
             restTemplate.postForObject(database, requestEntity, Void.class);
             defaultCollection.setId((long) 1);
         }else{
@@ -1754,7 +1886,7 @@ public class NoteController {
      */
     void addTagComboBox() {
         ComboBox<String> tagComboBox = new ComboBox<>(allTags);
-        tagComboBox.setPromptText("Select Tag");
+//        tagComboBox.setPromptText(bundle.getString("combo.tag.prompt"));  // Localized prompt text
         tagComboBox.setOnAction(event -> handleTagSelection(tagComboBox));
 
         tagContainer.getChildren().add(tagComboBox);
@@ -1931,17 +2063,17 @@ public class NoteController {
 
             if (file != null) {
                 // Generate a download link for all files
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/")
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+currentPortNumber+"/files/")
                         .append(id).append("/download)");
 
                 // Generate an <img> tag for image files
                 if (file.getType().startsWith("image/")) {
-                    updatedMarkdown.append("<br><img src=\"http://localhost:8080/files/")
+                    updatedMarkdown.append("<br><img src=\"http://localhost:"+currentPortNumber+"/files/")
                             .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
                 }
             } else {
                 // Handle missing file (optional)
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:8080/files/").append(id).append("/download)");
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+currentPortNumber+"/files/").append(id).append("/download)");
             }
 
             lastMatchEnd = matcher.end(); // Update the end position of the last match
@@ -1999,7 +2131,7 @@ public class NoteController {
      */
     private EmbeddedFile getFileById(Long id) {
         try {
-            String url = "http://localhost:8080/files/" + id;
+            String url = "http://localhost:"+currentPortNumber+"/files/" + id;
             return restTemplate.getForObject(url, EmbeddedFile.class); // Fetch metadata
         } catch (Exception e) {
             System.err.println("Failed to fetch file with ID: " + id);
@@ -2014,7 +2146,7 @@ public class NoteController {
      */
     private Note getNoteById(Long id) {
         try {
-            String url = "http://localhost:8080/notes/" + id;
+            String url = "http://localhost:"+currentPortNumber+"/notes/" + id;
             return restTemplate.getForObject(url, Note.class);
         } catch (Exception e) {
             System.err.println("Failed to fetch note with ID: " + id);
@@ -2211,7 +2343,7 @@ public class NoteController {
     }
 
     public void updateNoteInDatabase(Note note) {
-        String dataBase = "http://localhost:8080/notes";
+        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
         try {
             restTemplate.postForObject(dataBase, note, Void.class);
             System.out.println("Updated note with ID: " + note.getId());
@@ -2240,7 +2372,7 @@ public class NoteController {
         if (selectedFile != null) {
             try {
                 // Prepare the URL for the backend API
-                String url = "http://localhost:8080/files/" + selectedNote.getId();
+                String url = "http://localhost:"+currentPortNumber+"/files/" + selectedNote.getId();
 
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
@@ -2342,7 +2474,7 @@ public class NoteController {
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
                 // Backend API URL for file deletion
-                String url = "http://localhost:8080/files/" + file.getId();
+                String url = "http://localhost:"+currentPortNumber+"/files/" + file.getId();
 
                 // Send DELETE request
                 ResponseEntity<Void> response = restTemplate.exchange(url, HttpMethod.DELETE, null, Void.class);
@@ -2416,7 +2548,7 @@ public class NoteController {
 
         result.ifPresent(newFileName -> {
             try {
-                String url = "http://localhost:8080/files/" + file.getId() + "/rename";
+                String url = "http://localhost:"+currentPortNumber+"/files/" + file.getId() + "/rename";
 
                 // Prepare request payload
                 HttpEntity<String> request = new HttpEntity<>(newFileName);

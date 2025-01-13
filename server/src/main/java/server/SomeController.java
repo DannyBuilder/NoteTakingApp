@@ -116,5 +116,11 @@ public class SomeController {
         db.save(updated);
     }
 
+    @GetMapping("/healthCheck")
+    @ResponseBody
+    public Boolean isHealthCHeck() {
+        return true;
+    }
+
 
 }
