@@ -33,6 +33,14 @@ public class UndoItem implements Serializable {
     }
 
     /**
+     * Constructor with id
+     * @param id of the Item
+     */
+    public UndoItem(long id) {
+        this.id = id;
+    }
+
+    /**
      * A getter method
      * @return type
      */
