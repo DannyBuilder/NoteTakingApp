@@ -607,6 +607,11 @@ public class NoteController {
      */
     @FXML
     public void clickDelNote() {
+        if (!selectedTags.isEmpty()) {
+            createWarning("Cannot delete a note while filtering by tags. " +
+                    "\nPlease clear the tags first.");
+            return;
+        }
         String temp;
         Boolean tempBoolean = searchInAllCheckbox.isSelected();
         Note selectedNote1 = noteContainer.getSelectionModel().getSelectedItem();
@@ -671,6 +676,12 @@ public class NoteController {
      * @param note The note to be deleted.
      */
     public void deleteNote(Note note){
+
+        if (!selectedTags.isEmpty()) {
+            createWarning("Cannot delete a note while filtering by tags. " +
+                    "\nPlease clear the tags first.");
+            return;
+        }
 
         long id = note.getId();
 
@@ -806,6 +817,10 @@ public class NoteController {
      * @param prompt (requested title)
      */
     public String generateNewTitle(String prompt){
+        if (prompt == null) {
+            throw new IllegalArgumentException("Prompt cannot be null");
+        }
+
         List<Note> notesList = List.of(getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
                 .filter(note -> note.contains(prompt)).toList());
@@ -827,6 +842,11 @@ public class NoteController {
         if(isSearching){
             createWarning("You can't add a new note while searching. "+
                     "\nPlease delete everything from the search bar.");
+            return;
+        }
+        if (!selectedTags.isEmpty()) {
+            createWarning("Cannot add a new note while filtering by tags. " +
+                    "\nPlease clear the tags first");
             return;
         }
 
@@ -1821,17 +1841,29 @@ public class NoteController {
             return;
         }
 
+        // Get the current text of the selected note
         String currentText = selectedNote.getText();
-        String updatedText = currentText.replace(
-                "[[" + oldReference + "]]",
-                "[[" + newReference + "]]"
-        );
 
-        selectedNote.setText(updatedText);
-        saveNoteToDatabase(); // Save the changes to the database
-        refreshTagsAndPreview(); // Update the UI
-        createWarning("Reference replaced successfully."); // Optional feedback
+        // Replace the old reference with the new one
+        String updatedText = currentText.replace("[[" + oldReference + "]]", "[[" + newReference + "]]");
+
+        if (!currentText.equals(updatedText)) {
+            // Update the note's text
+            selectedNote.setText(updatedText);
+            descriptionTextBox.setText(updatedText); // Update the UI description box
+
+            // Save changes to the database
+            saveNoteToDatabase();
+
+            // Refresh the UI to reflect changes
+            refreshTagsAndPreview();
+
+            createWarning("Reference replaced successfully.");
+        } else {
+            createWarning("No matching reference found to replace.");
+        }
     }
+
 
 
 
@@ -1851,7 +1883,7 @@ public class NoteController {
         }
 
         // Define a threshold to only suggest reasonably close matches
-        return (minDistance <= 3) ? closestMatch : null; // Example threshold
+        return (minDistance <= 6) ? closestMatch : null;
     }
 
 
