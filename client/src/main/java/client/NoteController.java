@@ -772,6 +772,8 @@ public class NoteController {
         refreshNotes();
         noteContainer.getSelectionModel().select(null);
         setMarkDownTutorial();
+        statusBar.setStyle("-fx-text-fill: purple;");
+        statusBar.setText("Switched to " + currentCollection.getName());
     }
 
     /**
@@ -919,14 +921,17 @@ public class NoteController {
 
         modifiableNoteList.sort(Comparator.comparingInt(Note::getPosition));
 
-        Note previousSelection = noteContainer.getSelectionModel().getSelectedItem();
+        Note previousSelection = null;
+        if(noteContainer.isFocused()) {
+             previousSelection = noteContainer.getSelectionModel().getSelectedItem();
+        }
         noteContainer.setItems(FXCollections.observableArrayList(modifiableNoteList));
 
         if (previousSelection != null) {
             noteContainer.getSelectionModel().select(previousSelection);
             refreshTagsAndPreview();  // Refresh markdown after selection
         } else if (!modifiableNoteList.isEmpty()) {
-            noteContainer.getSelectionModel().select(0);
+            //noteContainer.getSelectionModel().select(0);
             refreshTagsAndPreview();
         } else {
             loadContentIntoWebView("");  // Clear the WebView if there are no notes
@@ -994,6 +999,7 @@ public class NoteController {
                         titleLabel.setVisible(true);
                         titleLabel.setText("Select a note");
                         descriptionTextBox.setVisible(false);
+                        setMarkDownTutorial();
                     }
                 });
     }
@@ -1268,7 +1274,9 @@ public class NoteController {
                         }
                     }
                     assert selectedNote != null;
-                    selectedNote.setText(newValue);  // Update note text immediately in memory
+                    if(selectedNote != null) {
+                        selectedNote.setText(newValue);
+                    }// Update note text immediately in memory
                     saveNoteToDatabase();            // Save to database
                     refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
@@ -1321,6 +1329,7 @@ public class NoteController {
         initializeColors();
         readSavedColor();
         searchField.requestFocus();
+        noteContainer.getSelectionModel().clearSelection();
         setMarkDownTutorial();
     }
 
@@ -1414,6 +1423,7 @@ public class NoteController {
                 noteContainer.getSelectionModel().getSelectedIndex()<
                         noteContainer.getItems().size()){
             clickDelNote();
+            getSelectedNote();
         }
         else if (event.getCode() == KeyCode.UP &&
                 descriptionTextBox.isFocused() &&
@@ -1673,7 +1683,7 @@ public class NoteController {
      */
     private void refreshTagsAndPreview() {
         if (selectedNote == null || selectedNote.getText().isEmpty()) {
-            loadContentIntoWebView("");
+            setMarkDownTutorial();
             return;
         }
 
@@ -2099,7 +2109,7 @@ public class NoteController {
      * @return returns the HTML markdown
      */
     public String markdownToHtml(String markdown) {
-        if (markdown == null  || selectedNote == null) {
+        if (markdown == null) {
             return "";
         }
 
@@ -2144,9 +2154,10 @@ public class NoteController {
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         String htmlContent = renderer.render(document);
 
-        // Save the HTML content to a file
-        saveHtmlToFile(htmlContent, selectedNote.getId());
-
+        if(!(selectedNote == null)) {
+            // Save the HTML content to a file
+            saveHtmlToFile(htmlContent, selectedNote.getId());
+        }
         return htmlContent;
     }
 
@@ -2686,16 +2697,21 @@ public class NoteController {
                     System.out.println("Skipping refresh during active filtering.");
                     return;
                 }
-
-                int selected = noteContainer.getSelectionModel().getSelectedIndex();
-                int caret = descriptionTextBox.getCaretPosition();
+                int selected = -1;
+                int caret = 0;
+                if(noteContainer.isFocused()) {
+                    selected = noteContainer.getSelectionModel().getSelectedIndex();
+                    caret = descriptionTextBox.getCaretPosition();
+                }
 
                 refreshCollections();
                 refreshNotes();  // Updates allNotes, but avoids overwriting noteContainer directly
 
                 // Restore selection and caret position
-                noteContainer.getSelectionModel().select(selected);
-                descriptionTextBox.positionCaret(caret);
+                if(selected != -1) {
+                    noteContainer.getSelectionModel().select(selected);
+                    descriptionTextBox.positionCaret(caret);
+                }
 
             } catch (Exception e) {
                 logger.error("Error during note refresh: {}", e.getMessage());
