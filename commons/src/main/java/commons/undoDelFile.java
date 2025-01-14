@@ -1,14 +1,36 @@
 package commons;
 
-public class undoDelFile extends UndoItem{
+public class undoDelFile{
+
+    private UndoItem undo;
+
     /**
      * Undo delete file constructor
      * @param file deleted
      * @param id of the note
      */
     public undoDelFile(EmbeddedFile file, long id) {
-        super(id);
-        this.description = "Deleted File " + file.getName();
-        this.file = file;
+        this.undo = new UndoItem();
+        this.undo.description = "Deleted File " + file.getName();
+        this.undo.fileId = file.getId();
+        this.undo.note = id;
+        this.undo.type = "delFile";
+    }
+
+
+    /**
+     * A getter method
+     * @return undoItem
+     */
+    public UndoItem getUndo() {
+        return undo;
+    }
+
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }
