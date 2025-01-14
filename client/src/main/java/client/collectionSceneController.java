@@ -21,6 +21,7 @@ import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestTemplate;
 
 import java.security.Key;
@@ -34,7 +35,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
-
+@Controller
 public class collectionSceneController{
 
     @FXML

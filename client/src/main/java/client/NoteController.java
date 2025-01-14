@@ -824,32 +824,13 @@ public class NoteController {
                 .filter(collection -> collection.equals(prompt)).toList());
         // If the prompt is already taken (exact match exists), handle the numbering
         if (titlesBeingPrompt.size() > 0) {
-            return handleNumberAssigning(prompt, titlesWithPrompt);
+            return noteService.handleNumberAssigning(prompt, titlesWithPrompt);
         }
 
         // If the prompt isn't taken or if no collection contains it, return the prompt as is
         return prompt;
     }
 
-    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
-        int i = 1;
-        boolean checkContains = false;
-
-        for(String titles : titlesWithPrompt){
-            checkContains = false;
-            for(String titlesCheck : titlesWithPrompt) {
-                if (titlesCheck.equals(prompt + " " + i)) {
-                    checkContains = true;
-                    break;
-                }
-            }
-            if(!checkContains){
-                return prompt + " " + (i);
-            }
-            i++;
-        }
-        return prompt + " " + (i + 1);
-    }
 
     /**
      * This method returns a unique title.
@@ -869,7 +850,7 @@ public class NoteController {
         if(titlesBeingPrompt.size() <= 1){
             return prompt;
         }
-        return handleNumberAssigning(prompt, titlesWithPrompt);
+        return noteService.handleNumberAssigning(prompt, titlesWithPrompt);
     }
 
     /**
@@ -1702,7 +1683,8 @@ public class NoteController {
 
     public void handleNoteLinkClick(String noteTitle) {
         // Find and select the note based on its title
-        Note linkedNote = findNoteByTitle(noteTitle);
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+        Note linkedNote = noteService.findNoteByTitle(noteTitle, allNotes);
         if (linkedNote != null) {
             // Update the selected note
             selectedNote = linkedNote;
@@ -1713,7 +1695,8 @@ public class NoteController {
             noteContainer.getSelectionModel().select(linkedNote);
 
             // Re-parse and refresh the WebView content
-            String parsedContent = parseAndReplaceTagsInText(markdownToHtml(linkedNote.getText()));
+            allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+            String parsedContent = noteService.parseAndReplaceTagsInText(markdownToHtml(linkedNote.getText()),allNotes);
             loadContentIntoWebView(parsedContent);
 
             // Refresh tags dynamically
@@ -1721,21 +1704,6 @@ public class NoteController {
         } else {
             createWarning("Note titled \"" + noteTitle + "\" not found.");
         }
-    }
-
-    private Note findNoteByTitle(String title) {
-        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
-            for (Note note : allNotes) {
-                if (note.getTitle().equalsIgnoreCase(title)) {
-                    return note;
-                }
-            }
-        return null;
-    }
-
-    private void refreshHTMLPreview() {
-        String styledContent = parseAndReplaceTagsInText(markdownToHtml(selectedNote.getText()));
-        htmlPreview.getEngine().loadContent(styledContent);
     }
 
 
@@ -1760,12 +1728,14 @@ public class NoteController {
         String htmlContent = markdownToHtml(selectedNote.getText());
 
         //Replace tags (#tag) before highlighting
-        String styledContent = parseAndReplaceTagsInText(htmlContent);
+        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+        String styledContent = noteService.parseAndReplaceTagsInText(htmlContent,allNotes);
 
         // Apply highlighting for search query after tag replacement
         if (!searchField.getText().isEmpty()) {
             styledContent = noteService.highlightTextInNotes(selectedNote, searchField.getText());
-            styledContent = parseAndReplaceTagsInText(styledContent);  // Ensure tags persist
+            allNotes = FXCollections.observableArrayList(noteContainer.getItems());
+            styledContent = noteService.parseAndReplaceTagsInText(styledContent, allNotes);  // Ensure tags persist
         }
 
         // Update WebView
@@ -1780,166 +1750,6 @@ public class NoteController {
         loadContentIntoWebView(styledContent);
     }
 
-
-    /**
-     * Parses and replaces specific elements within the provided HTML content.
-     * This method performs three primary operations:
-     * 1. Converts markdown-style headers (# Header) into proper HTML header tags.
-     * 2. Identifies and transforms inline tags (#tag) into clickable HTML span elements for styling and interaction.
-     * 3. Converts note links in the format [[Note Title]] into HTML anchor tags for easy navigation.
-     *
-     * @param content The HTML content to be parsed and modified. This is typically generated from markdown.
-     * @return A String containing the modified HTML content with headers, tags, and links appropriately replaced.
-     */
-    public String parseAndReplaceTagsInText(String content) {
-        if (content == null || content.isEmpty()) return "";
-
-        // Add inline CSS and JavaScript
-        StringBuilder cssStyles = new StringBuilder();
-        cssStyles.append("""
-<style>
-    .tag {
-        display: inline-block;
-        background-color: #d0d0d0;
-        color: #000000;
-        border: 1px solid #000000;
-        border-radius: 8px;
-        padding: 2px 6px;
-        margin: 2px;
-        font-size: 12px;
-        font-family: Arial, sans-serif;
-        cursor: pointer;
-    }
-    .tag:hover {
-        background-color: #a0a0a0;
-        color: #ffffff;
-    }
-    .note-link.valid-link {
-        color: #404040;
-        text-decoration: underline;
-        cursor: pointer;
-    }
-    .note-link.valid-link:hover {
-        color: #303030;
-    }
-    .note-link.invalid-link {
-        color: red;
-        text-decoration: underline dashed;
-        cursor: not-allowed;
-        position: relative;
-    }
-    .tooltip {
-        display: none;
-        position: absolute;
-        top: 20px;
-        left: 0;
-        background-color: #ffdddd;
-        color: #000000;
-        padding: 4px 8px;
-        border: 1px solid red;
-        border-radius: 4px;
-        font-size: 12px;
-        white-space: nowrap;
-        z-index: 1000;
-    }
-    .note-link.invalid-link:hover .tooltip {
-        display: block;
-    }
-</style>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const tooltips = document.querySelectorAll('.tooltip');
-        tooltips.forEach(tooltip => {
-            let hideTimeout;
-
-            tooltip.parentElement.addEventListener('mouseover', () => {
-                clearTimeout(hideTimeout);
-                tooltip.style.display = 'block';
-            });
-
-            tooltip.parentElement.addEventListener('mouseout', () => {
-                hideTimeout = setTimeout(() => {
-                    tooltip.style.display = 'none';
-                }, 2000); // 2 seconds delay
-            });
-        });
-    });
-
-    function replaceReference(oldReference, newReference, event) {
-        event.stopPropagation(); // Prevent propagation to parent elements
-        console.log("Attempting to replace:", oldReference, "with:", newReference);
-        if (window.thisApplicationBridge) {
-            try {
-                window.thisApplicationBridge.onReferenceReplace(oldReference, newReference);
-            } catch (e) {
-                console.error("Failed to replace reference:", e);
-            }
-        } else {
-            console.error("Java bridge (thisApplicationBridge) is not set.");
-        }
-    }
-</script>
-""");
-
-        // Handle Markdown Headers <p> tags
-        content = content.replaceAll("(?m)<p>\\s*#\\s(.+?)</p>", "<h1>$1</h1>");
-        content = content.replaceAll("(?m)<p>\\s*##\\s(.+?)</p>", "<h2>$1</h2>");
-        content = content.replaceAll("(?m)<p>\\s*###\\s(.+?)</p>", "<h3>$1</h3>");
-
-        // Handle inline tags (#tag)
-        Pattern tagPattern = Pattern.compile("(?<!\\w)(#\\w+)");
-        Matcher tagMatcher = tagPattern.matcher(content);
-        StringBuffer tagBuffer = new StringBuffer();
-
-        while (tagMatcher.find()) {
-            String tag = tagMatcher.group(1); // Full match with #
-            String cleanTag = tag.substring(1); // Remove # for display
-            String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
-                    + cleanTag + "</span>"; // Render without #
-            tagMatcher.appendReplacement(tagBuffer, replacement);
-        }
-        tagMatcher.appendTail(tagBuffer);
-
-        // Handle [[other note]] links
-        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
-        Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
-        StringBuffer linkBuffer = new StringBuffer();
-
-        while (linkMatcher.find()) {
-            String noteTitle = linkMatcher.group(1);
-            Note linkedNote = findNoteByTitle(noteTitle);
-
-            // Apply different styling for existing vs. non-existing notes
-            String linkReplacement;
-            if (linkedNote != null) {
-                // Existing note: style as a valid link
-                linkReplacement = "<a href='#' class='note-link valid-link' data-note-title='" + noteTitle + "'>"
-                        + noteTitle + "</a>";
-            } else {
-                // Non-existing note: style as an invalid link with a tooltip suggesting a close match
-                String closestMatch = findClosestMatchingNoteTitle(noteTitle);
-                String tooltipText = (closestMatch != null)
-                        ? "Note not found. Did you mean \"" + closestMatch + "\"?"
-                        : "Note not found.";
-                String replaceButton = (closestMatch != null)
-                        ? "<button onclick='replaceReference(\"" + noteTitle + "\", \"" + closestMatch + "\", event)'>Replace</button>"
-                        : "";
-                linkReplacement = """
-                <a href='#' class='note-link invalid-link' data-note-title='%s'>
-                    %s
-                    <span class='tooltip'>
-                        %s %s
-                    </span>
-                </a>
-            """.formatted(noteTitle, noteTitle, tooltipText, replaceButton);
-            }
-            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
-        }
-        linkMatcher.appendTail(linkBuffer);
-
-        // Combine the CSS and content
-        return cssStyles.toString() + linkBuffer.toString();
-    }
 
 
 
@@ -1971,51 +1781,6 @@ public class NoteController {
             createWarning("No matching reference found to replace.");
         }
     }
-
-
-
-
-    private String findClosestMatchingNoteTitle(String noteTitle) {
-        String closestMatch = null;
-        int minDistance = Integer.MAX_VALUE;
-
-        allNotes = FXCollections.observableArrayList(noteContainer.getItems());
-
-
-            for (Note note : allNotes) {
-                int distance = calculateLevenshteinDistance(noteTitle.toLowerCase(), note.getTitle().toLowerCase());
-                if (distance < minDistance) {
-                    minDistance = distance;
-                    closestMatch = note.getTitle();
-                }
-            }
-
-        // Define a threshold to only suggest reasonably close matches
-        return (minDistance <= 6) ? closestMatch : null;
-    }
-
-
-    private int calculateLevenshteinDistance(String s1, String s2) {
-        int[][] dp = new int[s1.length() + 1][s2.length() + 1];
-
-        for (int i = 0; i <= s1.length(); i++) {
-            for (int j = 0; j <= s2.length(); j++) {
-                if (i == 0) {
-                    dp[i][j] = j;
-                } else if (j == 0) {
-                    dp[i][j] = i;
-                } else if (s1.charAt(i - 1) == s2.charAt(j - 1)) {
-                    dp[i][j] = dp[i - 1][j - 1];
-                } else {
-                    dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], Math.min(dp[i - 1][j], dp[i][j - 1]));
-                }
-            }
-        }
-        return dp[s1.length()][s2.length()];
-    }
-
-
-
 
     /**
      *

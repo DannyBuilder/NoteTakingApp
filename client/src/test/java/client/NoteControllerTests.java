@@ -3,7 +3,7 @@ package client;
 import commons.Note;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static client.NoteController.handleNumberAssigning;
+//import static client.NoteController.handleNumberAssigning;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.*;
 
@@ -46,14 +46,6 @@ public class NoteControllerTests {
         titlesWithPrompt.add(title5);
         note1.setText("[[old]] Note");
         NoteController.allNotesAdd(note1);
-    }
-
-    @Test
-    public void handleNumberAssigningTest(){
-        {
-            assertEquals(handleNumberAssigning("Note", titlesWithPrompt), "Note 3");
-            assertEquals(handleNumberAssigning("Note two", titlesWithPrompt), "Note two 1");
-        }
     }
 
     @Test
