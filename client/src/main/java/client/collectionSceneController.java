@@ -184,7 +184,8 @@ public class collectionSceneController{
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
            if (newValue.length() > 21) {
                collectionNameBox.setText(oldValue);
-               noteController.createWarning("Collection name can be a maximum or 21 characters long!");
+               String errorMessage = bundle.getString("error_collection_name_max_length");
+               noteController.createWarning(errorMessage);
            }
             updateSaveStatus();
         });
@@ -293,10 +294,12 @@ public class collectionSceneController{
 
                 // check if said collection name is empty or already taken
                 if (newName.isEmpty()) {
-                    noteController.createWarning("Collection name cannot be empty!");
+                    String errorMessage = bundle.getString("error_collection_name_empty");
+                    noteController.createWarning(errorMessage);
                     return;
                 } else if (checkForExistingCollectionName(newName)) {
-                    noteController.createWarning("Collection already exists!");
+                    String errorMessage = bundle.getString("error_collection_already_exists");
+                    noteController.createWarning(errorMessage);
                     return;
                 }
 
@@ -319,7 +322,8 @@ public class collectionSceneController{
             noteController.currentPortNumber = portOfServerInCheck;
         }
         else{
-            createWarning("This server is offline");
+            String errorMessage = bundle.getString("error_server_offline");
+            noteController.createWarning(errorMessage);
         }
     }
 
@@ -373,7 +377,8 @@ public class collectionSceneController{
         String name = noteController.generateNewName("Untitled Collection");
 
         if(name.trim().equals(noteController.defaultCollectionName)) {
-            createWarning("Cant name a collection ALL");
+            String errorMessage = bundle.getString("error_collection_name_all");
+            noteController.createWarning(errorMessage);
         }
         else{
             Collection[] allCollections = noteController.getAllCollections();
@@ -434,7 +439,8 @@ public class collectionSceneController{
             return;
         } else {
             if (selectedCollection == null) {
-                noteController.createWarning("Selected collection is null");
+                String errorMessage = bundle.getString("error_selected_collection_null");
+                noteController.createWarning(errorMessage);
                 return;
             }
             boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
