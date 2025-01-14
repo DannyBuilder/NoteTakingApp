@@ -55,8 +55,8 @@ import org.commonmark.renderer.html.HtmlRenderer;
 
 public class NoteController {
 
-    public MenuButton languageMenu;
-    public Label filterText;
+    private MenuButton languageMenu;
+    private Label filterText;
     @FXML
     private VBox rootVBox;
 
@@ -112,10 +112,10 @@ public class NoteController {
     private MenuItem saveNoteButton;
 
     @FXML
-    TextField searchField;
+    private TextField searchField;
 
     @FXML
-    Button newNoteButton;
+    private Button newNoteButton;
 
     @FXML
     private WebView htmlPreview;
@@ -148,6 +148,8 @@ public class NoteController {
     public RestTemplate restTemplate;
 
     private boolean isSearching = false;
+    
+    private String tutorial;
 
     private final NoteService noteService = new NoteService();
 
@@ -962,7 +964,7 @@ public class NoteController {
             //noteContainer.getSelectionModel().select(0);
             refreshTagsAndPreview();
         } else {
-            setMarkDownTutorial();
+            //setMarkDownTutorial();
         }
 
 
@@ -1018,7 +1020,6 @@ public class NoteController {
                         // Update titleLabel when a new note is selected
                         titleLabel.setText(newValue.getTitle());
                         titleLabel.setVisible(true);
-
                         // set the textField to the note's text
                         descriptionTextBox.setText(newValue.getText());
                         descriptionTextBox.setVisible(true);
@@ -1027,7 +1028,7 @@ public class NoteController {
                         titleLabel.setVisible(true);
                         titleLabel.setText("Select a note");
                         descriptionTextBox.setVisible(false);
-                        setMarkDownTutorial();
+                        //setMarkDownTutorial();
                     }
                 });
     }
@@ -1278,11 +1279,13 @@ public class NoteController {
         // when the description changes
         descriptionTextBox.textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                    if(selectedNote != null && Objects.equals(selectedNote.getText(), oldValue) && !Objects.equals(oldValue, newValue)){
+                    if(selectedNote != null && Objects.equals(selectedNote.getText(), oldValue)
+                            && !Objects.equals(oldValue, newValue)){
                         String database2 = "http://localhost:"+currentPortNumber+"/undo";
                         textFieldCounter += 1;
                         if(textFieldCounter % 2 == 0) {
-                            UndoItem undoAction = new undoTyping(selectedNote.getText(), selectedNote.getId(), 2).getUndo();
+                            UndoItem undoAction = new undoTyping(selectedNote.getText(),
+                                    selectedNote.getId(), 2).getUndo();
                             restTemplate.postForEntity(database2, undoAction, Void.class);
                         }
                         if(textFieldCounter >= 10){
@@ -1298,7 +1301,8 @@ public class NoteController {
                                 x ++;
                             }
                             x ++;
-                            UndoItem undoMore = new undoTyping(undoList.getLast().getOldName(), selectedNote.getId(), x*2).getUndo();
+                            UndoItem undoMore = new undoTyping(undoList.getLast().getOldName(),
+                                    selectedNote.getId(), x*2).getUndo();
                             database2 = "http://localhost:"+currentPortNumber+"/undo";
                             restTemplate.delete(database2, Void.class);
                             restTemplate.postForObject(database2, undoMore, Void.class);
@@ -1357,8 +1361,14 @@ public class NoteController {
             @Override
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
                 if (newValue.equals("Select a note")) {
-                    setMarkDownTutorial();
-                    descriptionTextBox.setVisible(false);
+                    if(!selectedTags.isEmpty()){}
+                    else {
+                        setMarkDownTutorial();
+                        descriptionTextBox.setVisible(false);
+                    }
+                }
+                else{
+                    descriptionTextBox.setVisible(true);
                 }
             }
         });
@@ -1549,27 +1559,27 @@ public class NoteController {
                 All of the notes have markdown. To use the features:
                 
                 ## Italics
-                To italicize text, wrap it in single asterisks (`*`)
+                To italicize text, wrap it in single asterisks (*)
                 *This is italicized text.*
                 
                 ## Bold
-                To bold text, wrap it in double asterisks (`**`)
+                To bold text, wrap it in double asterisks (**)
                 **This is bold text.**
                 
                 ## Headers
-                Use `#` followed by a space to create headers. 
-                Add more `#` for smaller headers:
+                Use # followed by a space to create headers. 
+                Add more # for smaller headers:
                 # Header 1 
                 ## Header 2 
                 ### Header 3
                 
                 ## Tags
-                Use `#` to create tags in your notes. 
-                Example: `#Important` or `#Todo`
+                Use # to create tags in your notes. 
+                Example: #Important or #Todo
 
                 ## Note Links
-                Use double square brackets `[[NoteName]]` to refer to another note. 
-                Example: `[[MeetingNotes]]` will create a link to the note titled "MeetingNotes".
+                Use double square brackets [[NoteName]] to refer to another note. 
+                Example: [[MeetingNotes]] will create a link to the note titled "MeetingNotes".
                 
                 ---
                 """;
@@ -1963,9 +1973,14 @@ public class NoteController {
 
         // Update the tag list
         allTags.setAll(combinedTags);
+        for (ComboBox<String> comboBox : tagComboBoxes) {
+            allTags.remove(comboBox.getValue());
+        }
+
 
         // Refresh the tag ComboBoxes
         for (ComboBox<String> comboBox : tagComboBoxes) {
+            if(comboBox.getValue() == null)
             comboBox.setItems(FXCollections.observableArrayList(allTags));
         }
     }
@@ -2109,15 +2124,34 @@ public class NoteController {
         tagComboBoxes.clear();
         addTagComboBox();
 
+        if(searchField.getText().isEmpty()) {
+            allNotes = FXCollections.observableArrayList(getNotesCollection());
+        }
         // Apply search query without resetting the search field
         ObservableList<Note> filteredNotes = allNotes.filtered(note ->
                 note.getTitle().toLowerCase().contains(searchField.getText().toLowerCase()) ||
                         note.getText().toLowerCase().contains(searchField.getText().toLowerCase())
         );
+        int selected = -1;
+        int caret = 0;
+        if(!noteContainer.getItems().isEmpty()) {
+            selected = noteContainer.getSelectionModel().getSelectedIndex();
+            caret = descriptionTextBox.getCaretPosition();
+        }
 
         // Update the notes in the TableView while maintaining search results
         noteContainer.setItems(filteredNotes);
         noteContainer.refresh();
+        refreshNotes();
+
+        // Restore selection and caret position
+        if(selected >= 0) {
+            noteContainer.getSelectionModel().select(selected);
+            descriptionTextBox.positionCaret(caret);
+        }
+        else{
+            titleLabel.setText("Select a note");
+        }
     }
 
 
@@ -2888,8 +2922,8 @@ public class NoteController {
                     CURRENT_MODE = line;
                 }
             else {
-                CURRENT_MODE = LIGHT_MODE;
-            }
+                    CURRENT_MODE = LIGHT_MODE;
+                }
         } catch (IOException e) {
             System.out.println("Error occurred");
         }

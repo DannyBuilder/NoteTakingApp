@@ -245,8 +245,8 @@ public class collectionSceneController{
         else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         }
-        else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused())){
-            return;
+        else if ((serverMenuDropdown.isFocused())){
+
         }
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
             delButton.requestFocus();
