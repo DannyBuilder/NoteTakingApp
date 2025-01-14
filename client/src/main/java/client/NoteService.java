@@ -2,11 +2,15 @@ package client;
 
 import commons.Note;
 
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import org.jvnet.hk2.annotations.Service;
+
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-
+@Service
 public class NoteService {
 
     /**
@@ -47,10 +51,14 @@ public class NoteService {
         if (noteText != null && noteText.contains(searchQuery)) {
             // Match full tags or note links, while preventing partial tag highlighting
             Pattern pattern = Pattern.compile(
-                    "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +  // Skip note links like [[pasta]]
-                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +                      // Match full tags like #StudyMaterial
-                            "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +  // Highlight existing #tag
-                            "(" + Pattern.quote(searchQuery) + ")",                                // Allow partial text match (removed \\b)
+                    "(\\[\\[[^\\]]*?" + Pattern.quote(searchQuery) + "[^\\]]*?\\]\\])|" +
+                            // Skip note links like [[pasta]]
+                            "(#\\w*" + Pattern.quote(searchQuery) + "\\w*)|" +
+                            // Match full tags like #StudyMaterial
+                            "(<span class='tag'[^>]*?>#?" + Pattern.quote(searchQuery) + "</span>)|" +
+                            // Highlight existing #tag
+                            "(" + Pattern.quote(searchQuery) + ")",
+                    // Allow partial text match (removed \\b)
                     Pattern.CASE_INSENSITIVE
             );
 
@@ -77,6 +85,211 @@ public class NoteService {
         }
 
         return highlightedText.length() > 0 ? highlightedText.toString() : noteText;
+    }
+
+    /**
+     * This method gets a prompt name and compares it to all the names
+     * of all the titles. If there is a match it adds an inde at the end
+     * @param prompt String The title we are going to compare to
+     * @param titlesWithPrompt A list of strings containing all titles of all notes
+     * @return a String with the altered name (with an index if needed)
+     */
+    public String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
+        int i = 1;
+        boolean checkContains = false;
+
+        for(String titles : titlesWithPrompt){
+            checkContains = false;
+            for(String titlesCheck : titlesWithPrompt) {
+                if (titlesCheck.equals(prompt + " " + i)) {
+                    checkContains = true;
+                    break;
+                }
+            }
+            if(!checkContains){
+                return prompt + " " + (i);
+            }
+            i++;
+        }
+        return prompt + " " + (i + 1);
+    }
+
+    /**
+     * This method find a name with the same name from a list of all notes
+     * @param title A title of the note
+     * @param allNotes A list of all the notes in the container (visible to the person)
+     * @return A Note with the same name as the one you have searched
+     */
+    public Note findNoteByTitle(String title, ObservableList<Note> allNotes) {
+        for (Note note : allNotes) {
+            if (note.getTitle().equalsIgnoreCase(title)) {
+                return note;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Parses and replaces specific elements within the provided HTML content.
+     * This method performs three primary operations:
+     * 1. Converts markdown-style headers (# Header) into proper HTML header tags.
+     * 2. Identifies and transforms inline tags (#tag) into clickable HTML span elements for styling and interaction.
+     * 3. Converts note links in the format [[Note Title]] into HTML anchor tags for easy navigation.
+     *
+     * @param content The HTML content to be parsed and modified. This is typically generated from markdown.
+     * @param allNotes An observable list of notes of all visible notes to the user
+     * @return A String containing the modified HTML content with headers, tags, and links appropriately replaced.
+     *
+     */
+    public String parseAndReplaceTagsInText(String content, ObservableList<Note> allNotes) {
+        if (content == null || content.isEmpty()) return "";
+        // Add inline CSS and JavaScript
+        StringBuilder cssStyles = new StringBuilder();
+        cssApend(cssStyles);
+        // Handle Markdown Headers <p> tags
+        content = content.replaceAll("(?m)<p>\\s*#\\s(.+?)</p>", "<h1>$1</h1>");
+        content = content.replaceAll("(?m)<p>\\s*##\\s(.+?)</p>", "<h2>$1</h2>");
+        content = content.replaceAll("(?m)<p>\\s*###\\s(.+?)</p>", "<h3>$1</h3>");
+        // Handle inline tags (#tag)
+        Pattern tagPattern = Pattern.compile("(?<!\\w)(#\\w+)");
+        Matcher tagMatcher = tagPattern.matcher(content);
+        StringBuffer tagBuffer = new StringBuffer();
+
+        while (tagMatcher.find()) {
+            String tag = tagMatcher.group(1); // Full match with #
+            String cleanTag = tag.substring(1); // Remove # for display
+            String replacement = "<span class='tag' data-tag='" + tag + "' onclick='onTagClicked(\"" + tag + "\")'>"
+                    + cleanTag + "</span>"; // Render without #
+            tagMatcher.appendReplacement(tagBuffer, replacement);
+        }
+        tagMatcher.appendTail(tagBuffer);
+        // Handle [[other note]] links
+        Pattern linkPattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Matcher linkMatcher = linkPattern.matcher(tagBuffer.toString());
+        StringBuffer linkBuffer = new StringBuffer();
+        while (linkMatcher.find()) {
+            String noteTitle = linkMatcher.group(1);
+            Note linkedNote = findNoteByTitle(noteTitle, allNotes);
+
+            // Apply different styling for existing vs. non-existing notes
+            String linkReplacement;
+            if (linkedNote != null) {
+                // Existing note: style as a valid link
+                linkReplacement = "<a href='#' class='note-link valid-link' data-note-title='" + noteTitle + "'>"
+                        + noteTitle + "</a>";
+            } else {
+                // Non-existing note: style as an invalid link with a tooltip suggesting a close match
+                String closestMatch = findClosestMatchingNoteTitle(noteTitle, allNotes);
+                String tooltipText = (closestMatch != null)
+                        ? "Note not found. Did you mean \"" + closestMatch + "\"?"
+                        : "Note not found.";
+                String replaceButton = (closestMatch != null)
+                        ? "<button onclick='replaceReference(\"" + noteTitle + "\", \""
+                        + closestMatch + "\", event)'>Replace</button>"
+                        : "";
+                linkReplacement = """
+                <a href='#' class='note-link invalid-link' data-note-title='%s'>
+                    %s
+                    <span class='tooltip'>
+                        %s %s
+                    </span>
+                </a>
+            """.formatted(noteTitle, noteTitle, tooltipText, replaceButton);
+            }
+            linkMatcher.appendReplacement(linkBuffer, linkReplacement);
+        }
+        linkMatcher.appendTail(linkBuffer);
+        return cssStyles.toString() + linkBuffer.toString();
+    }
+
+    private StringBuilder cssApend(StringBuilder cssStyles){
+        cssStyles.append("""
+<style>.tag{display:inline-block;background-color:#d0d0d0;color:#000000;border:1px solid #000000;
+    border-radius:8px;padding:2px 6px;margin:2px;font-size:12px;font-family:Arial,sans-serif;cursor:pointer;}
+    .tag:hover{background-color:#a0a0a0;color:#ffffff;}
+    .note-link.valid-link{color:#404040;text-decoration:underline;cursor:pointer;}
+    .note-link.valid-link:hover{color:#303030;}
+    .note-link.invalid-link{color:red;text-decoration:underline dashed;cursor:not-allowed;position:relative;}
+    .tooltip{display:none;position:absolute;top:20px;left:0;background-color:#ffdddd;color:#000000;padding:4px 8px;
+    border:1px solid red;border-radius:4px;font-size:12px;white-space:nowrap;z-index:1000;}
+    .note-link.invalid-link:hover .tooltip{display:block;}
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded',function(){
+        const tooltips=document.querySelectorAll('.tooltip');
+        tooltips.forEach(tooltip=>{
+            let hideTimeout;
+            tooltip.parentElement.addEventListener('mouseover',()=>
+            {clearTimeout(hideTimeout);tooltip.style.display='block';});
+            tooltip.parentElement.addEventListener('mouseout',()=>
+            {hideTimeout=setTimeout(()=>{tooltip.style.display='none';},2000);});
+        });
+    });
+    function replaceReference(oldReference,newReference,event){
+        event.stopPropagation();
+        console.log("Attempting to replace:",oldReference,"with:",newReference);
+        if(window.thisApplicationBridge){
+            try{window.thisApplicationBridge.onReferenceReplace(oldReference,newReference);}
+            catch(e){console.error("Failed to replace reference:",e);}
+        }else{
+            console.error("Java bridge (thisApplicationBridge) is not set.");
+        }
+    }
+</script>
+            """);
+        return cssStyles;
+    }
+
+
+    /**
+     * Finds the closest matching note title from a list of all notes based
+     * on the Levenshtein distance algorithm.
+     * @param noteTitle The title of the note to match against the list.
+     * @param allNotes A list of `Note` objects containing titles to compare with the given `noteTitle`.
+     * @return String - the title of the closest matching note, or null if no close match is found
+     */
+    public String findClosestMatchingNoteTitle(String noteTitle, ObservableList<Note> allNotes) {
+        String closestMatch = null;
+        int minDistance = Integer.MAX_VALUE;
+
+
+        for (Note note : allNotes) {
+            int distance = calculateLevenshteinDistance(noteTitle.toLowerCase(), note.getTitle().toLowerCase());
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestMatch = note.getTitle();
+            }
+        }
+
+        // Define a threshold to only suggest reasonably close matches
+        return (minDistance <= 6) ? closestMatch : null;
+    }
+    /**
+     * Calculates the Levenshtein distance between two strings.
+     * It counts the minimum number of single-character edits (insertions, deletions,
+     * or substitutions) required to change one string into the other.
+     *
+     * @param s1 The first string to compare.
+     * @param s2 The second string to compare.
+     * @return int the Levenshtein distance between the two strings.
+     */
+    public int calculateLevenshteinDistance(String s1, String s2) {
+        int[][] dp = new int[s1.length() + 1][s2.length() + 1];
+
+        for (int i = 0; i <= s1.length(); i++) {
+            for (int j = 0; j <= s2.length(); j++) {
+                if (i == 0) {
+                    dp[i][j] = j;
+                } else if (j == 0) {
+                    dp[i][j] = i;
+                } else if (s1.charAt(i - 1) == s2.charAt(j - 1)) {
+                    dp[i][j] = dp[i - 1][j - 1];
+                } else {
+                    dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], Math.min(dp[i - 1][j], dp[i][j - 1]));
+                }
+            }
+        }
+        return dp[s1.length()][s2.length()];
     }
 
 
