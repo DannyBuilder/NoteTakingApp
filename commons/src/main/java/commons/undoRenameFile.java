@@ -37,21 +37,4 @@ public class undoRenameFile{
     public void setUndo(UndoItem undo) {
         this.undo = undo;
     }
-
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof undoRenameFile)) return false;
-        if (!super.equals(o)) return false;
-
-        undoRenameFile that = (undoRenameFile) o;
-        return Objects.equals(file, that.file) &&
-                Objects.equals(value, that.value);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), file, value);
-    }
 }
