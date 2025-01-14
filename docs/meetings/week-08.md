@@ -4,7 +4,7 @@ Date: 15/01/2025 \
 Time: 14:45 \
 Location: Drebbelweg PC hall 3 \
 Chair: Maksymilian Maciejek\
-Minute Taker: Daniel Kolev \
+Minute Taker: Julian Bladergroen \
 Attendees:  6 + TA
 
 
