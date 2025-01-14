@@ -1,14 +1,36 @@
 package commons;
 
-public class undoMoveFromCollection extends UndoItem{
+public class undoMoveFromCollection{
+
+    private UndoItem undo;
+
     /**
      * undo Move from Collection constructor
      * @param collection that the note was moved from
      * @param id of the corresponding note
      */
     public undoMoveFromCollection(Collection collection, long id) {
-        super(id);
-        this.description = "Note moved from Collection " + collection.getName();
-        this.collection = collection;
+        this.undo = new UndoItem();
+        this.undo.description = "Note moved from Collection " + collection.getName();
+        this.undo.collectionId = collection.getId();
+        this.undo.note = id;
+        this.undo.type = "moveCol";
+    }
+
+
+    /**
+     * A getter method
+     * @return undoItem
+     */
+    public UndoItem getUndo() {
+        return undo;
+    }
+
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }

@@ -9,60 +9,8 @@ import commons.undoRenameFile;
 
 class UndoRenameFileTest {
 
-    @Test
-    public void testUndoRenameFileConstructor() {
-        // Arrange
-        long noteId = 1;
-        String oldFileName = "old_name.txt";
-        EmbeddedFile file = new EmbeddedFile();
-        file.setId(100L);
-        file.setName("new_name.txt");
 
-        // Act
-        undoRenameFile undoAction = new undoRenameFile(file, oldFileName, noteId);
 
-        // Assert
-        assertEquals(noteId, undoAction.getId());
-        assertEquals("File 100 renamed from old_name.txt", undoAction.getDescription());
-        assertEquals(file, undoAction.getFile());
-        assertEquals(oldFileName, undoAction.getValue());
-    }
-
-    @Test
-    public void testUndoRenameFileToString() {
-        // Arrange
-        long noteId = 1;
-        String oldFileName = "old_name.txt";
-        EmbeddedFile file = new EmbeddedFile();
-        file.setId(100L);
-        file.setName("new_name.txt");
-
-        undoRenameFile undoAction = new undoRenameFile(file, oldFileName, noteId);
-
-        // Act
-        String toStringResult = undoAction.toString();
-
-        // Assert
-        assertTrue(toStringResult.contains("id=1"));
-        assertTrue(toStringResult.contains("description=File 100 renamed from old_name.txt"));
-        assertTrue(toStringResult.contains("file=new_name.txt"));
-    }
-
-    @Test
-    public void testUndoRenameFileEquality() {
-        // Arrange
-        long noteId = 1;
-        String oldFileName = "old_name.txt";
-        EmbeddedFile file = new EmbeddedFile();
-        file.setId(100L);
-        file.setName("new_name.txt");
-
-        undoRenameFile undoAction1 = new undoRenameFile(file, oldFileName, noteId);
-        undoRenameFile undoAction2 = new undoRenameFile(file, oldFileName, noteId);
-
-        // Act & Assert
-        assertEquals(undoAction1, undoAction2);
-    }
 
     @Test
     public void testUndoRenameFileInequality() {

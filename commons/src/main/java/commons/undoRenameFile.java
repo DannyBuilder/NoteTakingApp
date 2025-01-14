@@ -1,36 +1,40 @@
 package commons;
 
-import java.util.Objects;
+public class undoRenameFile{
 
-public class undoRenameFile extends UndoItem{
+    private UndoItem undo;
+
 
     /**
      * Undo rename file constructor
-     * @param file renamed
+     *
+     * @param file  renamed
      * @param value stores the previous name of the file
-     * @param id of the note
+     * @param id
      */
     public undoRenameFile(EmbeddedFile file, String value, long id) {
-        super(id);
-        this.description = "File " + file.getId() + " renamed from " + value;
-        this.file = file;
-        this.value = value;
+        this.undo = new UndoItem();
+        this.undo.description = "File " + file.getId() + " renamed from " + value;
+        this.undo.fileId = file.getId();
+        this.undo.oldName = value;
+        this.undo.note = id;
+        this.undo.type = "renameFile";
     }
 
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof undoRenameFile)) return false;
-        if (!super.equals(o)) return false;
-
-        undoRenameFile that = (undoRenameFile) o;
-        return Objects.equals(file, that.file) &&
-                Objects.equals(value, that.value);
+    /**
+     * A getter method
+     * @return undoItem
+     */
+    public UndoItem getUndo() {
+        return undo;
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), file, value);
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }

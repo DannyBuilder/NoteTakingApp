@@ -3,8 +3,10 @@ package commons;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 
+import java.io.Serializable;
+
 @Entity
-public class EmbeddedFile {
+public class EmbeddedFile implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
