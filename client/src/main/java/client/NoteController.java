@@ -1,18 +1,15 @@
 package client;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.*;
 import commons.Collection;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
-import javafx.collections.ListChangeListener;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -131,6 +128,7 @@ public class NoteController {
 
     protected String currentPortNumber = "8080";
 
+    private List<Object> undoFileDelList = new ArrayList<>();
     private int textFieldCounter;
     private boolean isEditing = false;
 
@@ -367,6 +365,21 @@ public class NoteController {
         else if(undoItem.getType().equals("typing")){
             selected.setText(undoItem.getOldName());
             updateNoteInDatabase(selected);
+        }
+        else if(undoItem.getType().equals("delFile")) {
+            if(undoFileDelList.size() >= 3) {
+                var file = undoFileDelList.getLast();
+                undoFileDelList.removeLast();
+                var headers = undoFileDelList.getLast();
+                undoFileDelList.removeLast();
+                var body = undoFileDelList.getLast();
+                undoFileDelList.removeLast();
+                uploadFile((HttpHeaders) headers, (MultiValueMap<String, Object>) body);
+;
+            }else{
+                createWarning("File deletion could not be undone.\n" +
+                        "Deleted files are not stored after the app is closed.");
+            }
         }
         refreshNotes();
         noteContainer.getSelectionModel().select(selected.getPosition());
@@ -2498,6 +2511,43 @@ public class NoteController {
         }
     }
 
+
+    /**
+     *
+     *  Handles the embedding of a file while undoing an action.
+     * @param headers headers
+     * @param body body
+     */
+    public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){
+        try{
+        String url = "http://localhost:"+currentPortNumber+"/files/" + selectedNote.getId();
+        HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+        // Send the request to the backend and get the response
+        ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.POST,
+                requestEntity, EmbeddedFile.class);
+
+        if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+            EmbeddedFile uploadedFile = response.getBody();
+             // Add the uploaded file to the local embedded files list
+            selectedNote.getEmbeddedFiles().add(uploadedFile);
+
+            // Append the file name and ID to the descriptionTextBox
+            String newEntry = "\"" + uploadedFile.getName() + "\"[" + uploadedFile.getId() + "]\n";
+            descriptionTextBox.appendText("\n" + newEntry);
+
+            // Refresh the embedded files list immediately
+            refreshEmbeddedFiles();
+        } else {
+            createWarning("Failed to upload file: Response was not OK.");
+        }
+        }
+        catch (Exception e) {
+        createWarning("Failed to upload file: " + e.getMessage());
+        }
+        }
+
+
+
     /**
      * Handles the embedding of a file into the currently selected note.
      * Displays a file chooser to select a file, uploads it to the backend,
@@ -2510,7 +2560,6 @@ public class NoteController {
             return;
         }
 
-
         FileChooser fileChooser = new FileChooser();
         File selectedFile = fileChooser.showOpenDialog(null); // Opens file dialog
 
@@ -2522,18 +2571,19 @@ public class NoteController {
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
                 MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
                 body.add("file", new FileSystemResource(selectedFile));
 
                 HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
-
                 // Send the request to the backend and get the response
                 ResponseEntity<EmbeddedFile> response = restTemplate.exchange(url, HttpMethod.POST,
                         requestEntity, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     EmbeddedFile uploadedFile = response.getBody();
+                    undoFileDelList.add(body);
+                    undoFileDelList.add(headers);
+                    undoFileDelList.add(uploadedFile);
 
                     // Add the uploaded file to the local embedded files list
                     selectedNote.getEmbeddedFiles().add(uploadedFile);
@@ -2632,10 +2682,13 @@ public class NoteController {
                     // Update the description text box to remove the file reference
                     removeEntryFromDescriptionTextBox(file.getId());
 
+
                     // Refresh the embedded files list in the UI
                     refreshEmbeddedFiles();
+
                     UndoItem undoAction = new undoDelFile(file, selectedNote.getId()).getUndo();
-                    undoList.add(undoAction);
+                    String dataBase = "http://localhost:"+currentPortNumber+"/undo";
+                    restTemplate.postForObject(dataBase, undoAction, Void.class);
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
                     createWarning("error_file_not_exist");
                 } else {

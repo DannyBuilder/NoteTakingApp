@@ -34,6 +34,36 @@ public class UndoItemsController {
         return ud.findAll();
     }
 
+
+    /**
+     * This method is used to return a list of all collection
+     * IDs present in any UndoItems
+     * @return a list of Long
+     */
+    @GetMapping(value = "/collections")
+    @ResponseBody
+    public List<Long> getCollectionIDs(){
+        List<Long> collectionIDs = ud.findAll().stream()
+                .map(UndoItem -> UndoItem.getCollectionId())
+                .filter(UndoItem -> UndoItem != -1).toList();
+        return collectionIDs;
+    }
+
+    /**
+     * This method is used to return a list of all files
+     * IDs present in any Undo Items
+     * @return a list of Long
+     */
+    @GetMapping(value = "/files")
+    @ResponseBody
+    public List<Long> getFileIDs(){
+        List<Long> fileIDs = ud.findAll().stream()
+                .map(UndoItem -> UndoItem.getFileId())
+                .filter(UndoItem -> UndoItem != -1).toList();
+        return fileIDs;
+    }
+
+
     /**
      * This method is used to get an Undo Item
      * @param id id of undo item
@@ -84,6 +114,15 @@ public class UndoItemsController {
         }
         UndoItem highestIdItem = undoItem.get((int) z);
         ud.delete(highestIdItem);
+    }
+
+    /**
+     * This mapping is used to delete all Undo Items
+     */
+    @DeleteMapping(value = "/all")
+    @ResponseBody
+    public void deleteAll(){
+        ud.deleteAll();
     }
 
     /**
