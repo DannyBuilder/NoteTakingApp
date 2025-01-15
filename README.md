@@ -61,6 +61,9 @@ Here are the shortcuts for fast navigation:
 - DELETE (␡ button not backspace) deletes the selected note/collection (depending on the scene you are currently on)
 - CTRL + Z undoes the last operation
 
+You can clear tags using only the keyboard. Navigate to the first dropdown tag menu. Click one time the right arrow ->. After that press enter.
+
+
 ## BUTTONS TUTORIAL
 
 ### Note Scene
@@ -88,3 +91,45 @@ Here are the shortcuts for fast navigation:
 - To create a new server add it to the main cofig file an create a new configuration following the format of the already created ones.
 For every server the new configuration is needed: like application-server1.properties: the file should include the port and the name of the server in the configuration file
 
+## Implemented features
+
+Our team has implemented all of the features from the Product Backlog.
+
+1. Basic features: you can navigate them thought the buttons and search bar on top. We have also added the option to move notes up and down
+to ensure a nice and logical state of the app
+2. Multi collection: The drop down menu on top of the search bar shows the current collectio and the person can switch collections from it.
+The button on the right of it opens a new scene. From there the user can create/delete/rename collections. He can also change servers. Each server
+is connected to different collections connected to different notes.
+3. Embeded files: The 📎 allow you to add files to the note and see them in the preview. On the bottom you can see all of your files. You can rename then
+and delete them from there. 
+-Bonus feature we implemented: the ability to move files from one note to another.
+4. Interconnected content: The empty drop down menu above the title is for tags. Add tags to the notes and they will appear there. If there is more than 1
+tag new boxes will show up after you have filled the first one. 
+-Bonus feature we have implemented: An algorithm that searches and tells you the closest word to yours. If you try to reference a note using [[noteName]]
+but there is no note with the correct name and you hover your mouse over the red name on the markdown you will get the closest name to your noteName. If there
+is no note that is close you will not be able to resolve.
+5. Automated Change Synchronizatio: Implemented! 
+6. Live Language switch: Use the top right drop down menu to change languages.
+
+
+## Usability:
+
+We have implemented 20+ warnings/errors, some harder to get than others but they are there. 
+Some Examples are: 
+- Trying to clear tags when there are none.
+- Trying to add notes while you are filtering by tag
+- Trying to delete/Move to a different without having selected a note
+- Trying to move notes up and down while searching
+- Much more
+
+We have implemented a lot of informational popups:
+
+- a status bar on top of the note that presents colored text when you create/delete/move up down to the other collection a note and when you swith a colelction
+- When you replace a reference it gives you an information popup
+- some more infomraitonal popups
+
+We have also implemented confirmation popups:
+
+- trying to delete a note or collection
+- Trying to move a note to a different collection
+- Trying to move a note with the same name to a collection where the name already exists
