@@ -6,7 +6,13 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import org.jvnet.hk2.annotations.Service;
 
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
+import java.util.ResourceBundle;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -171,6 +177,9 @@ public class NoteService {
             String noteTitle = linkMatcher.group(1);
             Note linkedNote = findNoteByTitle(noteTitle, allNotes);
 
+            Locale locale = loadSavedLanguage();
+            ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
             // Apply different styling for existing vs. non-existing notes
             String linkReplacement;
             if (linkedNote != null) {
@@ -180,21 +189,30 @@ public class NoteService {
             } else {
                 // Non-existing note: style as an invalid link with a tooltip suggesting a close match
                 String closestMatch = findClosestMatchingNoteTitle(noteTitle, allNotes);
-                String tooltipText = (closestMatch != null)
-                        ? "Note not found. Did you mean \"" + closestMatch + "\"?"
-                        : "Note not found.";
-                String replaceButton = (closestMatch != null)
-                        ? "<button onclick='replaceReference(\"" + noteTitle + "\", \""
-                        + closestMatch + "\", event)'>Replace</button>"
-                        : "";
+                // Build the tooltip text
+                String tooltipText;
+                if (closestMatch != null) {
+                    tooltipText = bundle.getString("note_not_found") + ". " + bundle.getString("did_you_mean") + " \"" + closestMatch + "\"?";
+                } else {
+                    tooltipText = bundle.getString("note_not_found") + ".";
+                }
+
+// Build the replace button HTML
+                String replaceButton = "";
+                if (closestMatch != null) {
+                    replaceButton = "<button onclick='replaceReference(\"" + noteTitle + "\", \"" + closestMatch + "\", event)'>"
+                            + bundle.getString("replace_button_text") + "</button>";
+                }
+
+// Generate the link replacement
                 linkReplacement = """
-                <a href='#' class='note-link invalid-link' data-note-title='%s'>
-                    %s
-                    <span class='tooltip'>
-                        %s %s
-                    </span>
-                </a>
-            """.formatted(noteTitle, noteTitle, tooltipText, replaceButton);
+    <a href='#' class='note-link invalid-link' data-note-title='%s'>
+        %s
+        <span class='tooltip'>
+            %s %s
+        </span>
+    </a>
+""".formatted(noteTitle, noteTitle, tooltipText, replaceButton);
             }
             linkMatcher.appendReplacement(linkBuffer, linkReplacement);
         }
@@ -292,6 +310,15 @@ public class NoteService {
         return dp[s1.length()][s2.length()];
     }
 
-
+    private Locale loadSavedLanguage() {
+        try (InputStream input = new FileInputStream("config.properties")) {
+            Properties props = new Properties();
+            props.load(input);
+            String lang = props.getProperty("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (IOException e) {
+            return Locale.ENGLISH; // Fallback to English
+        }
+    }
 
 }

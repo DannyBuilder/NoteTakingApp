@@ -234,11 +234,11 @@ public class NoteController {
         choice = false;
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
-        popupStage.setTitle("Warning");
+        popupStage.setTitle(bundle.getString("warning_title"));
         Label confirmationText = new Label(text);
         Label spaces = new Label("   ");
-        Button yesButton = new Button("yes");
-        Button noButton = new Button("no");
+        Button yesButton = new Button(bundle.getString("yes"));
+        Button noButton = new Button(bundle.getString("no"));
         yesButton.setOnMouseClicked((MouseEvent event) -> {
             popupStage.close();
             choice = true;
@@ -291,7 +291,7 @@ public class NoteController {
         String dataBase = "http://localhost:"+currentPortNumber+"/undo";
         UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
         if(undoActions == null){
-            createWarning("No Undo Actions created yet!");
+            createWarning("no_undo_actions");
             return;
         }
         undoList = (List.of(undoActions));
@@ -360,7 +360,7 @@ public class NoteController {
                 }
                 updatePosition();
             }catch(Exception e){
-                createWarning("Request was not resolved");
+                createWarning("error_request_not_resolved");
                 return false;
             }
         }
@@ -423,8 +423,8 @@ public class NoteController {
 
                     if (selectedCollection != null && selectedNote != null) {
 
-                        boolean choice = createPopup("Do you want to move " + selectedNote.getTitle() +
-                                " to\n " + selectedCollection.getName());
+                        boolean choice = createPopup(bundle.getString("confirm_delete_note") + "\n\"" +
+                                selectedNote.getTitle() + "\"?");
                         if(choice) {
                             List<Note> notesList = selectedCollection.getNotes();
                             long repeats = notesList.stream().map(Note::getTitle)
@@ -440,9 +440,7 @@ public class NoteController {
 
 
                     }else{
-                        createWarning("Note is not selected!"+
-                                "\nPlease, select a note to be " +
-                                "moved to the chosen Collection!");
+                        createWarning("error_note_not_selected");
                     }
                     popup.close();
                 }
@@ -463,8 +461,7 @@ public class NoteController {
      */
     private void handleRepeatingTitles(long repeats, Stage popup){
         if(repeats >= 1){
-            boolean choice = createPopup("This collection already contains " +
-                    "a note with this title!\nDo you want to proceed with an indexed title?");
+            boolean choice = createPopup(bundle.getString("confirm_proceed_with_indexed_title"));
             if(!choice){
                 popup.close();
                 return;
@@ -509,8 +506,7 @@ public class NoteController {
     @FXML
     public void arrowDown() {
         if(isSearching){
-            createWarning("You can't move notes down in priority while searching. "+
-                    "\nPlease delete everything from the search bar.");
+            createWarning("error_cannot_move_notes_down");
             return;
         }
         ObservableList<Note> notes = noteContainer.getItems();
@@ -542,8 +538,7 @@ public class NoteController {
     @FXML
     public void arrowUp() {
         if(isSearching){
-            createWarning("You can't prioritize notes while searching."+
-                    "\nPlease delete everything from the search bar.");
+            createWarning("error_cannot_prioritize_notes");
             return;
         }
         ObservableList<Note> notes = noteContainer.getItems();
@@ -625,9 +620,33 @@ public class NoteController {
      * @param s String text of a warning
      */
     public void createWarning(String s){
+        String warningMessage;
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
         Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Warning");
-        alert.setContentText(s);
+        alert.setTitle(bundle.getString("warning_title")); // Localized title
+        alert.setContentText(warningMessage); // Localized message
+        alert.initModality(Modality.APPLICATION_MODAL);
+        Optional<ButtonType> result = alert.showAndWait();
+    }
+
+
+    /**
+     * This method creates a warning that stays on the screen with the
+     * provided formatted message
+     * @param formattedMessage String text of a warning
+     */
+    public void createFormattedWarning(String formattedMessage) {
+        // Directly use the formatted message
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(bundle.getString("warning_title")); // Localized title
+        alert.setContentText(formattedMessage); // Use the provided message
         alert.initModality(Modality.APPLICATION_MODAL);
         Optional<ButtonType> result = alert.showAndWait();
     }
@@ -639,8 +658,7 @@ public class NoteController {
     @FXML
     public void clickDelNote() {
         if (!selectedTags.isEmpty()) {
-            createWarning("Cannot delete a note while filtering by tags. " +
-                    "\nPlease clear the tags first.");
+            createWarning("error_delete_note_while_tag_filtering");
             return;
         }
         String temp;
@@ -648,7 +666,7 @@ public class NoteController {
         Note selectedNote1 = noteContainer.getSelectionModel().getSelectedItem();
         if(isSearching){
             if(searchInAllCheckbox.isSelected()){
-                createWarning("You can't delete when searching in all collections. ");
+                createWarning("error_delete_note_while_searching_in_all");
                 return;
             }
             if (noteContainer.getItems().isEmpty()){return;}
@@ -664,8 +682,8 @@ public class NoteController {
         if (selectedNote == null){return;}
         searchField.setText(temp);
         searchInAllCheckbox.setSelected(tempBoolean);
-        boolean choice = createPopup("Do you want to delete note" + "\n\"" +
-                                selectedNote.getTitle() + "\"?");
+        boolean choice = createPopup(bundle.getString("confirm_delete_note") + "\n\"" +
+                selectedNote.getTitle() + "\"?");
         if(choice){
             statusBar.setStyle("-fx-text-fill: red;");
             statusBar.setText("Deleted note " + selectedNote1.getTitle() + "\uD83D\uDDD1");
@@ -711,8 +729,7 @@ public class NoteController {
     public void deleteNote(Note note){
 
         if (!selectedTags.isEmpty()) {
-            createWarning("Cannot delete a note while filtering by tags. " +
-                    "\nPlease clear the tags first.");
+            createWarning("error_delete_note_while_tag_filtering");
             return;
         }
 
@@ -773,8 +790,7 @@ public class NoteController {
     public void refreshCollections(){
         isWaitingForAnswerAfterDeletingCollection = false;
         if(isSearching){
-            String s = "Collections can't be changed while searching.\n"+
-                    "Please remove everything from the search bar";
+            String s = "error_cannot_change_collections";
             createWarning(s);
             return;
         }
@@ -863,13 +879,11 @@ public class NoteController {
     public void clickNewNote() {
 
         if(isSearching){
-            createWarning("You can't add a new note while searching. "+
-                    "\nPlease delete everything from the search bar.");
+            createWarning("error_add_note_while_searching");
             return;
         }
         if (!selectedTags.isEmpty()) {
-            createWarning("Cannot add a new note while filtering by tags. " +
-                    "\nPlease clear the tags first");
+            createWarning("error_add_note_while_tag_filtering");
             return;
         }
 
@@ -1674,7 +1688,7 @@ public class NoteController {
 
         // Ensure markdown updates after filtering
         if (searchResults.isEmpty()) {
-            createWarning("No notes match the search and selected tags.");
+            createWarning("no_matching_notes");
             loadContentIntoWebView("");  // Clear the WebView if nothing matches
         } else {
             Note selected = noteContainer.getSelectionModel().getSelectedItem();
@@ -1712,7 +1726,8 @@ public class NoteController {
             // Refresh tags dynamically
             initializeTags();
         } else {
-            createWarning("Note titled \"" + noteTitle + "\" not found.");
+            String errorMessage = String.format(bundle.getString("error_note_not_found"), noteTitle);
+            createFormattedWarning(errorMessage);
         }
     }
 
@@ -1765,7 +1780,7 @@ public class NoteController {
 
     public void replaceNoteReference(String oldReference, String newReference) {
         if (selectedNote == null) {
-            createWarning("No note selected to update.");
+            createWarning("error_no_note_selected_update");
             return;
         }
 
@@ -1786,9 +1801,9 @@ public class NoteController {
             // Refresh the UI to reflect changes
             refreshTagsAndPreview();
 
-            createWarning("Reference replaced successfully.");
+            createWarning("status_reference_replaced");
         } else {
-            createWarning("No matching reference found to replace.");
+            createWarning("error_no_matching_reference");
         }
     }
 
@@ -2114,7 +2129,7 @@ public class NoteController {
     @FXML
     private void clearAllTags() {
         if (selectedTags.isEmpty()) {
-            showNonBlockingWarning("No tags to clear.");
+            createWarning("error_clear_tags_no_tags");
             return;
         }
 
@@ -2491,7 +2506,7 @@ public class NoteController {
     @FXML
     public void embedFile() {
         if (selectedNote == null) {
-            createWarning("Please select a note to embed a file.");
+            createWarning("error_select_note_embed_file");
             return;
         }
 
@@ -2532,10 +2547,11 @@ public class NoteController {
                     UndoItem undoAction = new undoAddFile(uploadedFile, selectedNote.getId()).getUndo();
                     undoList.add(undoAction);
                 } else {
-                    createWarning("Failed to upload file: Response was not OK.");
+                    createWarning("error_failed_file_upload");
                 }
             } catch (Exception e) {
-                createWarning("Failed to upload file: " + e.getMessage());
+                String errorMessage = String.format(bundle.getString("error_failed_file_upload_error"), e.getMessage());
+                createFormattedWarning(errorMessage);
             }
         }
     }
@@ -2587,7 +2603,7 @@ public class NoteController {
     @FXML
     private void deleteFile(EmbeddedFile file) {
         if (selectedNote == null) {
-            createWarning("No note selected. Please select a note first.");
+            createWarning("error_no_note_selected_delete");
             return;
         }
 
@@ -2595,8 +2611,8 @@ public class NoteController {
 
         // Create a confirmation dialog
         Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmationAlert.setTitle("Delete File Confirmation");
-        confirmationAlert.setHeaderText("Are you sure you want to delete this file?");
+        confirmationAlert.setTitle(bundle.getString("delete_file_confirmation_title"));
+        confirmationAlert.setHeaderText(bundle.getString("file_deletion_warning"));
         confirmationAlert.setContentText("File: " + file.getName());
 
         // Show the confirmation dialog and wait for user response
@@ -2621,12 +2637,13 @@ public class NoteController {
                     UndoItem undoAction = new undoDelFile(file, selectedNote.getId()).getUndo();
                     undoList.add(undoAction);
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
-                    createWarning("The file does not exist on the server.");
+                    createWarning("error_file_not_exist");
                 } else {
-                    createWarning("Failed to delete file: Unexpected server response.");
+                    createWarning("error_failed_file_delete_unexpected");
                 }
             } catch (Exception e) {
-                createWarning("Failed to delete file: " + e.getMessage());
+                String errorMessage = String.format(bundle.getString("error_failed_file_delete"), e.getMessage());
+                createFormattedWarning(errorMessage);
             }
         } else {
             // If the user cancels, do nothing
@@ -2673,7 +2690,7 @@ public class NoteController {
         // Prompt user for a new file name
         TextInputDialog dialog = new TextInputDialog(file.getName());
         dialog.setTitle("Rename File");
-        dialog.setHeaderText("Enter a new name for the file:");
+        dialog.setHeaderText(bundle.getString("file_rename_prompt"));
         Optional<String> result = dialog.showAndWait();
 
         result.ifPresent(newFileName -> {
@@ -2700,7 +2717,8 @@ public class NoteController {
                 }
 
             } catch (Exception e) {
-                createWarning("Failed to rename file: " + e.getMessage());
+                String errorMessage = String.format(bundle.getString("error_failed_file_rename"), e.getMessage());
+                createFormattedWarning(errorMessage);
             }
             finally {
                 isRenamingFile = false; // Reset flag after renaming is complete
