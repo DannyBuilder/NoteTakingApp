@@ -234,11 +234,11 @@ public class NoteController {
         choice = false;
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
-        popupStage.setTitle("Warning");
+        popupStage.setTitle(bundle.getString("warning_title"));
         Label confirmationText = new Label(text);
         Label spaces = new Label("   ");
-        Button yesButton = new Button("yes");
-        Button noButton = new Button("no");
+        Button yesButton = new Button(bundle.getString("yes"));
+        Button noButton = new Button(bundle.getString("no"));
         yesButton.setOnMouseClicked((MouseEvent event) -> {
             popupStage.close();
             choice = true;
@@ -423,8 +423,8 @@ public class NoteController {
 
                     if (selectedCollection != null && selectedNote != null) {
 
-                        boolean choice = createPopup("Do you want to move " + selectedNote.getTitle() +
-                                " to\n " + selectedCollection.getName());
+                        boolean choice = createPopup(bundle.getString("confirm_delete_note") + "\n\"" +
+                                selectedNote.getTitle() + "\"?");
                         if(choice) {
                             List<Note> notesList = selectedCollection.getNotes();
                             long repeats = notesList.stream().map(Note::getTitle)
@@ -461,8 +461,7 @@ public class NoteController {
      */
     private void handleRepeatingTitles(long repeats, Stage popup){
         if(repeats >= 1){
-            boolean choice = createPopup("This collection already contains " +
-                    "a note with this title!\nDo you want to proceed with an indexed title?");
+            boolean choice = createPopup(bundle.getString("confirm_proceed_with_indexed_title"));
             if(!choice){
                 popup.close();
                 return;
@@ -2589,7 +2588,7 @@ public class NoteController {
 
         // Create a confirmation dialog
         Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmationAlert.setTitle("Delete File Confirmation");
+        confirmationAlert.setTitle(bundle.getString("delete_file_confirmation_title"));
         confirmationAlert.setHeaderText(bundle.getString("file_deletion_warning"));
         confirmationAlert.setContentText("File: " + file.getName());
 

@@ -443,8 +443,8 @@ public class collectionSceneController{
                 noteController.createWarning(errorMessage);
                 return;
             }
-            boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
-                    selectedCollection.getName() + "\"?");
+            String message = bundle.getString("confirm_delete_collection") + "\n\"" + selectedCollection.getName() + "\"?";
+            boolean choice = noteController.createPopup(message);
             if(choice){
                 noteController.currentCollection = selectedCollection;
                 Note[] notes = noteController.getNotesCollection();
