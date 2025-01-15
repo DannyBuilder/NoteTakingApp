@@ -2506,8 +2506,12 @@ public class NoteController {
         }
     }
 
+
     /**
-     * Handles the embedding of a file while undoing an action.
+     *
+     *  Handles the embedding of a file while undoing an action.
+     * @param headers headers
+     * @param body body
      */
     public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){
         try{
