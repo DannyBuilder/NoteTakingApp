@@ -1028,16 +1028,6 @@ public class NoteController {
                 addListener((observable, oldValue, newValue) -> {
                     if (newValue != null) {
                         selectedNote = newValue;
-                        if(oldValue != null && oldValue != newValue){
-                            String dataBase = "http://localhost:"+currentPortNumber+"/undo";
-                            UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
-                            if(undoActions != null && undoActions.length > 0){
-                                if(createPopup("Do you want to delete present undo actions?")){
-                                    String database2 = "http://localhost:"+currentPortNumber+"/undo/all";
-                                    restTemplate.delete(database2, Void.class);
-                                }
-                            }
-                        }
                         editTitleField.setVisible(false);
                         editTitleField.setText("");
                         // Update titleLabel when a new note is selected
