@@ -108,7 +108,7 @@ public class collectionSceneController{
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle(title);
         alert.setContentText(content);
-        alert.showAndWait();
+        Optional<ButtonType> result = alert.showAndWait();
     }
 
     public void setBundleAndLocale(ResourceBundle bundle, Locale currentLocale) {

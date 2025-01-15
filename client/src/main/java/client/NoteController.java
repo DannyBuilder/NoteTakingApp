@@ -648,7 +648,7 @@ public class NoteController {
         alert.setTitle(bundle.getString("warning_title")); // Localized title
         alert.setContentText(formattedMessage); // Use the provided message
         alert.initModality(Modality.APPLICATION_MODAL);
-        alert.showAndWait();
+        Optional<ButtonType> result = alert.showAndWait();
     }
 
     /**
