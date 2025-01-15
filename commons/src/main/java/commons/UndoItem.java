@@ -18,8 +18,8 @@ public class UndoItem implements Serializable {
     protected long id;
     protected String description = null;
     protected String oldName = null;
-    protected long fileId = 0;
-    protected long collectionId = 0;
+    protected long fileId = -1;
+    protected long collectionId = -1;
     protected int position = 0;
     protected long note = 0;
     public String type;
