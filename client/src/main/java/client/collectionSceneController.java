@@ -94,9 +94,16 @@ public class collectionSceneController{
      * @param messageKey The key for the message in the resource bundle.
      */
     public void createWarning(String messageKey) {
-        // Load the localized message from the resource bundle
+        String warningMessage;
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString(messageKey);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = messageKey;
+        }
         String title = bundle.getString("warning_title");
-        String content = bundle.getString(messageKey);
+        String content = warningMessage;
 
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle(title);
@@ -184,8 +191,7 @@ public class collectionSceneController{
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
            if (newValue.length() > 21) {
                collectionNameBox.setText(oldValue);
-               String errorMessage = bundle.getString("error_collection_name_max_length");
-               noteController.createWarning(errorMessage);
+               noteController.createWarning("error_collection_name_max_length");
            }
             updateSaveStatus();
         });
@@ -294,12 +300,10 @@ public class collectionSceneController{
 
                 // check if said collection name is empty or already taken
                 if (newName.isEmpty()) {
-                    String errorMessage = bundle.getString("error_collection_name_empty");
-                    noteController.createWarning(errorMessage);
+                    noteController.createWarning("error_collection_name_empty");
                     return;
                 } else if (checkForExistingCollectionName(newName)) {
-                    String errorMessage = bundle.getString("error_collection_already_exists");
-                    noteController.createWarning(errorMessage);
+                    noteController.createWarning("error_collection_already_exists");
                     return;
                 }
 
@@ -322,8 +326,7 @@ public class collectionSceneController{
             noteController.currentPortNumber = portOfServerInCheck;
         }
         else{
-            String errorMessage = bundle.getString("error_server_offline");
-            noteController.createWarning(errorMessage);
+            noteController.createWarning("error_server_offline");
         }
     }
 
@@ -377,8 +380,7 @@ public class collectionSceneController{
         String name = noteController.generateNewName("Untitled Collection");
 
         if(name.trim().equals(noteController.defaultCollectionName)) {
-            String errorMessage = bundle.getString("error_collection_name_all");
-            noteController.createWarning(errorMessage);
+            noteController.createWarning("error_collection_name_all");
         }
         else{
             Collection[] allCollections = noteController.getAllCollections();
@@ -439,8 +441,7 @@ public class collectionSceneController{
             return;
         } else {
             if (selectedCollection == null) {
-                String errorMessage = bundle.getString("error_selected_collection_null");
-                noteController.createWarning(errorMessage);
+                noteController.createWarning("error_selected_collection_null");
                 return;
             }
             String message = bundle.getString("confirm_delete_collection") + "\n\"" + selectedCollection.getName() + "\"?";

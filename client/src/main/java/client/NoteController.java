@@ -620,12 +620,35 @@ public class NoteController {
      * @param s String text of a warning
      */
     public void createWarning(String s){
-        String warningMessage = bundle.getString(s); // Fetch localized text
+        String warningMessage;
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle(bundle.getString("warning_title")); // Localized title
         alert.setContentText(warningMessage); // Localized message
         alert.initModality(Modality.APPLICATION_MODAL);
         Optional<ButtonType> result = alert.showAndWait();
+    }
+
+
+    /**
+     * This method creates a warning that stays on the screen with the
+     * provided formatted message
+     * @param formattedMessage String text of a warning
+     */
+    public void createFormattedWarning(String formattedMessage) {
+        // Directly use the formatted message
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(bundle.getString("warning_title")); // Localized title
+        alert.setContentText(formattedMessage); // Use the provided message
+        alert.initModality(Modality.APPLICATION_MODAL);
+        alert.showAndWait();
     }
 
     /**
@@ -1704,7 +1727,7 @@ public class NoteController {
             initializeTags();
         } else {
             String errorMessage = String.format(bundle.getString("error_note_not_found"), noteTitle);
-            createWarning(errorMessage);
+            createFormattedWarning(errorMessage);
         }
     }
 
@@ -2528,7 +2551,7 @@ public class NoteController {
                 }
             } catch (Exception e) {
                 String errorMessage = String.format(bundle.getString("error_failed_file_upload_error"), e.getMessage());
-                createWarning(errorMessage);
+                createFormattedWarning(errorMessage);
             }
         }
     }
@@ -2620,7 +2643,7 @@ public class NoteController {
                 }
             } catch (Exception e) {
                 String errorMessage = String.format(bundle.getString("error_failed_file_delete"), e.getMessage());
-                createWarning(errorMessage);
+                createFormattedWarning(errorMessage);
             }
         } else {
             // If the user cancels, do nothing
@@ -2695,7 +2718,7 @@ public class NoteController {
 
             } catch (Exception e) {
                 String errorMessage = String.format(bundle.getString("error_failed_file_rename"), e.getMessage());
-                createWarning(errorMessage);
+                createFormattedWarning(errorMessage);
             }
             finally {
                 isRenamingFile = false; // Reset flag after renaming is complete
