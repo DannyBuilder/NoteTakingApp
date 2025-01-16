@@ -1,17 +1,40 @@
 package commons;
 
-public class undoRenameFile extends UndoItem{
+public class undoRenameFile{
+
+    private UndoItem undo;
+
 
     /**
      * Undo rename file constructor
-     * @param file renamed
+     *
+     * @param file  renamed
      * @param value stores the previous name of the file
-     * @param id of the note
+     * @param id
      */
     public undoRenameFile(EmbeddedFile file, String value, long id) {
-        super(id);
-        this.description = "File " + file.getId() + " renamed from " + value;
-        this.file = file;
-        this.value = value;
+        this.undo = new UndoItem();
+        this.undo.description = "File " + file.getId() + " renamed from " + value;
+        this.undo.fileId = file.getId();
+        this.undo.oldName = value;
+        this.undo.note = id;
+        this.undo.type = "renameFile";
+    }
+
+
+    /**
+     * A getter method
+     * @return undoItem
+     */
+    public UndoItem getUndo() {
+        return undo;
+    }
+
+    /**
+     * A setter method
+     * @param undo
+     */
+    public void setUndo(UndoItem undo) {
+        this.undo = undo;
     }
 }

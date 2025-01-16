@@ -41,7 +41,9 @@ public class WebBridgeImpl {
             controller.handleTagSelection(targetComboBox);
         });
     }
-
+    public void onReferenceReplace(String oldReference, String newReference) {
+        Platform.runLater(() -> controller.replaceNoteReference(oldReference, newReference));
+    }
 
 
 }

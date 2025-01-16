@@ -21,7 +21,10 @@ import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestTemplate;
+
+import java.security.Key;
 import java.util.ResourceBundle;
 
 
@@ -32,7 +35,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
-
+@Controller
 public class collectionSceneController{
 
     @FXML
@@ -83,7 +86,7 @@ public class collectionSceneController{
     private Locale currentLocale;
     private Boolean isChosenServerOnline = true;
 
-    private String portOfServerInCheck;
+    private String portOfServerInCheck = "8080";
 
 
     /**
@@ -91,14 +94,21 @@ public class collectionSceneController{
      * @param messageKey The key for the message in the resource bundle.
      */
     public void createWarning(String messageKey) {
-        // Load the localized message from the resource bundle
+        String warningMessage;
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString(messageKey);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = messageKey;
+        }
         String title = bundle.getString("warning_title");
-        String content = bundle.getString(messageKey);
+        String content = warningMessage;
 
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle(title);
         alert.setContentText(content);
-        alert.showAndWait();
+        Optional<ButtonType> result = alert.showAndWait();
     }
 
     public void setBundleAndLocale(ResourceBundle bundle, Locale currentLocale) {
@@ -162,13 +172,14 @@ public class collectionSceneController{
 
 
         rootPane.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (collectionNameBox.isFocused() && event.getCode() == KeyCode.ENTER) {
+            keyBoardShortcuts(event);
+            /*if (collectionNameBox.isFocused() && event.getCode() == KeyCode.ENTER) {
                 serverMenuDropdown.requestFocus();
             } else if (collectionNameBox.isFocused() && event.getCode() != KeyCode.ENTER){
                 // do nothing
             } else {
                 keyBoardShortcuts(event);
-            }
+            }*/
         });
 
         collectionTableView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -180,7 +191,7 @@ public class collectionSceneController{
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
            if (newValue.length() > 21) {
                collectionNameBox.setText(oldValue);
-               noteController.createWarning("Collection name can be a maximum or 21 characters long!");
+               noteController.createWarning("error_collection_name_max_length");
            }
             updateSaveStatus();
         });
@@ -201,7 +212,7 @@ public class collectionSceneController{
             saveButton.requestFocus();
         }
         else if(event.getCode() == KeyCode.DOWN && serverMenuDropdown.isFocused()){
-            collectionNameBox.requestFocus();
+            saveButton.requestFocus();
             event.consume();
         }
         else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
@@ -222,9 +233,6 @@ public class collectionSceneController{
             serverMenuDropdown.requestFocus();
         } else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){ // add a collection
             clickCreateCollectionButton();
-        } else if (event.getCode() == KeyCode.MINUS){ // to delete a collection
-            clickDeleteCollectionButton();
-            event.consume();
         }
         else{
             keyBoardShortcutsBugs(event);
@@ -238,19 +246,23 @@ public class collectionSceneController{
      */
     private void keyBoardShortcutsBugs(KeyEvent event) {
         if(saveButton.isFocused() && event.getCode() == KeyCode.LEFT){
-            addButton.requestFocus();
+            delButton.requestFocus();
             event.consume();
         }
         else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         }
-        else if ((collectionNameBox.isFocused() || serverMenuDropdown.isFocused())){
-            collectionTableView.requestFocus();
+        else if ((serverMenuDropdown.isFocused())){
+
         }
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
-            saveButton.requestFocus();
+            delButton.requestFocus();
             event.consume();
         }
+        else if(event.getCode() == KeyCode.LEFT && collectionNameBox.isFocused()){
+            collectionTableView.requestFocus();
+        }
+        else{}
     }
 
     /**
@@ -288,10 +300,10 @@ public class collectionSceneController{
 
                 // check if said collection name is empty or already taken
                 if (newName.isEmpty()) {
-                    noteController.createWarning("Collection name cannot be empty!");
+                    noteController.createWarning("error_collection_name_empty");
                     return;
                 } else if (checkForExistingCollectionName(newName)) {
-                    noteController.createWarning("Collection already exists!");
+                    noteController.createWarning("error_collection_already_exists");
                     return;
                 }
 
@@ -314,7 +326,7 @@ public class collectionSceneController{
             noteController.currentPortNumber = portOfServerInCheck;
         }
         else{
-            createWarning("This server is offline");
+            noteController.createWarning("error_server_offline");
         }
     }
 
@@ -368,7 +380,7 @@ public class collectionSceneController{
         String name = noteController.generateNewName("Untitled Collection");
 
         if(name.trim().equals(noteController.defaultCollectionName)) {
-            createWarning("Cant name a collection ALL");
+            noteController.createWarning("error_collection_name_all");
         }
         else{
             Collection[] allCollections = noteController.getAllCollections();
@@ -429,11 +441,11 @@ public class collectionSceneController{
             return;
         } else {
             if (selectedCollection == null) {
-                noteController.createWarning("Selected collection is null");
+                noteController.createWarning("error_selected_collection_null");
                 return;
             }
-            boolean choice = noteController.createPopup("Do you want to delete collection" + "\n\"" +
-                    selectedCollection.getName() + "\"?");
+            String message = bundle.getString("confirm_delete_collection") + "\n\"" + selectedCollection.getName() + "\"?";
+            boolean choice = noteController.createPopup(message);
             if(choice){
                 noteController.currentCollection = selectedCollection;
                 Note[] notes = noteController.getNotesCollection();
