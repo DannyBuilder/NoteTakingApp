@@ -78,7 +78,7 @@ public class collectionSceneController{
 
     private Collection selectedCollection;
 
-    private NoteController noteController;
+    private Variables var;
 
     private Boolean hasUnsavedChanges = false;
 
@@ -129,11 +129,11 @@ public class collectionSceneController{
     }
 
     /**
-     * This is a manual injector for NoteController. It manually injects the other controller
-     * @param noteController a noteController that is being used in the other scene
+     * This is a manual injector for var. It manually injects the other controller
+     * @param var a var that is being used in the other scene
      */
-    public void setNoteController(NoteController noteController) {
-        this.noteController = noteController;
+    public void setVar(Variables var) {
+        this.var = var;
     }
 
     /**
@@ -144,11 +144,11 @@ public class collectionSceneController{
         System.out.println("\033[35m"+"Updated all collections!"+"\033[0m");
 
         collectionTableView.getItems().clear(); // clear items beforehand
-        Collection[] allCollections = noteController.getAllCollections();
+        Collection[] allCollections = var.getAllCollections();
         ObservableList<Collection> collectionList = FXCollections.observableArrayList(allCollections);
         collectionColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         collectionTableView.setItems(collectionList);
-        noteController.refreshCollections();
+        var.refreshCollections();
         return allCollections.length;
     }
 
@@ -164,7 +164,7 @@ public class collectionSceneController{
         serverItems = ServerItem.readServerItems();
 
         System.out.println(serverItems.getFirst().getName());
-        noteController = INJECTOR.getInstance(NoteController.class);
+        var = INJECTOR.getInstance(Variables.class);
         System.out.println(serverItems.getLast().getName());
 
         optionsVbox.setVisible(false);
@@ -191,7 +191,7 @@ public class collectionSceneController{
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
            if (newValue.length() > 21) {
                collectionNameBox.setText(oldValue);
-               noteController.createWarning("error_collection_name_max_length");
+               var.createWarning("error_collection_name_max_length");
            }
             updateSaveStatus();
         });
@@ -272,7 +272,7 @@ public class collectionSceneController{
      * @return returns true/false
      */
     private boolean checkForExistingCollectionName(String name){
-        Collection[] allCollections = noteController.getAllCollections();
+        Collection[] allCollections = var.getAllCollections();
         for (Collection collection : allCollections) {
             if (collection.getName().equals(name.trim())) {
                 return true;
@@ -300,16 +300,16 @@ public class collectionSceneController{
 
                 // check if said collection name is empty or already taken
                 if (newName.isEmpty()) {
-                    noteController.createWarning("error_collection_name_empty");
+                    var.createWarning("error_collection_name_empty");
                     return;
                 } else if (checkForExistingCollectionName(newName)) {
-                    noteController.createWarning("error_collection_already_exists");
+                    var.createWarning("error_collection_already_exists");
                     return;
                 }
 
                 try {
-                    String database = "http://localhost:" + noteController.currentPortNumber+"/collections";
-                    noteController.restTemplate.postForObject(database, selectedCollection, Void.class);
+                    String database = "http://localhost:" + var.getCurrentPortNumber()+"/collections";
+                    var.getRestTemplate().postForObject(database, selectedCollection, Void.class);
                 } catch (Exception e) {
                     printErrorTrace(e);
                 }
@@ -321,12 +321,12 @@ public class collectionSceneController{
             }
             Stage stage = (Stage) rootPane.getScene().getWindow();
             stage.close();
-            noteController.setAvailable();
+            var.setAvailable();
 
-            noteController.currentPortNumber = portOfServerInCheck;
+            var.setCurrentPortNumber(portOfServerInCheck);
         }
         else{
-            noteController.createWarning("error_server_offline");
+            var.createWarning("error_server_offline");
         }
     }
 
@@ -377,13 +377,13 @@ public class collectionSceneController{
      */
     @FXML
     void clickCreateCollectionButton() {
-        String name = noteController.generateNewName("Untitled Collection");
+        String name = var.generateNewName("Untitled Collection");
 
-        if(name.trim().equals(noteController.defaultCollectionName)) {
-            noteController.createWarning("error_collection_name_all");
+        if(name.trim().equals(var.defaultCollectionName)) {
+            var.createWarning("error_collection_name_all");
         }
         else{
-            Collection[] allCollections = noteController.getAllCollections();
+            Collection[] allCollections = var.getAllCollections();
 
             // make a new collection, and set it's name
             Collection c = new Collection();
@@ -396,15 +396,15 @@ public class collectionSceneController{
             HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
 
             // try posting to check for errors
-            String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections";
+            String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections";
             try {
-                noteController.restTemplate.postForObject(dataBase,requestEntity, Void.class);
+                var.getRestTemplate().postForObject(dataBase,requestEntity, Void.class);
             } catch (Exception e) {
                 printErrorTrace(e);
             }
             System.out.println("\033[35mAdded collection!\033[0m");
             updateCollectionsList();
-            noteController.refreshNotes();
+            var.refreshNotes();
 
             // select the new collection
             collectionTableView.getSelectionModel().select(allCollections.length);
@@ -436,38 +436,38 @@ public class collectionSceneController{
     @FXML
     void clickDeleteCollectionButton() {
         getSelectedCollectionFromTableView();
-        if (Objects.equals(selectedCollection.getId(), noteController.defaultCollection.getId())) {
+        if (Objects.equals(selectedCollection.getId(), var.getDefaultCollection().getId())) {
             createWarning("delete_default_collection"); // Use the key from the ResourceBundle
             return;
         } else {
             if (selectedCollection == null) {
-                noteController.createWarning("error_selected_collection_null");
+                var.createWarning("error_selected_collection_null");
                 return;
             }
             String message = bundle.getString("confirm_delete_collection") + "\n\"" + selectedCollection.getName() + "\"?";
-            boolean choice = noteController.createPopup(message);
+            boolean choice = var.createPopup(message);
             if(choice){
-                noteController.currentCollection = selectedCollection;
-                Note[] notes = noteController.getNotesCollection();
+                var.setCurrentCollection(selectedCollection);
+                Note[] notes = var.getNotesCollection();
                 ArrayList<Note> notesToDelete = new ArrayList<>(List.of(notes));
                 for(Note note : notesToDelete){
-                    noteController.deleteNote(note);
+                    var.deleteNote(note);
                 }
 
-                String dataBase = "http://localhost:"+noteController.currentPortNumber+"/collections/" + selectedCollection.getId();
+                String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + selectedCollection.getId();
                 try {
-                    noteController.restTemplate.delete(dataBase);
+                    var.getRestTemplate().delete(dataBase);
                     System.out.println("Successfully deleted collection with ID: "
-                            + noteController.currentCollection.getId() );
+                            + var.getCurrentCollection().getId() );
                 }catch (Exception e) {
                     printErrorTrace(e);
                 }
-                noteController.currentCollection = noteController.defaultCollection;
-                noteController.currentCollection.setId(noteController.defaultCollection.getId());
+                var.setCurrentCollection(var.getDefaultCollection());
+                var.setCurrentCollectionId(var.getDefaultCollection().getId());
 
-                noteController.updatePrivateCollectionname();
-                noteController.refreshCollections();
-                noteController.refreshNotes();
+                var.updatePrivateCollectionname();
+                var.refreshCollections();
+                var.refreshNotes();
             } else {
                 return;
             }

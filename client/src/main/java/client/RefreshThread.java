@@ -10,16 +10,16 @@ import java.time.LocalTime;
 
 public class RefreshThread {
 
-    private NoteController noteController = null;
+    private Variables var = null;
     private Thread thread;
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
 
     /**
      * This is a constructor for the Thread. It takes a Note Controller
-     * @param noteController the NoteController of the app so all changes are synced to the app
+     * @param var the NoteController of the app so all changes are synced to the app
      */
-    public RefreshThread(NoteController noteController) {
-        this.noteController = noteController;
+    public RefreshThread(Variables var) {
+        this.var = var;
     }
 
     private final Runnable task = () -> {
@@ -34,7 +34,7 @@ public class RefreshThread {
                 break; // Exit the loop if thread is interrupted
             }
             System.out.println("Task executed at: " + LocalTime.now());
-            noteController.setNotes(allNotes);
+            var.setNotes(allNotes);
         }
     };
 
