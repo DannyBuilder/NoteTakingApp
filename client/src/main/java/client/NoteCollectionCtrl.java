@@ -31,7 +31,7 @@ public class NoteCollectionCtrl {
 
     /**
      * This method is used to handle repeating titles logic
-     * @param repeats
+     * @param repeats The amount of repeats
      */
     public void handleRepeatingTitles(long repeats, Stage popup){
         if(repeats >= 1){
@@ -89,6 +89,9 @@ public class NoteCollectionCtrl {
 
     /**
      * This method is used to delete a collection
+     * @param selectedNote1 The selected note
+     * @param temp The temporary string
+     * @param tempBoolean The temporary boolean
      */
     public void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean){
         int currentSelectionIndex = var.getNoteContainer().
