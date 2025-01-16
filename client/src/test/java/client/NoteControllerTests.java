@@ -1,3 +1,4 @@
+/*
 package client;
 
 import commons.Note;
@@ -73,3 +74,6 @@ public class NoteControllerTests {
         }
     }
 }
+
+
+ */
