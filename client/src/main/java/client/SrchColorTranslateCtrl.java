@@ -113,6 +113,7 @@ public class SrchColorTranslateCtrl {
 
     /**
      * Load the previously selected language from the config file.
+     * @return Locale return 
      */
     public Locale loadSavedLanguage() {
         try (InputStream input = new FileInputStream("config.properties")) {
