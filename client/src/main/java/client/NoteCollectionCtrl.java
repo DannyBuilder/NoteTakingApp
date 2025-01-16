@@ -32,6 +32,7 @@ public class NoteCollectionCtrl {
     /**
      * This method is used to handle repeating titles logic
      * @param repeats The amount of repeats
+     * @param popup This is a popup, but i don't know which one...
      */
     public void handleRepeatingTitles(long repeats, Stage popup){
         if(repeats >= 1){
