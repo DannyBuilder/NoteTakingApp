@@ -841,7 +841,8 @@ public class Variables {
     }
 
     /**
-     * @see MiscCtrl#setMarkDownTutorial(String) 
+     * @see MiscCtrl#setMarkDownTutorial(String)
+     * @param text Text to set markdown to
      */
     public void setMarkDownTutorial(String text){
         miscCtrl.setMarkDownTutorial(text);
