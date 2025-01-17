@@ -447,7 +447,8 @@ public class NoteController {
                             UndoItem undoAction = new undoMoveFromCollection(currentCollection, selectedNote.getId()).getUndo();
                             handleMovingNote(selectedCollection);
                             statusBar.setStyle("-fx-text-fill: #17a2b8;");
-                            statusBar.setText("Moved " + selectedNote.getTitle() + " to " + selectedCollection.getName() + " →");
+                            String statusBar1 = String.format(bundle.getString("movedTo"), selectedNote.getTitle(),selectedCollection.getName());
+                            statusBar.setText(statusBar1 + " →");
                         }
 
 
@@ -535,7 +536,8 @@ public class NoteController {
         updatePosition();
         refreshNotes();
         statusBar.setStyle("-fx-text-fill: blue;");
-        statusBar.setText("Moved note " + selectedNote.getTitle() + " down ↓");
+        String statusBar1 = String.format(bundle.getString("movedUp"), selectedNote.getTitle());
+        statusBar.setText(statusBar1 + " ↑");
         if(currentSelectionIndex == notesSize - 1){
             noteContainer.getSelectionModel().select(currentSelectionIndex);
         }else if(currentSelectionIndex >= 0){
@@ -566,7 +568,8 @@ public class NoteController {
         updatePosition();
         refreshNotes();
         statusBar.setStyle("-fx-text-fill: blue;");
-        statusBar.setText("Moved note " + selectedNote.getTitle() + " up ↑");
+        String statusBar1 = String.format(bundle.getString("movedDown"), selectedNote.getTitle());
+        statusBar.setText(statusBar1 + " ↓");
         if(currentSelectionIndex == 0){
             noteContainer.getSelectionModel().select(0);
         }else if(currentSelectionIndex >= 0){
@@ -699,7 +702,14 @@ public class NoteController {
                 selectedNote.getTitle() + "\"?");
         if(choice){
             statusBar.setStyle("-fx-text-fill: red;");
-            statusBar.setText("Deleted note " + selectedNote1.getTitle() + "\uD83D\uDDD1");
+            String warningMessage = "Deleted note \uD83D\uDDD1 " + selectedNote1.getTitle();
+
+            try {
+                // Attempt to fetch the localized text using the key
+                warningMessage = bundle.getString("deletedStatus");
+            } catch (MissingResourceException e) {
+            }
+            statusBar.setText(warningMessage +" " + selectedNote1.getTitle() + " \uD83D\uDDD1");
             handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
         }
     }
@@ -837,9 +847,10 @@ public class NoteController {
 
         refreshNotes();
         noteContainer.getSelectionModel().select(null);
-        setMarkDownTutorial();
+        setMarkDownTutorial("tutorial");
         statusBar.setStyle("-fx-text-fill: purple;");
-        statusBar.setText("Switched to " + currentCollection.getName());
+        String statusBar1 = String.format(bundle.getString("switchTo"), currentCollection.getName());
+        statusBar.setText(statusBar1);
     }
 
     /**
@@ -936,7 +947,14 @@ public class NoteController {
         noteContainer.getSelectionModel().select(getNotesCollection().length - 1);
         noteContainer.edit(getNotesCollection().length - 1, notesColumn);
         statusBar.setStyle("-fx-text-fill: green;");
-        statusBar.setText("Added a new note ✎");
+        String warningMessage = "Added a new note ✎";
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString("addedStatus");
+        } catch (MissingResourceException e) {
+        }
+        statusBar.setText(warningMessage + " ✎");
 
         //System.out.println(currentCollection.getNotes().size());
     }
@@ -1053,7 +1071,14 @@ public class NoteController {
                         isEditing = false;
                     } else {
                         titleLabel.setVisible(true);
-                        titleLabel.setText("Select a note");
+                        String warningMessage = "Select a note";
+
+                        try {
+                            // Attempt to fetch the localized text using the key
+                            warningMessage = bundle.getString("noTitle");
+                        } catch (MissingResourceException e) {
+                        }
+                        titleLabel.setText(warningMessage);
                         descriptionTextBox.setVisible(false);
                         //setMarkDownTutorial();
                     }
@@ -1364,7 +1389,14 @@ public class NoteController {
                 refreshEmbeddedFiles();
             }
             else {
-                titleLabel.setText("Select a note");
+                String warningMessage = "Select a note";
+
+                try {
+                    // Attempt to fetch the localized text using the key
+                    warningMessage = bundle.getString("noTitle");
+                } catch (MissingResourceException e) {
+                }
+                titleLabel.setText(warningMessage);
             }
         });
 
@@ -1387,10 +1419,11 @@ public class NoteController {
         titleLabel.textProperty().addListener(new ChangeListener<String>() {
             @Override
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
-                if (newValue.equals("Select a note")) {
+                if (newValue.equals("Select a note") || newValue.equals("Eine Notiz auswählen")||
+                newValue.equals("Selecteer een notitie")) {
                     if(!selectedTags.isEmpty()){}
                     else {
-                        setMarkDownTutorial();
+                        setMarkDownTutorial("tutorial");
                         descriptionTextBox.setVisible(false);
                     }
                 }
@@ -1412,8 +1445,15 @@ public class NoteController {
         readSavedColor();
         searchField.requestFocus();
         noteContainer.getSelectionModel().clearSelection();
-        setMarkDownTutorial();
-        titleLabel.setText("Select a note");
+        setMarkDownTutorial("tutorial");
+        String warningMessage = "Select a note";
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString("noTitle");
+        } catch (MissingResourceException e) {
+        }
+        titleLabel.setText(warningMessage);
     }
 
     /**
@@ -1507,7 +1547,14 @@ public class NoteController {
                         noteContainer.getItems().size()){
             clickDelNote();
             if(noteContainer.getItems().isEmpty()) {
-                titleLabel.setText("Select a note");
+                String warningMessage = "Select a note";
+
+                try {
+                    // Attempt to fetch the localized text using the key
+                    warningMessage = bundle.getString("noTitle");
+                } catch (MissingResourceException e) {
+                }
+                titleLabel.setText(warningMessage);
                 descriptionTextBox.setVisible(false);
             }
         }
@@ -1579,39 +1626,18 @@ public class NoteController {
             }
         }
     }
-    private void setMarkDownTutorial() {
-        String tutorial = """
-                # Markdown Basics
-                
-                All of the notes have markdown. To use the features:
-                
-                ## Italics
-                To italicize text, wrap it in single asterisks (*)
-                *This is italicized text.*
-                
-                ## Bold
-                To bold text, wrap it in double asterisks (**)
-                **This is bold text.**
-                
-                ## Headers
-                Use # followed by a space to create headers. 
-                Add more # for smaller headers:
-                # Header 1 
-                ## Header 2 
-                ### Header 3
-                
-                ## Tags
-                Use # to create tags in your notes. 
-                Example: #Important or #Todo
+    private void setMarkDownTutorial(String s) {
+        String warningMessage;
 
-                ## Note Links
-                Use double square brackets [[NoteName]] to refer to another note. 
-                Example: [[MeetingNotes]] will create a link to the note titled "MeetingNotes".
-                
-                ---
-                """;
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = bundle.getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
         htmlPreview.getEngine().
-                loadContent(markdownToHtml(tutorial),
+                loadContent(markdownToHtml(warningMessage),
                         "text/html");
     }
 
@@ -1758,7 +1784,7 @@ public class NoteController {
      */
     private void refreshTagsAndPreview() {
         if (selectedNote == null || selectedNote.getText().isEmpty()) {
-            setMarkDownTutorial();
+            setMarkDownTutorial("tutorial");
             return;
         }
 
@@ -2178,7 +2204,14 @@ public class NoteController {
             descriptionTextBox.positionCaret(caret);
         }
         else{
-            titleLabel.setText("Select a note");
+            String warningMessage = "Select a note";
+
+            try {
+                // Attempt to fetch the localized text using the key
+                warningMessage = bundle.getString("noTitle");
+            } catch (MissingResourceException e) {
+            }
+            titleLabel.setText(warningMessage);
         }
     }
 
@@ -2847,7 +2880,14 @@ public class NoteController {
                     descriptionTextBox.positionCaret(caret);
                 }
                 else{
-                    titleLabel.setText("Select a note");
+                    String warningMessage = "Select a note";
+
+                    try {
+                        // Attempt to fetch the localized text using the key
+                        warningMessage = bundle.getString("noTitle");
+                    } catch (MissingResourceException e) {
+                    }
+                    titleLabel.setText(warningMessage);
                 }
 
             } catch (Exception e) {
