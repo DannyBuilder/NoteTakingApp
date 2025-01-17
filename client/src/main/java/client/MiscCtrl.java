@@ -18,10 +18,14 @@ import javafx.stage.Stage;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import org.springframework.util.MultiValueMap;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.net.http.HttpHeaders;
+import java.util.List;
+import java.util.MissingResourceException;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,11 +47,11 @@ public class MiscCtrl {
         var.setChoice(false);
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
-        popupStage.setTitle("Warning");
+        popupStage.setTitle(var.getBundle().getString("warning_title"));
         Label confirmationText = new Label(text);
         Label spaces = new Label("   ");
-        Button yesButton = new Button("yes");
-        Button noButton = new Button("no");
+        Button yesButton = new Button(var.getBundle().getString("yes"));
+        Button noButton = new Button(var.getBundle().getString("no"));
         yesButton.setOnMouseClicked((MouseEvent event) -> {
             popupStage.close();
             var.setChoice(true);
@@ -90,13 +94,15 @@ public class MiscCtrl {
      * @return check for whether the method was resolved as expected
      */
     public boolean resolve(){
-
-        if(var.getUndoList().isEmpty()){
+        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        UndoItem[] undoActions = (var.getRestTemplate().getForObject(dataBase, UndoItem[].class));
+        if(undoActions == null || undoActions.length == 0){
             return false;
         }
+        var.setUndoList((List.of(undoActions)));
         UndoItem undoItem = var.getUndoList().getLast();
-        Note selected = var.getNoteById(undoItem.getId());
-        if(undoItem instanceof undoMove){
+        Note selected = var.getNoteById(undoItem.getNote());
+        if(undoItem.getType().equals("move")){
             var.refreshNotes();
             int currentPosition = selected.getPosition();
             ObservableList<Note> notes = var.getNoteContainer().getItems();
@@ -111,17 +117,33 @@ public class MiscCtrl {
                 }
                 var.updatePosition();
             }catch(Exception e){
-                createWarning("Request was not resolved");
+                createWarning("error_request_not_resolved");
                 return false;
             }
         }
-        else if(undoItem instanceof undoTyping){
-            selected.setText(undoItem.getValue());
+        else if(undoItem.getType().equals("typing")){
+            selected.setText(undoItem.getOldName());
             var.updateNoteInDatabase(selected);
+        }
+        else if(undoItem.getType().equals("delFile")) {
+            if(var.getUndoFileDelList().size() >= 3) {
+                var file = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var headers = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var body = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var.uploadFile((HttpHeaders) headers, (MultiValueMap<String, Object>) body);
+                ;
+            }else{
+                createWarning("File deletion could not be undone.\n" +
+                        "Deleted files are not stored after the app is closed.");
+            }
         }
         var.refreshNotes();
         var.getNoteContainer().getSelectionModel().select(selected.getPosition());
-        var.removeLastUndoList();
+        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        var.getRestTemplate().delete(database2, Void.class);
         return true;
     }
 
@@ -131,9 +153,32 @@ public class MiscCtrl {
      * @param s String text of a warning
      */
     public void createWarning(String s){
+        String warningMessage;
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
         Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Warning");
-        alert.setContentText(s);
+        alert.setTitle(var.getBundle().getString("warning_title")); // Localized title
+        alert.setContentText(warningMessage); // Localized message
+        alert.initModality(Modality.APPLICATION_MODAL);
+        Optional<ButtonType> result = alert.showAndWait();
+    }
+
+    /**
+     * This method creates a warning that stays on the screen with the
+     * provided formatted message
+     * @param formattedMessage String text of a warning
+     */
+    public void createFormattedWarning(String formattedMessage) {
+        // Directly use the formatted message
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(var.getBundle().getString("warning_title")); // Localized title
+        alert.setContentText(formattedMessage); // Use the provided message
         alert.initModality(Modality.APPLICATION_MODAL);
         Optional<ButtonType> result = alert.showAndWait();
     }
@@ -166,6 +211,23 @@ public class MiscCtrl {
             var.getSearchField().requestFocus();
             event.consume();
         }
+        else if(event.getCode() == KeyCode.RIGHT && var.getSearchField().isFocused()){
+            var.getTagComboBoxes().get(0).requestFocus();
+        }
+        else if(var.getTagComboBoxes().getFirst().isFocused()){
+            tagsKeyboardShortcuts(event);
+        }
+        else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
+            var.clickNewNote();
+        }
+        else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()){
+            var.getCollectionMenu().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                var.getCollectionSettingsButton().isFocused()){
+            var.getTagComboBoxes().getFirst().requestFocus();
+            event.consume();
+        }
         else if (event.getCode() == KeyCode.UP &&
                 var.getSearchField().isFocused()) {
             var.getCollectionMenu().requestFocus();
@@ -188,21 +250,29 @@ public class MiscCtrl {
                         var.getNoteContainer().getItems().size() - 1) {
             var.getNewNoteButton().requestFocus();
         }
-        else if ((event.getCode() == KeyCode.DELETE) &&
-                var.getNoteContainer().getItems() != null &&
-                var.getNoteContainer().getSelectionModel().getSelectedIndex()<
-                        var.getNoteContainer().getItems().size()){
-            var.clickDelNote();
+        else{
+            keyBoardShortcutsBugs(event);
         }
-        else if (event.getCode() == KeyCode.UP &&
-                var.getNoteContainer().getItems() != null &&
-                var.getNoteContainer().getSelectionModel().getSelectedIndex() == 0){
+
+    }
+
+    private void tagsKeyboardShortcuts(KeyEvent event) {
+        if(event.getCode() == KeyCode.DOWN){
+            var.getDescriptionTextBox().requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.RIGHT){
+            var.getClearTagsButton().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.ENTER){
+            var.getTagComboBoxes().getFirst().show();
+        }
+        else if(event.getCode() == KeyCode.LEFT){
             var.getSearchField().requestFocus();
         }
         else{
             keyBoardShortcutsBugs(event);
         }
-
     }
 
     /**
@@ -216,6 +286,33 @@ public class MiscCtrl {
             var.getSearchField().requestFocus();
             event.consume();
         }
+        else if ((event.getCode() == KeyCode.DELETE) &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex()<
+                        var.getNoteContainer().getItems().size()){
+            var.clickDelNote();
+            if(var.getNoteContainer().getItems().isEmpty()) {
+                String warningMessage = "Select a note";
+
+                try {
+                    // Attempt to fetch the localized text using the key
+                    warningMessage = var.getBundle().getString("noTitle");
+                } catch (MissingResourceException e) {
+                }
+                var.getTitleLabel().setText(warningMessage);
+                var.getDescriptionTextBox().setVisible(false);
+            }
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                var.getDescriptionTextBox().isFocused() &&
+                var.getDescriptionTextBox().getCaretPosition() == 0) {
+            var.getTagComboBoxes().getFirst().requestFocus();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex() == 0){
+            var.getSearchField().requestFocus();
+        }
         else if(event.getCode() == KeyCode.RIGHT &&
                 var.getNoteContainer().getItems() != null &&
                 var.getNoteContainer().getSelectionModel().getSelectedIndex()<
@@ -223,7 +320,10 @@ public class MiscCtrl {
             var.getDescriptionTextBox().requestFocus();
             var.setSelectedNote(var.getNoteContainer().getSelectionModel().getSelectedItem());
         }
-
+        else if(var.getNoteContainer().isFocused() && event.getCode() == KeyCode.UP
+                && var.getNoteContainer().getItems().isEmpty()){
+            var.getSearchField().requestFocus();
+        }
         else if(event.getCode() == KeyCode.LEFT &&
                 var.getDescriptionTextBox().isFocused() &&
                 var.getDescriptionTextBox().getCaretPosition() == 0){
@@ -240,39 +340,18 @@ public class MiscCtrl {
         else{}
     }
 
-    public void setMarkDownTutorial() {
-        String tutorial = """
-                # Markdown Basics
-                
-                All of the notes have markdown. To use the features:
-                
-                ## Italics
-                To italicize text, wrap it in single asterisks (`*`)
-                *This is italicized text.*
-                
-                ## Bold
-                To bold text, wrap it in double asterisks (`**`)
-                **This is bold text.**
-                
-                ## Headers
-                Use `#` followed by a space to create headers. 
-                Add more `#` for smaller headers:
-                # Header 1 
-                ## Header 2 
-                ### Header 3
-                
-                ## Tags
-                Use `#` to create tags in your notes. 
-                Example: `#Important` or `#Todo`
+    public void setMarkDownTutorial(String s) {
+        String warningMessage;
 
-                ## Note Links
-                Use double square brackets `[[NoteName]]` to refer to another note. 
-                Example: `[[MeetingNotes]]` will create a link to the note titled "MeetingNotes".
-                
-                ---
-                """;
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
         var.getHtmlPreview().getEngine().
-                loadContent(markdownToHtml(tutorial),
+                loadContent(markdownToHtml(warningMessage),
                         "text/html");
     }
 
@@ -296,8 +375,8 @@ public class MiscCtrl {
      * @return returns the HTML markdown
      */
     public String markdownToHtml(String markdown) {
-        if (markdown == null  || var.getSelectedNote() == null) {
-            return "";
+        if (markdown == null) {
+            return "proba";
         }
 
         // Match references to files like "name"[id]
@@ -341,9 +420,10 @@ public class MiscCtrl {
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         String htmlContent = renderer.render(document);
 
-        // Save the HTML content to a file
-        saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
-
+        if(!(var.getSelectedNote() == null)) {
+            // Save the HTML content to a file
+            saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
+        }
         return htmlContent;
     }
 

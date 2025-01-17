@@ -3,6 +3,8 @@ package client;
 import commons.*;
 import commons.Collection;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -116,29 +118,35 @@ public class FxmlController {
                 } catch (Exception e) {
                     popup.close();
                 }
+
                 if (selectedCollectionName != null) {
                     for(Collection collectionInDB : collections){
                         if(collectionInDB.getName().equals(selectedCollectionName)){
                             selectedCollection = collectionInDB;
                         }
                     }
+
                     if (selectedCollection != null && selectedNote != null) {
-                        List<Note> notesList = selectedCollection.getNotes();
-                        long repeats =  notesList.stream().map(Note::getTitle)
-                                .filter(note -> note.equals(selectedNote.getTitle())).count();
-                        var.handleRepeatingTitles(repeats, popup);
-                        popup.close();
-                        UndoItem undoAction = new undoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId());
 
-                        var.addUndoList(undoAction);
+                        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
+                                selectedNote.getTitle() + "\"?");
+                        if(choice) {
+                            List<Note> notesList = selectedCollection.getNotes();
+                            long repeats = notesList.stream().map(Note::getTitle)
+                                    .filter(note -> note.equals(selectedNote.getTitle())).count();
+                            var.handleRepeatingTitles(repeats, popup);
+                            popup.close();
+                            UndoItem undoAction = new undoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
+                            var.handleMovingNote(selectedCollection);
+                            var.getStatusBar().setStyle("-fx-text-fill: #17a2b8;");
+                            String statusBar1 = String.format(var.getBundle().getString("movedTo"), selectedNote.getTitle(),selectedCollection.getName());
+                            var.getStatusBar().setText(statusBar1 + " →");
+                        }
 
-                        var.handleMovingNote(selectedCollection);
 
 
                     }else{
-                        var.createWarning("Note is not selected!"+
-                                "\nPlease, select a note to be " +
-                                "moved to the chosen Collection!");
+                        var.createWarning("error_note_not_selected");
                     }
                     popup.close();
                 }
@@ -158,14 +166,12 @@ public class FxmlController {
      */
     public void arrowDown() {
         if(var.isSearching()){
-            var.createWarning("You can't move notes down in priority while searching. "+
-                    "\nPlease delete everything from the search bar.");
+            var.createWarning("error_cannot_move_notes_down");
             return;
         }
         ObservableList<Note> notes = var.getNoteContainer().getItems();
         Note selectedNote = var.getNoteContainer().getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
-        var.addUndoList(undoAction);
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         int notesSize = notes.size();
         if(selectedNote == null){return;}
         int currentSelectionIndex = var.getNoteContainer().getSelectionModel().getSelectedIndex();
@@ -175,11 +181,16 @@ public class FxmlController {
         }
         var.updatePosition();
         refreshNotes();
+        var.getStatusBar().setStyle("-fx-text-fill: blue;");
+        String statusBar1 = String.format(var.getBundle().getString("movedUp"), selectedNote.getTitle());
+        var.getStatusBar().setText(statusBar1 + " ↑");
         if(currentSelectionIndex == notesSize - 1){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex);
         }else if(currentSelectionIndex >= 0){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex + 1);
         }
+        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        var.getRestTemplate().postForObject(database2, undoAction, Void.class);
     }
 
     /**
@@ -187,14 +198,12 @@ public class FxmlController {
      */
     public void arrowUp() {
         if(var.isSearching()){
-            var.createWarning("You can't prioritize notes while searching."+
-                    "\nPlease delete everything from the search bar.");
+            var.createWarning("error_cannot_prioritize_notes");
             return;
         }
         ObservableList<Note> notes = var.getNoteContainer().getItems();
         Note selectedNote = var.getNoteContainer().getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId());
-        var.addUndoList(undoAction);
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         if(selectedNote == null){return;}
         int currentSelectionIndex = var.getNoteContainer().getSelectionModel().getSelectedIndex();
         if (currentSelectionIndex > 0) {
@@ -203,11 +212,16 @@ public class FxmlController {
         }
         var.updatePosition();
         refreshNotes();
+        var.getStatusBar().setStyle("-fx-text-fill: blue;");
+        String statusBar1 = String.format(var.getBundle().getString("movedDown"), selectedNote.getTitle());
+        var.getStatusBar().setText(statusBar1 + " ↓");
         if(currentSelectionIndex == 0){
             var.getNoteContainer().getSelectionModel().select(0);
         }else if(currentSelectionIndex >= 0){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex - 1);
         }
+        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        var.getRestTemplate().postForObject(database2, undoAction, Void.class);
     }
 
     public void clickCollectionSettings() {
@@ -250,12 +264,16 @@ public class FxmlController {
      * after deletion to the next index (so that a few notes can be deleted in a row easily)
      */
     public void clickDelNote() {
+        if (!var.getSelectedTags().isEmpty()) {
+            var.createWarning("error_delete_note_while_tag_filtering");
+            return;
+        }
         String temp;
         Boolean tempBoolean = var.getSearchInAllCheckbox().isSelected();
         Note selectedNote1 = var.getNoteContainer().getSelectionModel().getSelectedItem();
         if(var.isSearching()){
             if(var.getSearchInAllCheckbox().isSelected()){
-                var.createWarning("You can't delete when searching in all collections. ");
+                var.createWarning("error_delete_note_while_searching_in_all");
                 return;
             }
             if (var.getNoteContainer().getItems().isEmpty()){return;}
@@ -271,9 +289,18 @@ public class FxmlController {
         if (var.getSelectedNote() == null){return;}
         var.getSearchField().setText(temp);
         var.getSearchInAllCheckbox().setSelected(tempBoolean);
-        boolean choice = var.createPopup("Do you want to delete note" + "\n\"" +
+        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
                 var.getSelectedNote().getTitle() + "\"?");
         if(choice){
+            var.getStatusBar().setStyle("-fx-text-fill: red;");
+            String warningMessage = "Deleted note \uD83D\uDDD1 " + selectedNote1.getTitle();
+
+            try {
+                // Attempt to fetch the localized text using the key
+                warningMessage = var.getBundle().getString("deletedStatus");
+            } catch (MissingResourceException e) {
+            }
+            var.getStatusBar().setText(warningMessage +" " + selectedNote1.getTitle() + " \uD83D\uDDD1");
             var.handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
         }
     }
@@ -286,8 +313,7 @@ public class FxmlController {
     public void refreshCollections(){
         var.setIsWaitingForAnswerAfterDeletingCollection(false);
         if(var.isSearching()){
-            String s = "Collections can't be changed while searching.\n"+
-                    "Please remove everything from the search bar";
+            String s = "error_cannot_change_collections";
             var.createWarning(s);
             return;
         }
@@ -313,11 +339,19 @@ public class FxmlController {
         }
         String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + id;
         var.setCurrentCollection(var.getRestTemplate().getForObject(dataBase, Collection.class));
-        var.getCurrentCollection().setId((long) Integer.parseInt(id));
+        var.setCurrentCollectionId((long) Integer.parseInt(id));
         var.getCollectionMenu().setText(var.getCurrentCollection().getName());
+
+        // Reinitialize tags for the newly selected collection
+        var.initializeTags();
+
+
         refreshNotes();
         var.getNoteContainer().getSelectionModel().select(null);
-        var.setMarkDownTutorial();
+        var.setMarkDownTutorial("tutorial");
+        var.getStatusBar().setStyle("-fx-text-fill: purple;");
+        String statusBar1 = String.format(var.getBundle().getString("switchTo"), var.getCurrentCollection().getName());
+        var.getStatusBar().setText(statusBar1);
     }
 
     /**
@@ -325,10 +359,12 @@ public class FxmlController {
      * title provided when the New Note button is clicked
      */
     public void clickNewNote() {
-
         if(var.isSearching()){
-            var.createWarning("You can't add a new note while searching. "+
-                    "\nPlease delete everything from the search bar.");
+            var.createWarning("error_add_note_while_searching");
+            return;
+        }
+        if (!var.getSelectedTags().isEmpty()) {
+            var.createWarning("error_add_note_while_tag_filtering");
             return;
         }
 
@@ -363,10 +399,19 @@ public class FxmlController {
         }*/
         refreshNotes();
 
-        var.getCurrentCollection().addNote(newNote);
+        var.addNoteToCurrentCollection(newNote);
 
         var.getNoteContainer().getSelectionModel().select(var.getNotesCollection().length - 1);
         var.getNoteContainer().edit(var.getNotesCollection().length - 1, var.getNotesColumn());
+        var.getStatusBar().setStyle("-fx-text-fill: green;");
+        String warningMessage = "Added a new note ✎";
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString("addedStatus");
+        } catch (MissingResourceException e) {
+        }
+        var.getStatusBar().setText(warningMessage + " ✎");
 
         //System.out.println(currentCollection.getNotes().size());
     }
@@ -377,12 +422,11 @@ public class FxmlController {
      */
     public void refreshNotes() {
         if (var.getSearchField().getText().isEmpty()) {
-            var.getCollectionColumn().setVisible(false);
         } else {
-            var.getCollectionColumn().setVisible(true);
+            // collectionColumn.setVisible(true);
         }
         //System.out.println("Notes refreshed");
-        var.setAllNotes(FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
+        var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
 
         List<Note> noteList;
         if (!var.getSelectedTags().isEmpty()) {
@@ -393,22 +437,28 @@ public class FxmlController {
             noteList = var.getAllNotes();
         }
 
+        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo/update";
+        var.getRestTemplate().delete(database2, Void.class);
+
         // Create a mutable list to avoid UnsupportedOperationException
         List<Note> modifiableNoteList = new ArrayList<>(noteList);
 
         modifiableNoteList.sort(Comparator.comparingInt(Note::getPosition));
 
-        Note previousSelection = var.getNoteContainer().getSelectionModel().getSelectedItem();
+        Note previousSelection = null;
+        if(var.getNoteContainer().isFocused()) {
+            previousSelection = var.getNoteContainer().getSelectionModel().getSelectedItem();
+        }
         var.getNoteContainer().setItems(FXCollections.observableArrayList(modifiableNoteList));
 
         if (previousSelection != null) {
             var.getNoteContainer().getSelectionModel().select(previousSelection);
             var.refreshTagsAndPreview();  // Refresh markdown after selection
         } else if (!modifiableNoteList.isEmpty()) {
-            var.getNoteContainer().getSelectionModel().select(0);
+            //noteContainer.getSelectionModel().select(0);
             var.refreshTagsAndPreview();
         } else {
-            var.loadContentIntoWebView("");  // Clear the WebView if there are no notes
+            //setMarkDownTutorial();
         }
 
 
@@ -417,10 +467,10 @@ public class FxmlController {
 
         var.initializeTags();
 
-        var.getCollectionColumn().setCellValueFactory(cellData -> {
+/*        collectionColumn.setCellValueFactory(cellData -> {
             int id = (int) cellData.getValue().getId();
-            return new SimpleStringProperty(var.getCollectionFromNoteInefficient(id).getName());
-        });
+            return new SimpleStringProperty(getCollectionFromNoteInefficient(id).getName());
+        });*/
     }
 
     /**
@@ -453,13 +503,11 @@ public class FxmlController {
      * The app is loaded, refreshed and everything is fetched
      */
     public void initialize() {// Load the saved language for the initial state
-
         Locale savedLocale = var.loadSavedLanguage();
         var.setBundle(ResourceBundle.getBundle("languages", savedLocale));
         var.setCurrentLocale(savedLocale);
-
-        //        Locale savedLocale = loadSavedLanguage();
-        //        loadResourceBundle(savedLocale);
+//        Locale savedLocale = loadSavedLanguage();
+//        loadResourceBundle(savedLocale);
         var.applyLocalizedText();
 
         var.getHtmlPreview().getEngine().setJavaScriptEnabled(true);
@@ -482,7 +530,6 @@ public class FxmlController {
         var.getSearchField().textProperty().addListener((observable, oldValue, newValue) -> {
             var.filterNotes(); // Filter and highlight notes dynamically
         });
-
 
         // Listen for changes on FocusProperty of searchField
         // (true when client is focused on textField and false if it is otherwise)
@@ -516,32 +563,44 @@ public class FxmlController {
         // when the description changes
         var.getDescriptionTextBox().textProperty().addListener(
                 (observable, oldValue, newValue) -> {
-                    if(var.getSelectedNote() != null && Objects.equals(var.getSelectedNote().getText(), oldValue) && !Objects.equals(oldValue, newValue)){
+                    if(var.getSelectedNote() != null && Objects.equals(var.getSelectedNote().getText(), oldValue)
+                            && !Objects.equals(oldValue, newValue)){
+                        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
                         var.setTextFieldCounter(var.getTextFieldCounter() + 1);
                         if(var.getTextFieldCounter() % 2 == 0) {
-                            UndoItem undoAction = new undoTyping(var.getSelectedNote().getText(), var.getSelectedNote().getId(), 2);
-                            var.addUndoList(undoAction);
+                            UndoItem undoAction = new undoTyping(var.getSelectedNote().getText(),
+                                    var.getSelectedNote().getId(), 2).getUndo();
+                            var.getRestTemplate().postForEntity(database2, undoAction, Void.class);
                         }
                         if(var.getTextFieldCounter() >= 10){
+                            UndoItem[] undoActions = (var.getRestTemplate().getForObject("http://localhost:8080/undo", UndoItem[].class));
+                            var.setUndoList(List.of(undoActions));
                             int x = 0;
-                            while(x < 4 && var.getUndoList().size() >= 2 && var.getUndoList().getLast() instanceof undoTyping
-                                    && var.getUndoList().get(var.getUndoList().size() - 2) instanceof undoTyping){
-                                var.removeLastUndoList();
-                                //undoList.removeLast();
+                            while(x < 4 && var.getUndoList().size() >= 3 && var.getUndoList().getLast().getType().equals("typing")
+                                    && var.getUndoList().get(var.getUndoList().size() - 2).getType().equals("typing")){
+                                database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                                var.getRestTemplate().delete(database2, Void.class);
+                                undoActions = (var.getRestTemplate().getForObject("http://localhost:8080/undo", UndoItem[].class));
+                                var.setUndoList(List.of(undoActions));
                                 x ++;
                             }
                             x ++;
-                            UndoItem undoMore = new undoTyping(var.getUndoList().getLast().getValue(), var.getSelectedNote().getId(), x*2);
-                            var.removeLastUndoList();
-                            var.addUndoList(undoMore);
+                            UndoItem undoMore = new undoTyping(var.getUndoList().getLast().getOldName(),
+                                    var.getSelectedNote().getId(), x*2).getUndo();
+                            database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                            var.getRestTemplate().delete(database2, Void.class);
+                            var.getRestTemplate().postForObject(database2, undoMore, Void.class);
                             var.setTextFieldCounter(0);
                         }
                     }
                     assert var.getSelectedNote() != null;
-                    var.setSelectedNoteText(newValue);  // Update note text immediately in memory
+                    if(var.getSelectedNote() != null) {
+                        var.setSelectedNoteText(newValue);
+                    }// Update note text immediately in memory
                     var.saveNoteToDatabase();            // Save to database
                     var.refreshTagsAndPreview();         // Update tags dynamically and refresh WebView
                 });
+
 
         // Add listener to note selection to toggle file UI elements
         var.getNoteContainer().getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -561,6 +620,16 @@ public class FxmlController {
                 var.getDescriptionTextBox().setText(newNote.getText()); // Load selected note's text
                 var.refreshEmbeddedFiles();
             }
+            else {
+                String warningMessage = "Select a note";
+
+                try {
+                    // Attempt to fetch the localized text using the key
+                    warningMessage = var.getBundle().getString("noTitle");
+                } catch (MissingResourceException e) {
+                }
+                var.getTitleLabel().setText(warningMessage);
+            }
         });
 
 
@@ -579,6 +648,22 @@ public class FxmlController {
             }
         });
 
+        var.getTitleLabel().textProperty().addListener(new ChangeListener<String>() {
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                if (newValue.equals("Select a note") || newValue.equals("Eine Notiz auswählen")||
+                        newValue.equals("Selecteer een notitie")) {
+                    if(!var.getSelectedTags().isEmpty()){}
+                    else {
+                        var.setMarkDownTutorial("tutorial");
+                        var.getDescriptionTextBox().setVisible(false);
+                    }
+                }
+                else{
+                    var.getDescriptionTextBox().setVisible(true);
+                }
+            }
+        });
 
         // Setup the tag filter
         var.initializeTags();
@@ -591,31 +676,16 @@ public class FxmlController {
         initializeColors();
         var.readSavedColor();
         var.getSearchField().requestFocus();
-        var.setMarkDownTutorial();
-    }
+        var.getNoteContainer().getSelectionModel().clearSelection();
+        var.setMarkDownTutorial("tutorial");
+        String warningMessage = "Select a note";
 
-
-    public void clearAllTags() {
-        if (var.getSelectedTags().isEmpty()) {
-            var.showNonBlockingWarning("No tags to clear.");
-            return;
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString("noTitle");
+        } catch (MissingResourceException e) {
         }
-
-        // Clear the selected tags and reset the UI
-        var.clearSelectedTags();
-        var.getTagContainer().getChildren().clear();
-        var.clearTagComboBoxes();
-        var.addTagComboBox();
-
-        // Apply search query without resetting the search field
-        ObservableList<Note> filteredNotes = var.getAllNotes().filtered(note ->
-                note.getTitle().toLowerCase().contains(var.getSearchField().getText().toLowerCase()) ||
-                        note.getText().toLowerCase().contains(var.getSearchField().getText().toLowerCase())
-        );
-
-        // Update the notes in the TableView while maintaining search results
-        var.getNoteContainer().setItems(filteredNotes);
-        var.getNoteContainer().refresh();
+        var.getTitleLabel().setText(warningMessage);
     }
 
     /**
@@ -625,10 +695,9 @@ public class FxmlController {
      */
     public void embedFile() {
         if (var.getSelectedNote() == null) {
-            var.createWarning("Please select a note to embed a file.");
+            var.createWarning("error_select_note_embed_file");
             return;
         }
-
 
         FileChooser fileChooser = new FileChooser();
         File selectedFile = fileChooser.showOpenDialog(null); // Opens file dialog
@@ -641,18 +710,19 @@ public class FxmlController {
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
                 MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
                 body.add("file", new FileSystemResource(selectedFile));
 
                 HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
-
                 // Send the request to the backend and get the response
                 ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.POST,
                         requestEntity, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     EmbeddedFile uploadedFile = response.getBody();
+                    var.addUndoFileDelList(body);
+                    var.addUndoFileDelList(headers);
+                    var.addUndoFileDelList(uploadedFile);
 
                     // Add the uploaded file to the local embedded files list
                     var.addSelectedNoteEmbeddedFile(uploadedFile);
@@ -663,13 +733,14 @@ public class FxmlController {
 
                     // Refresh the embedded files list immediately
                     var.refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoAddFile(uploadedFile, var.getSelectedNote().getId());
+                    UndoItem undoAction = new undoAddFile(uploadedFile, var.getSelectedNote().getId()).getUndo();
                     var.addUndoList(undoAction);
                 } else {
-                    var. createWarning("Failed to upload file: Response was not OK.");
+                    var.createWarning("error_failed_file_upload");
                 }
             } catch (Exception e) {
-                var.createWarning("Failed to upload file: " + e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_upload_error"), e.getMessage());
+                var.createFormattedWarning(errorMessage);
             }
         }
     }
@@ -682,7 +753,7 @@ public class FxmlController {
      */
     public void deleteFile(EmbeddedFile file) {
         if (var.getSelectedNote() == null) {
-            var.createWarning("No note selected. Please select a note first.");
+            var.createWarning("error_no_note_selected_delete");
             return;
         }
 
@@ -690,8 +761,8 @@ public class FxmlController {
 
         // Create a confirmation dialog
         Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmationAlert.setTitle("Delete File Confirmation");
-        confirmationAlert.setHeaderText("Are you sure you want to delete this file?");
+        confirmationAlert.setTitle(var.getBundle().getString("delete_file_confirmation_title"));
+        confirmationAlert.setHeaderText(var.getBundle().getString("file_deletion_warning"));
         confirmationAlert.setContentText("File: " + file.getName());
 
         // Show the confirmation dialog and wait for user response
@@ -711,25 +782,30 @@ public class FxmlController {
                     // Update the description text box to remove the file reference
                     var.removeEntryFromDescriptionTextBox(file.getId());
 
+
                     // Refresh the embedded files list in the UI
                     var.refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoDelFile(file, var.getSelectedNote().getId());
-                    var.addUndoList(undoAction);
+
+                    UndoItem undoAction = new undoDelFile(file, var.getSelectedNote().getId()).getUndo();
+                    String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                    var.getRestTemplate().postForObject(dataBase, undoAction, Void.class);
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
-                    var.createWarning("The file does not exist on the server.");
+                    var.createWarning("error_file_not_exist");
                 } else {
-                    var.createWarning("Failed to delete file: Unexpected server response.");
+                    var.createWarning("error_failed_file_delete_unexpected");
                 }
             } catch (Exception e) {
-                var.createWarning("Failed to delete file: " + e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_delete"), e.getMessage());
+                var.createFormattedWarning(errorMessage);
             }
         } else {
             // If the user cancels, do nothing
             System.out.println("File deletion canceled by user.");
         }
-
         var.setCriticalOperationInProgress(false); // Reset flag
     }
+
+
 
     /**
      * Renames an embedded file within the selected note.
@@ -739,13 +815,12 @@ public class FxmlController {
      */
     public void renameFile(EmbeddedFile file) {
         if (var.getSelectedNote() == null) return;
-
         var.setRenamingFile(true); // Set flag to prevent UI refresh
 
         // Prompt user for a new file name
         TextInputDialog dialog = new TextInputDialog(file.getName());
         dialog.setTitle("Rename File");
-        dialog.setHeaderText("Enter a new name for the file:");
+        dialog.setHeaderText(var.getBundle().getString("file_rename_prompt"));
         Optional<String> result = dialog.showAndWait();
 
         result.ifPresent(newFileName -> {
@@ -767,19 +842,20 @@ public class FxmlController {
 
                     // Refresh the embedded files list in the UI
                     var.refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoRenameFile(file, oldName, var.getSelectedNote().getId());
+                    UndoItem undoAction = new undoRenameFile(file, oldName, var.getSelectedNote().getId()).getUndo();
                     var.addUndoList(undoAction);
                 }
 
             } catch (Exception e) {
-                var.createWarning("Failed to rename file: " + e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_rename"), e.getMessage());
+                var.createFormattedWarning(errorMessage);
             }
             finally {
                 var.setRenamingFile(false); // Reset flag after renaming is complete
             }
         });
         if (result.isEmpty()) {
-            var.setRenamingFile(false);// Reset flag if the dialog is canceled
+            var.setRenamingFile(false); // Reset flag if the dialog is canceled
         }
     }
 
@@ -834,6 +910,55 @@ public class FxmlController {
     public void escapeButtonSearch(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE) {
             var.getSearchField().requestFocus();
+        }
+    }
+
+    public void clearAllTags() {
+        if (var.getSelectedTags().isEmpty()) {
+            var.createWarning("error_clear_tags_no_tags");
+            return;
+        }
+
+        // Clear the selected tags and reset the UI
+        var.clearSelectedTags();
+        var.getTagContainer().getChildren().clear();
+        var.getTagComboBoxes().clear();
+        var.addTagComboBox();
+
+        if(var.getSearchField().getText().isEmpty()) {
+            var.setAllNotes(FXCollections.observableArrayList(var.getNotesCollection()));
+        }
+        // Apply search query without resetting the search field
+        ObservableList<Note> filteredNotes = var.getAllNotes().filtered(note ->
+                note.getTitle().toLowerCase().contains(var.getSearchField().getText().toLowerCase()) ||
+                        note.getText().toLowerCase().contains(var.getSearchField().getText().toLowerCase())
+        );
+        int selected = -1;
+        int caret = 0;
+        if(!var.getNoteContainer().getItems().isEmpty()) {
+            selected = var.getNoteContainer().getSelectionModel().getSelectedIndex();
+            caret = var.getDescriptionTextBox().getCaretPosition();
+        }
+
+        // Update the notes in the TableView while maintaining search results
+        var.getNoteContainer().setItems(filteredNotes);
+        var.getNoteContainer().refresh();
+        refreshNotes();
+
+        // Restore selection and caret position
+        if(selected >= 0) {
+            var.getNoteContainer().getSelectionModel().select(selected);
+            var.getDescriptionTextBox().positionCaret(caret);
+        }
+        else{
+            String warningMessage = "Select a note";
+
+            try {
+                // Attempt to fetch the localized text using the key
+                warningMessage = var.getBundle().getString("noTitle");
+            } catch (MissingResourceException e) {
+            }
+            var.getTitleLabel().setText(warningMessage);
         }
     }
 }

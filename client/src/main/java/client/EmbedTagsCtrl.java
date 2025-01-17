@@ -11,7 +11,13 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import netscape.javascript.JSObject;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 
+import java.net.http.HttpHeaders;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,10 +35,9 @@ public class EmbedTagsCtrl {
     }
 
     public void handleNoteLinkClick(String noteTitle) {
-        System.out.println("Navigating to note: " + noteTitle);
-
         // Find and select the note based on its title
-        Note linkedNote = var.findNoteByTitle(noteTitle);
+        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+        Note linkedNote = noteService.findNoteByTitle(noteTitle, var.getAllNotes());
         if (linkedNote != null) {
             // Update the selected note
             var.setSelectedNote(linkedNote);
@@ -43,13 +48,15 @@ public class EmbedTagsCtrl {
             var.getNoteContainer().getSelectionModel().select(linkedNote);
 
             // Re-parse and refresh the WebView content
-            String parsedContent = parseAndReplaceTagsInText(var.markdownToHtml(linkedNote.getText()));
+            var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+            String parsedContent = noteService.parseAndReplaceTagsInText(var.markdownToHtml(linkedNote.getText()),var.getAllNotes());
             loadContentIntoWebView(parsedContent);
 
             // Refresh tags dynamically
             initializeTags();
         } else {
-            var.createWarning("Note titled \"" + noteTitle + "\" not found.");
+            String errorMessage = String.format(var.getBundle().getString("error_note_not_found"), noteTitle);
+            var.createFormattedWarning(errorMessage);
         }
     }
 
@@ -66,7 +73,7 @@ public class EmbedTagsCtrl {
      */
     public void refreshTagsAndPreview() {
         if (var.getSelectedNote() == null || var.getSelectedNote().getText().isEmpty()) {
-            loadContentIntoWebView("");
+            var.setMarkDownTutorial("tutorial");
             return;
         }
 
@@ -74,12 +81,14 @@ public class EmbedTagsCtrl {
         String htmlContent = var.markdownToHtml(var.getSelectedNote().getText());
 
         //Replace tags (#tag) before highlighting
-        String styledContent = parseAndReplaceTagsInText(htmlContent);
+        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+        String styledContent = noteService.parseAndReplaceTagsInText(htmlContent,var.getAllNotes());
 
         // Apply highlighting for search query after tag replacement
         if (!var.getSearchField().getText().isEmpty()) {
             styledContent = noteService.highlightTextInNotes(var.getSelectedNote(), var.getSearchField().getText());
-            styledContent = parseAndReplaceTagsInText(styledContent);  // Ensure tags persist
+            var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+            styledContent = noteService.parseAndReplaceTagsInText(styledContent, var.getAllNotes());  // Ensure tags persist
         }
 
         // Update WebView
@@ -155,19 +164,39 @@ public class EmbedTagsCtrl {
      * filter notes by available tags.
      */
     public void initializeTags() {
-        if (!var.getSelectedTags().isEmpty()) {
-            return;  // Skip re-initialization if tags are already selected
+        // Fetch all notes from the database
+        List<Note> allNotes = new ArrayList<>();
+
+        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+
+        // Extract tags from all notes
+        Set<String> globalTags = new LinkedHashSet<>();
+        for (Note note : var.getAllNotes()) {
+            globalTags.addAll(extractTags(note.getText()));
         }
 
-        Note[] allNotesFromServer = var.getNotesDB();
-        Set<String> extractedTags = new LinkedHashSet<>();
-
-        if (allNotesFromServer != null) {
-            for (Note note : allNotesFromServer) {
-                extractedTags.addAll(extractTags(note.getText()));
-            }
+        // Extract tags specific to the current collection
+        Set<String> collectionTags = new LinkedHashSet<>();
+        for (Note note : var.getCurrentCollection().getNotes()) {
+            collectionTags.addAll(extractTags(note.getText()));
         }
-        var.setAllAllTags(extractedTags);
+
+        // Combine tags: Current collection tags appear first, followed by global tags
+        LinkedHashSet<String> combinedTags = new LinkedHashSet<>(collectionTags);
+        combinedTags.addAll(globalTags);
+
+        // Update the tag list
+        var.setAllAllTags(combinedTags);
+        for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
+            var.removeFromAllTags(comboBox.getValue());
+        }
+
+
+        // Refresh the tag ComboBoxes
+        for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
+            if(comboBox.getValue() == null)
+                comboBox.setItems(FXCollections.observableArrayList(var.getAllTags()));
+        }
     }
 
     public void preserveComboBoxState() {
@@ -202,7 +231,10 @@ public class EmbedTagsCtrl {
         var.addSelectedTags(selectedTag);
         preserveComboBoxState();  // Store current selections
 
-        ObservableList<Note> filteredNotes = var.getAllNotes().filtered(note ->
+        // Filter notes from the current collection
+        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(var.getNoteContainer().getItems());
+
+        ObservableList<Note> filteredNotes = notesFromCurrentCollection.filtered(note ->
                 var.getSelectedTags().stream().allMatch(tag -> note.getText().contains("#" + tag))
         );
 
@@ -307,6 +339,41 @@ public class EmbedTagsCtrl {
     }
 
     /**
+     *
+     *  Handles the embedding of a file while undoing an action.
+     * @param headers headers
+     * @param body body
+     */
+    public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){ /*
+        try{
+            String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + var.getSelectedNote().getId();
+
+            HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+            // Send the request to the backend and get the response
+            ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.POST,
+                    requestEntity, EmbeddedFile.class);
+
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                EmbeddedFile uploadedFile = response.getBody();
+                // Add the uploaded file to the local embedded files list
+                var.addSelectedNoteEmbeddedFile(uploadedFile);
+
+                // Append the file name and ID to the descriptionTextBox
+                String newEntry = "\"" + uploadedFile.getName() + "\"[" + uploadedFile.getId() + "]\n";
+                var.getDescriptionTextBox().appendText("\n" + newEntry);
+
+                // Refresh the embedded files list immediately
+                refreshEmbeddedFiles();
+            } else {
+                var.createWarning("Failed to upload file: Response was not OK.");
+            }
+        }
+        catch (Exception e) {
+            var.createWarning("Failed to upload file: " + e.getMessage());
+        } */
+    }
+
+    /**
      * Refreshes the list of embedded files displayed in the UI for the selected note.
      * Clears the existing list and repopulates it with updated file data.
      */
@@ -361,7 +428,7 @@ public class EmbedTagsCtrl {
         }
 
         // Update the descriptionTextBox content
-        var.getDescriptionTextBox().setText(updatedText.toString().trim());
+       var.getDescriptionTextBox().setText(updatedText.toString().trim());
     }
 
     /**
@@ -533,6 +600,36 @@ public class EmbedTagsCtrl {
     private void refreshWebView(String styledContent) {
         loadContentIntoWebView(styledContent);
     }
+
+    public void replaceNoteReference(String oldReference, String newReference) {
+        if (var.getSelectedNote() == null) {
+            var.createWarning("error_no_note_selected_update");
+            return;
+        }
+
+        // Get the current text of the selected note
+        String currentText = var.getSelectedNote().getText();
+
+        // Replace the old reference with the new one
+        String updatedText = currentText.replace("[[" + oldReference + "]]", "[[" + newReference + "]]");
+
+        if (!currentText.equals(updatedText)) {
+            // Update the note's text
+            var.setSelectedNoteText(updatedText);
+            var.getDescriptionTextBox().setText(updatedText); // Update the UI description box
+
+            // Save changes to the database
+            var.saveNoteToDatabase();
+
+            // Refresh the UI to reflect changes
+            refreshTagsAndPreview();
+
+            var.createWarning("status_reference_replaced");
+        } else {
+            var.createWarning("error_no_matching_reference");
+        }
+    }
+
 
     private void refreshHTMLPreview() {
         String styledContent = parseAndReplaceTagsInText(var.markdownToHtml(var.getSelectedNote().getText()));

@@ -6,6 +6,7 @@ import commons.UndoItem;
 import commons.undoRenameNote;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.scene.control.TableCell;
@@ -19,6 +20,7 @@ import org.springframework.http.MediaType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.MissingResourceException;
 import java.util.regex.Pattern;
 
 public class NoteCollectionCtrl {
@@ -31,14 +33,14 @@ public class NoteCollectionCtrl {
 
     /**
      * This method is used to handle repeating titles logic
+     *
      * @param repeats The amount of repeats
-     * @param popup This is a popup, but i don't know which one...
+     * @param popup   This is a popup, but i don't know which one...
      */
-    public void handleRepeatingTitles(long repeats, Stage popup){
-        if(repeats >= 1){
-            boolean choice = var.createPopup("This collection already contains " +
-                    "a note with this title!\nDo you want to proceed with an indexed title?");
-            if(!choice){
+    public void handleRepeatingTitles(long repeats, Stage popup) {
+        if (repeats >= 1) {
+            boolean choice = var.createPopup(var.getBundle().getString("confirm_proceed_with_indexed_title"));
+            if (!choice) {
                 popup.close();
                 return;
             }
@@ -47,13 +49,14 @@ public class NoteCollectionCtrl {
 
     /**
      * This method is used to handle moving a note to a different collection
+     *
      * @param selectedCollection collection that was selected
      */
-    public void handleMovingNote(Collection selectedCollection){
-        String dataBaseDel = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" +
+    public void handleMovingNote(Collection selectedCollection) {
+        String dataBaseDel = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
                 var.getCurrentCollection().getId() + "/notes/" +
                 var.getSelectedNote().getId();
-        String dataBasePost = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" +
+        String dataBasePost = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
                 selectedCollection.getId() + "/notes/" +
                 var.getSelectedNote().getId();
         var.getRestTemplate().delete(dataBaseDel);
@@ -62,12 +65,13 @@ public class NoteCollectionCtrl {
         Note temp = var.getSelectedNote();
         var.selectCollection(selectedCollection.getId().toString());
         temp.setTitle(generateNewTitle(temp.getTitle()));
-        temp.setPosition(selectedCollection.getNotes().size() +  1);
+        temp.setPosition(selectedCollection.getNotes().size() + 1);
         updateNoteInDatabase(temp);
         var.refreshNotes();
     }
 
-    /** Called by collectionSceneController, in order to minimise having to make variable public
+    /**
+     * Called by collectionSceneController, in order to minimise having to make variable public
      * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
      * By deleting a collection all notes within that collection are lost.
      */
@@ -79,10 +83,10 @@ public class NoteCollectionCtrl {
      * this method updates the positions of notes
      * in a collection and pushes them to the database
      */
-    public void updatePosition(){
-        String dataBaseUrl = "http://localhost:"+var.getCurrentPortNumber()+"/notes";
+    public void updatePosition() {
+        String dataBaseUrl = "http://localhost:" + var.getCurrentPortNumber() + "/notes";
         ObservableList<Note> notes = var.getNoteContainer().getItems();
-        for(int i = 0; i < notes.size(); i++){
+        for (int i = 0; i < notes.size(); i++) {
             notes.get(i).setPosition(i);
             var.getRestTemplate().put(dataBaseUrl + "/" + notes.get(i).getId(), notes.get(i));
         }
@@ -90,16 +94,17 @@ public class NoteCollectionCtrl {
 
     /**
      * This method is used to delete a collection
+     *
      * @param selectedNote1 The selected note
-     * @param temp The temporary string
-     * @param tempBoolean The temporary boolean
+     * @param temp          The temporary string
+     * @param tempBoolean   The temporary boolean
      */
-    public void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean){
+    public void handleDeletionOfCollection(Note selectedNote1, String temp, boolean tempBoolean) {
         int currentSelectionIndex = var.getNoteContainer().
                 getSelectionModel().getSelectedIndex();
-        if(currentSelectionIndex > 0){
+        if (currentSelectionIndex > 0) {
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex - 1);
-        }else if(currentSelectionIndex == 0){
+        } else if (currentSelectionIndex == 0) {
             var.getNoteContainer().getSelectionModel().select(1);
         }
         var.setSelectedNote(selectedNote1);
@@ -109,12 +114,12 @@ public class NoteCollectionCtrl {
         var.setSelectedNote(selectedNote1);
         deleteNote(var.getSelectedNote());
         var.getSearchField().setText(temp);
-        if(currentSelectionIndex > 0){
+        if (currentSelectionIndex > 0) {
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex - 1);
-        }else if(currentSelectionIndex == 0){
+        } else if (currentSelectionIndex == 0) {
             var.getNoteContainer().getSelectionModel().select(0);
         }
-        if(var.isSearching()){
+        if (var.isSearching()) {
             var.getSearchField().clear();
             var.getSearchField().setText(temp);
             var.getSearchInAllCheckbox().setSelected(tempBoolean);
@@ -124,20 +129,28 @@ public class NoteCollectionCtrl {
     /**
      * Deletes the specified note from the database and refreshes the notes table.
      * It sends a request to delete only one, specific note.
+     *
      * @param note The note to be deleted.
      */
-    public void deleteNote(Note note){
+    public void deleteNote(Note note) {
+
+        if (!var.getSelectedTags().isEmpty()) {
+            var.createWarning("error_delete_note_while_tag_filtering");
+            return;
+        }
 
         long id = note.getId();
 
         var.removeNoteFromCurrentCollection(note); // fixes an important problem
 
-        String dataBaseNoteDelete = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + var.getCurrentCollection().getId() + "/notes/" + id;
-        String database = "http://localhost:"+var.getCurrentPortNumber()+"/notes/" +id;
+        String dataBaseNoteDelete = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" + var.getCurrentCollection().getId() + "/notes/" + id;
+        String database = "http://localhost:" + var.getCurrentPortNumber() + "/notes/" + id;
         try {
             var.getRestTemplate().delete(dataBaseNoteDelete);
             var.getRestTemplate().delete(database);
             System.out.println("Successfully deleted note with ID: " + id);
+            String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo/note/" + id;
+            var.getRestTemplate().delete(database2, Void.class);
         } catch (Exception e) {
             var.getLogger().error("Failed to delete note with ID: {}", id, e);
         }
@@ -146,10 +159,11 @@ public class NoteCollectionCtrl {
 
     /**
      * This method returns a unique name for a collection.
-     * @return title
+     *
      * @param prompt (requested title)
+     * @return title
      */
-    public String generateNewName(String prompt){
+    public String generateNewName(String prompt) {
         List<Collection> collectionList = List.of(var.getAllCollections());
         List<String> titlesWithPrompt = new ArrayList<>(collectionList.stream().map(Collection::getName)
                 .filter(collection -> collection.contains(prompt)).toList());
@@ -157,26 +171,26 @@ public class NoteCollectionCtrl {
                 .filter(collection -> collection.equals(prompt)).toList());
         // If the prompt is already taken (exact match exists), handle the numbering
         if (titlesBeingPrompt.size() > 0) {
-            return handleNumberAssigning(prompt, titlesWithPrompt);
+            return var.getNoteService().handleNumberAssigning(prompt, titlesWithPrompt);
         }
 
         // If the prompt isn't taken or if no collection contains it, return the prompt as is
         return prompt;
     }
 
-    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt){
+    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt) {
         int i = 1;
         boolean checkContains = false;
 
-        for(String titles : titlesWithPrompt){
+        for (String titles : titlesWithPrompt) {
             checkContains = false;
-            for(String titlesCheck : titlesWithPrompt) {
+            for (String titlesCheck : titlesWithPrompt) {
                 if (titlesCheck.equals(prompt + " " + i)) {
                     checkContains = true;
                     break;
                 }
             }
-            if(!checkContains){
+            if (!checkContains) {
                 return prompt + " " + (i);
             }
             i++;
@@ -187,19 +201,24 @@ public class NoteCollectionCtrl {
 
     /**
      * This method returns a unique title.
-     * @return title
+     *
      * @param prompt (requested title)
+     * @return title
      */
-    public String generateNewTitle(String prompt){
+    public String generateNewTitle(String prompt) {
+        if (prompt == null) {
+            throw new IllegalArgumentException("Prompt cannot be null");
+        }
+
         List<Note> notesList = List.of(var.getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
                 .filter(note -> note.contains(prompt)).toList());
         List<String> titlesBeingPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
                 .filter(note -> note.equals(prompt)).toList());
-        if(titlesBeingPrompt.size() <= 1){
+        if (titlesBeingPrompt.size() <= 1) {
             return prompt;
         }
-        return handleNumberAssigning(prompt, titlesWithPrompt);
+        return var.getNoteService().handleNumberAssigning(prompt, titlesWithPrompt);
     }
 
     /**
@@ -219,15 +238,22 @@ public class NoteCollectionCtrl {
                         // Update titleLabel when a new note is selected
                         var.getTitleLabel().setText(newValue.getTitle());
                         var.getTitleLabel().setVisible(true);
-
                         // set the textField to the note's text
-                       var.getDescriptionTextBox().setText(newValue.getText());
+                        var.getDescriptionTextBox().setText(newValue.getText());
                         var.getDescriptionTextBox().setVisible(true);
                         var.setEditing(false);
                     } else {
                         var.getTitleLabel().setVisible(true);
-                        var.getTitleLabel().setText("Select a note");
+                        String warningMessage = "Select a note";
+
+                        try {
+                            // Attempt to fetch the localized text using the key
+                            warningMessage = var.getBundle().getString("noTitle");
+                        } catch (MissingResourceException e) {
+                        }
+                        var.getTitleLabel().setText(warningMessage);
                         var.getDescriptionTextBox().setVisible(false);
+                        //setMarkDownTutorial();
                     }
                 });
     }
@@ -238,6 +264,7 @@ public class NoteCollectionCtrl {
      * This sets the title of the current note, saves it to the database
      * resets the table view we can see the new title
      * and selects the note again so label can show up and everything is cleaned
+     *
      * @param actionEvent clicking enter
      */
     public void handleEditTextFieldAction(ActionEvent actionEvent) {
@@ -254,10 +281,9 @@ public class NoteCollectionCtrl {
      */
     public void createDefaultCollection() {
         Collection[] collections = var.getAllCollections();
-        if(collections.length == 0){
+        if (collections.length == 0) {
             var.setDefaultCollection(new Collection());
-
-            var.setDefaultCollectionCollectionName(var.getDefaultCollectionName());
+            var.setDefaultCollectionCollectionName(var.getDefaultCollectionName()); // might cause a problem with default collections?
 
             Note[] notesDB = var.getNotesDB();
             if (notesDB == null) {
@@ -270,12 +296,12 @@ public class NoteCollectionCtrl {
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<Collection> requestEntity = new HttpEntity<>(var.getDefaultCollection(), headers);
 
-            String database = "http://localhost:"+var.getCurrentPortNumber()+"/collections";
+            String database = "http://localhost:" + var.getCurrentPortNumber() + "/collections";
             var.getRestTemplate().postForObject(database, requestEntity, Void.class);
             var.setDefaultCollectionId((long) 1);
-        }else{
-            for(Collection c : collections){
-                if(c.getId() == 1){
+        } else {
+            for (Collection c : collections) {
+                if (c.getId() == 1) {
                     var.setDefaultCollection(c);
                 }
             }
@@ -291,12 +317,13 @@ public class NoteCollectionCtrl {
 
     /**
      * Fetches note from DB by Id
+     *
      * @param id the unique ID of the note
      * @return the Note fetched
      */
     public Note getNoteById(Long id) {
         try {
-            String url = "http://localhost:"+var.getCurrentPortNumber()+"/notes/" + id;
+            String url = "http://localhost:" + var.getCurrentPortNumber() + "/notes/" + id;
             return var.getRestTemplate().getForObject(url, Note.class);
         } catch (Exception e) {
             System.err.println("Failed to fetch note with ID: " + id);
@@ -365,8 +392,8 @@ public class NoteCollectionCtrl {
             @Override
             public void startEdit() {
                 super.startEdit();
-                UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId());
-                var.addUndoList(undoAction);
+                UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
+
                 var.setIsEditingTitle(true);
                 // Set TextField content to the current value
                 textField.setText(getItem());
@@ -425,15 +452,24 @@ public class NoteCollectionCtrl {
     /**
      * Updates the specified note in the database.
      * Sends a POST request to the server with the updated note data.
+     *
      * @param oldTitle change from oldTitle
      * @param newTitle change to newTitle
      */
     void updateNoteReferences(String oldTitle, String newTitle) {
+        if (var.getCurrentCollection() == null) {
+            return; // No current collection, so nothing to update
+        }
+        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+
         for (Note note : var.getAllNotes()) {
+            // Replace the old title reference with the new title reference in the note's text
             String updatedText = note.getText().replaceAll(
                     "\\[\\[" + Pattern.quote(oldTitle) + "\\]\\]",
                     "[[" + newTitle + "]]"
             );
+
+            // If the text was updated, save the note to the database
             if (!updatedText.equals(note.getText())) {
                 note.setText(updatedText);
                 updateNoteInDatabase(note);
@@ -442,7 +478,7 @@ public class NoteCollectionCtrl {
     }
 
     public void updateNoteInDatabase(Note note) {
-        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/notes";
+        String dataBase = "http://localhost:" + var.getCurrentPortNumber() + "/notes";
         try {
             var.getRestTemplate().postForObject(dataBase, note, Void.class);
             System.out.println("Updated note with ID: " + note.getId());
@@ -459,7 +495,6 @@ public class NoteCollectionCtrl {
      * to avoid disrupting the user's workflow.
      *
      * @param notes The updated list of notes to be processed and displayed in the TableView.
-     *
      * @see Platform#runLater(Runnable)
      */
     public void setNotes(ObservableList<Note> notes) {
@@ -474,16 +509,30 @@ public class NoteCollectionCtrl {
                     System.out.println("Skipping refresh during active filtering.");
                     return;
                 }
-
-                int selected = var.getNoteContainer().getSelectionModel().getSelectedIndex();
-                int caret = var.getDescriptionTextBox().getCaretPosition();
+                int selected = -1;
+                int caret = 0;
+                if (!var.getNoteContainer().getItems().isEmpty()) {
+                    selected = var.getNoteContainer().getSelectionModel().getSelectedIndex();
+                    caret = var.getDescriptionTextBox().getCaretPosition();
+                }
 
                 var.refreshCollections();
                 var.refreshNotes();  // Updates allNotes, but avoids overwriting noteContainer directly
 
                 // Restore selection and caret position
-                var.getNoteContainer().getSelectionModel().select(selected);
-                var.getDescriptionTextBox().positionCaret(caret);
+                if (selected >= 0) {
+                    var.getNoteContainer().getSelectionModel().select(selected);
+                    var.getDescriptionTextBox().positionCaret(caret);
+                } else {
+                    String warningMessage = "Select a note";
+
+                    try {
+                        // Attempt to fetch the localized text using the key
+                        warningMessage = var.getBundle().getString("noTitle");
+                    } catch (MissingResourceException e) {
+                    }
+                    var.getTitleLabel().setText(warningMessage);
+                }
 
             } catch (Exception e) {
                 var.getLogger().error("Error during note refresh: {}", e.getMessage());

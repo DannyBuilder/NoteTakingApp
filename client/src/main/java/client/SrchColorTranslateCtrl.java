@@ -31,7 +31,6 @@ public class SrchColorTranslateCtrl {
         for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
             comboBox.setPromptText(var.getBundle().getString("combo.tag.prompt"));
         }
-
     }
 
     /**
@@ -131,26 +130,26 @@ public class SrchColorTranslateCtrl {
             var.getSearchInAllCheckbox().setSelected(false);
         }
         if(var.getSearchInAllCheckbox().isSelected()) {
-            var.setAllNotes( FXCollections.observableArrayList(var.getNotesDB()));
+            var.setAllNotes(FXCollections.observableArrayList(var.getNotesDB()));
             // sets visibility of collectionsColumn based on if the user is typing
-            if (var.getSearchField().getText().isEmpty()) {
-                var.getCollectionColumn().setVisible(false);
+/*            if (searchField.getText().isEmpty()) {
+                collectionColumn.setVisible(false);
             }
             else {
-                var.getCollectionColumn().setVisible(true);
-            }
+                collectionColumn.setVisible(true);
+            }*/
         }
         else {
             var.setAllNotes(FXCollections.observableArrayList(var.getNotesCollection()));
-            var.getCollectionColumn().setVisible(false);
+            //collectionColumn.setVisible(false);
         }
         var.setSearching(true);
         String searchQuery = var.getSearchField().getText();
         if(searchQuery.isEmpty()) {
             // below code might be obsolete, please check if it is truly
-           var.getSearchInAllCheckbox().setVisible(false);
-           var.setSearching(false);
-           var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
+            var.getSearchInAllCheckbox().setVisible(false);
+            var.setSearching(false);
+            var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
             var.getNoteContainer().setItems(var.getAllNotes());
             if(var.getSelectedNote() == null) {
                 return true;
@@ -184,16 +183,10 @@ public class SrchColorTranslateCtrl {
             return;
         }
 
-        // Determine whether to search all collections or the current one
-        if (var.getSearchInAllCheckbox().isSelected()) {
-            var.setAllNotes(FXCollections.observableArrayList(var.getNotesDB()));
-            var.getCollectionColumn().setVisible(true);
-        } else {
-            var.setAllNotes(FXCollections.observableArrayList(var.getNotesCollection()));
-            var.getCollectionColumn().setVisible(false);
-        }
-        var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
+        // Fetch notes from the current collection only
+        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
 
+        var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
 
         // Start with the currently filtered list
         ObservableList<Note> searchResults = FXCollections.observableArrayList(var.getAllNotes());
@@ -218,7 +211,7 @@ public class SrchColorTranslateCtrl {
 
         // Ensure markdown updates after filtering
         if (searchResults.isEmpty()) {
-            var.createWarning("No notes match the search and selected tags.");
+            var.createWarning("no_matching_notes");
             var.loadContentIntoWebView("");  // Clear the WebView if nothing matches
         } else {
             Note selected = var.getNoteContainer().getSelectionModel().getSelectedItem();
@@ -266,7 +259,7 @@ public class SrchColorTranslateCtrl {
             var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #3b87e3;" +
-                            "color: #151313");
+                    "color: #151313");
         }
         if(s.equals("green"))
         {

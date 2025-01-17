@@ -17,11 +17,13 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 
 
 import java.io.File;
+import java.net.http.HttpHeaders;
 import java.util.*;
 
 public class Variables {
@@ -52,6 +54,9 @@ public class Variables {
 
     @FXML
     private TableView<Note> noteContainer;
+
+    @FXML
+    private Label statusBar;
 
     @FXML
     private TableColumn<Note, String> notesColumn;
@@ -147,6 +152,8 @@ public class Variables {
     List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
     ObservableList<String> allTags = FXCollections.observableArrayList();
 
+    private List<Object> undoFileDelList = new ArrayList<>();
+
     // Tags Filter
     @FXML
     private Button clearTagsButton;
@@ -186,12 +193,26 @@ public class Variables {
         return clearTagsButton;
     }
 
+    public Label getStatusBar(){
+        return statusBar;
+    }
+
     public MenuButton getLanguageMenu() {
         return languageMenu;
     }
 
     public void clearSelectedTags() {
         selectedTags.clear();
+    }
+
+    public List<Object> getUndoFileDelList() {return this.undoFileDelList;}
+    public void addUndoFileDelList(Object o){
+        this.undoFileDelList.add(o);
+    }
+    public void removeLastUndoFileDelList(){this.undoFileDelList.removeLast();}
+
+    public void addNoteToCurrentCollection(Note note){
+        this.currentCollection.addNote(note);
     }
 
     public void setLanguageMenu(MenuButton languageMenu) {
@@ -314,6 +335,10 @@ public class Variables {
 
     public void setAllAllTags(Set<String> tags){
         this.allTags.setAll(tags);
+    }
+
+    public void removeFromAllTags(String comboBoxIndex) {
+        this.allTags.remove(comboBoxIndex);
     }
 
     public Set<String> getSelectedTags() {return selectedTags;}
@@ -816,10 +841,10 @@ public class Variables {
     }
 
     /**
-     * @see MiscCtrl#setMarkDownTutorial()
+     * @see MiscCtrl#setMarkDownTutorial(String) 
      */
-    public void setMarkDownTutorial(){
-        miscCtrl.setMarkDownTutorial();
+    public void setMarkDownTutorial(String text){
+        miscCtrl.setMarkDownTutorial(text);
     }
 
     /**
@@ -1070,5 +1095,31 @@ public class Variables {
      */
     public void updatePrivateCollectionname(){
         nc.updatePrivateCollectionname();
+    }
+
+    /**
+     * @see MiscCtrl#createFormattedWarning(String)
+     * @param errorMessage the message for the error
+     */
+    public void createFormattedWarning(String errorMessage) {
+        miscCtrl.createFormattedWarning(errorMessage);
+    }
+
+    /**
+     * @see EmbedTagsCtrl#uploadFile(HttpHeaders, MultiValueMap)
+     * @param header Header of the file
+     * @param mvm Body
+     */
+    public void uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
+        embedctrl.uploadFile(header, mvm);
+    }
+
+    /**
+     * @see EmbedTagsCtrl#replaceNoteReference(String, String) 
+     * @param oldReference The old reference
+     * @param newReference The new reference
+     */
+    public void replaceNoteReference(String oldReference, String newReference) {
+        embedctrl.replaceNoteReference(oldReference, newReference);
     }
 }
