@@ -83,6 +83,7 @@ public class SomeController {
      */
     @GetMapping("/{id}")
     @ResponseBody
+    @JsonView(Views.Public.class)
     public Note getNote(@PathVariable Long id) {
         return db.findById(id).orElse(null);
     }

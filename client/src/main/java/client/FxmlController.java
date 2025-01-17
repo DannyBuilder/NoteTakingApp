@@ -740,7 +740,7 @@ public class FxmlController {
                 }
             } catch (Exception e) {
                 String errorMessage = String.format(var.getBundle().getString("error_failed_file_upload_error"), e.getMessage());
-                var.createFormattedWarning(errorMessage);
+                //var.createFormattedWarning(errorMessage);
             }
         }
     }

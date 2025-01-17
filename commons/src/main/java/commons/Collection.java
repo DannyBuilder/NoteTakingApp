@@ -1,6 +1,7 @@
 package commons;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
@@ -13,12 +14,15 @@ public class Collection implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    @JsonView(Views.Public.class)
     private long id;
 
+    @JsonView(Views.Public.class)
     private String name;
 
     @JsonManagedReference
     @OneToMany
+    @JsonView(Views.Public.class)
     private List<Note> notes = new ArrayList<>();
 
 
