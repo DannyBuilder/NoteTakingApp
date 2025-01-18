@@ -1054,6 +1054,13 @@ public class Variables {
     }
 
     /**
+     * Return a CSS from main.css file
+     * @return String
+     */
+    public String readCssForMarkdown(){return srchctrl.readCssForMarkdown();
+    }
+
+    /**
      * @see EmbedTagsCtrl#renameEntryInDescriptionTextBox(Long, String)
      * @param id Id of the file to be changed
      * @param name name to be changed to

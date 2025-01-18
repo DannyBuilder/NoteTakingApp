@@ -10,10 +10,7 @@ import javafx.stage.Stage;
 import org.aspectj.weaver.ast.Var;
 
 import java.io.*;
-import java.util.Comparator;
-import java.util.Locale;
-import java.util.Properties;
-import java.util.ResourceBundle;
+import java.util.*;
 
 public class SrchColorTranslateCtrl {
 
@@ -231,15 +228,16 @@ public class SrchColorTranslateCtrl {
      * @param s - the color to which the scene will switch
      */
     public void changeColor(String s){
+
         if(s.equals("light"))
         {
             var.setCurrentMode(var.getLightMode());
 
             var.getNoteContainer().getScene().getStylesheets().clear();
-            var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
+            //var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #ffffff;" +
-                    "color: #000000");
+                    "color: #000000;");
 
         }
         if(s.equals("dark"))
@@ -250,7 +248,7 @@ public class SrchColorTranslateCtrl {
             var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #2b2b2b;" +
-                    "color: #e8e6e3");
+                    "color: #e8e6e3;");
         }
         if(s.equals("blue"))
         {
@@ -259,7 +257,7 @@ public class SrchColorTranslateCtrl {
             var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #3b87e3;" +
-                    "color: #151313");
+                    "color: #151313;");
         }
         if(s.equals("green"))
         {
@@ -268,7 +266,7 @@ public class SrchColorTranslateCtrl {
             var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #151414;" +
-                    "color: #51ff43");
+                    "color: #51ff43;");
         }
         if(s.equals("red"))
         {
@@ -277,10 +275,47 @@ public class SrchColorTranslateCtrl {
             var.getNoteContainer().getScene().getStylesheets().add(var.getCurrentMode());
 
             var.setCssForMarkdown("background-color: #ef0606;" +
-                    "color: #c19c00");
+                    "color: #c19c00;");
         }
+        saveCssForMarkdown(var.getCssForMarkdown());
+        System.out.println(var.getCssForMarkdown());
         saveColorToFile(var.getCurrentMode());
         System.out.println(var.getCurrentMode());
+    }
+
+    /**
+     * This method will save very simple css to the main.css
+     * for the use of webview
+     * @param css
+     */
+    public void saveCssForMarkdown(String css){
+        try {
+            PrintWriter writer = new PrintWriter("client/main.css");
+            css = "* { " + css + " }";
+            writer.println(css);
+            writer.close();
+        } catch (FileNotFoundException e) {
+            System.out.println("Error occurred");
+        }
+    }
+
+
+    /**
+     * Method for reading CSS for markdown from the file
+     * @return String
+     */
+    public String readCssForMarkdown(){
+        String css = "";
+        try {
+            Scanner scanner = new Scanner(new FileReader("client/main.css"));
+            while(scanner.hasNextLine()){
+                css = scanner.nextLine();
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error occurred");
+        }
+        return css;
     }
 
 

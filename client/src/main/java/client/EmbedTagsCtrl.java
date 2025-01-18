@@ -508,6 +508,8 @@ public class EmbedTagsCtrl {
 <html>
 <head>
 <style>
+    """ + var.readCssForMarkdown() +
+                """
     .tag {
         display: inline-block;
         background-color: #d0d0d0;

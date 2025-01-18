@@ -246,6 +246,7 @@ public class FxmlController {
             newStage.initModality(Modality.APPLICATION_MODAL);
 
             newStage.setResizable(false);
+            newStage.getScene().getStylesheets().add(var.getCurrentMode());
 
             newStage.show();
 
