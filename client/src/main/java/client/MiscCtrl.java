@@ -1,0 +1,471 @@
+package client;
+
+import commons.*;
+import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import org.commonmark.node.Node;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.springframework.util.MultiValueMap;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.net.http.HttpHeaders;
+import java.util.List;
+import java.util.MissingResourceException;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class MiscCtrl {
+
+    private Variables var;
+
+    public MiscCtrl(Variables var) {
+        this.var = var;
+    }
+
+    /**
+     * This method creates a popup with a given text and yes / no choice options
+     * @param text text which should be included in the popup
+     * @return choice - boolean choice
+     */
+    public boolean createPopup(String text){
+        var.setChoice(false);
+        Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+        popupStage.setTitle(var.getBundle().getString("warning_title"));
+        Label confirmationText = new Label(text);
+        Label spaces = new Label("   ");
+        Button yesButton = new Button(var.getBundle().getString("yes"));
+        Button noButton = new Button(var.getBundle().getString("no"));
+        yesButton.setOnMouseClicked((MouseEvent event) -> {
+            popupStage.close();
+            var.setChoice(true);
+        });
+        yesButton.setOnKeyPressed(event -> {
+            if(event.getCode() == KeyCode.ENTER){
+                popupStage.close();
+                var.setChoice(true);
+            }
+        });
+        noButton.setOnMouseClicked((MouseEvent event) -> {
+            popupStage.close();
+            var.setChoice(false);
+        });
+        noButton.setOnKeyPressed(event -> {
+            if(event.getCode() == KeyCode.ENTER){
+                popupStage.close();
+                var.setChoice(false);
+            }
+        });
+        HBox buttonLayout = new HBox();
+        buttonLayout.setAlignment(Pos.CENTER);
+        buttonLayout.getChildren().addAll(
+                yesButton,
+                spaces,
+                noButton
+        );
+        VBox confirmationLayout = new VBox(20);
+        confirmationLayout.setAlignment(Pos.CENTER);
+        confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
+        Scene scene = new Scene(confirmationLayout, 300, 100);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
+        return var.getChoice();
+    }
+
+    /**
+     * This method resolves and deletes the last (most recent) undoItem
+     * Will be mapped to ctrl + z
+     * @return check for whether the method was resolved as expected
+     */
+    public boolean resolve(){
+        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        UndoItem[] undoActions = (var.getRestTemplate().getForObject(dataBase, UndoItem[].class));
+        if(undoActions == null || undoActions.length == 0){
+            return false;
+        }
+        var.setUndoList((List.of(undoActions)));
+        UndoItem undoItem = var.getUndoList().getLast();
+        Note selected = var.getNoteById(undoItem.getNote());
+        if(undoItem.getType().equals("move")){
+            var.refreshNotes();
+            int currentPosition = selected.getPosition();
+            ObservableList<Note> notes = var.getNoteContainer().getItems();
+            try {
+                if(currentPosition > undoItem.getPosition() && currentPosition - 1 >= 0) {
+                    notes.set(currentPosition, notes.get(currentPosition - 1));
+                    notes.set(currentPosition - 1, selected);
+                }
+                if(currentPosition < undoItem.getPosition() && currentPosition + 1 < notes.size()) {
+                    notes.set(currentPosition, notes.get(currentPosition + 1));
+                    notes.set(currentPosition + 1, selected);
+                }
+                var.updatePosition();
+            }catch(Exception e){
+                createWarning("error_request_not_resolved");
+                return false;
+            }
+        }
+        else if(undoItem.getType().equals("typing")){
+            selected.setText(undoItem.getOldName());
+            var.updateNoteInDatabase(selected);
+        }
+        else if(undoItem.getType().equals("delFile")) {
+            if(var.getUndoFileDelList().size() >= 3) {
+                var file = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var headers = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var body = var.getUndoFileDelList().getLast();
+                var.removeLastUndoFileDelList();
+                var.uploadFile((HttpHeaders) headers, (MultiValueMap<String, Object>) body);
+                ;
+            }else{
+                createWarning("File deletion could not be undone.\n" +
+                        "Deleted files are not stored after the app is closed.");
+            }
+        }
+        var.refreshNotes();
+        var.getNoteContainer().getSelectionModel().select(selected.getPosition());
+        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+        var.getRestTemplate().delete(database2, Void.class);
+        return true;
+    }
+
+    /**
+     * This method creates a warning that stays on the screen with the
+     * provided String
+     * @param s String text of a warning
+     */
+    public void createWarning(String s){
+        String warningMessage;
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(var.getBundle().getString("warning_title")); // Localized title
+        alert.setContentText(warningMessage); // Localized message
+        alert.initModality(Modality.APPLICATION_MODAL);
+        Optional<ButtonType> result = alert.showAndWait();
+    }
+
+    /**
+     * This method creates a warning that stays on the screen with the
+     * provided formatted message
+     * @param formattedMessage String text of a warning
+     */
+    public void createFormattedWarning(String formattedMessage) {
+        // Directly use the formatted message
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(var.getBundle().getString("warning_title")); // Localized title
+        alert.setContentText(formattedMessage); // Use the provided message
+        alert.initModality(Modality.APPLICATION_MODAL);
+        Optional<ButtonType> result = alert.showAndWait();
+    }
+
+    public void setStateFromOldController(Variables oldController) {
+        var.setSelectedNote(oldController.getSelectedNote());
+        var.setCurrentCollection(oldController.getCurrentCollection());
+        var.setAllNotes(oldController.getAllNotes());
+        var.setDefaultCollection(oldController.getDefaultCollection());
+        var.setCurrentLocale(oldController.getCurrentLocale());
+        var.setBundle(oldController.getBundle());
+        var.setRestTemplate(oldController.getRestTemplate());
+
+        // Restore the selected note in the UI
+        if (var.getSelectedNote() != null) {
+            var.getNoteContainer().getSelectionModel().select(var.getSelectedNote());
+            var.getTitleLabel().setText(var.getSelectedNote().getTitle());
+            var.getDescriptionTextBox().setText(var.getSelectedNote().getText());
+            var.refreshTagsAndPreview();
+        }
+    }
+
+    /**
+     * This method handles some of the keyboard shortcuts such as moving from the search bar to
+     * the notes, from the  notes to add button.
+     * @param event A button clicked on the keyboard
+     */
+    public void keyBoardShortcuts(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            var.getSearchField().requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.RIGHT && var.getSearchField().isFocused()){
+            var.getTagComboBoxes().get(0).requestFocus();
+        }
+        else if(var.getTagComboBoxes().getFirst().isFocused()){
+            tagsKeyboardShortcuts(event);
+        }
+        else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
+            var.clickNewNote();
+        }
+        else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()){
+            var.getCollectionMenu().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                var.getCollectionSettingsButton().isFocused()){
+            var.getTagComboBoxes().getFirst().requestFocus();
+            event.consume();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                var.getSearchField().isFocused()) {
+            var.getCollectionMenu().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                var.getCollectionMenu().isFocused()){
+            var.getCollectionSettingsButton().requestFocus();
+            event.consume();
+        }
+        else if (event.getCode() == KeyCode.DOWN &&
+                var.getSearchField().isFocused()) {
+            if(var.getNoteContainer().getItems() != null) {
+                var.getNoteContainer().getSelectionModel().select(0);
+                var.getNoteContainer().requestFocus();
+            }
+        }
+        else if (event.getCode() == KeyCode.DOWN &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex() ==
+                        var.getNoteContainer().getItems().size() - 1) {
+            var.getNewNoteButton().requestFocus();
+        }
+        else{
+            keyBoardShortcutsBugs(event);
+        }
+
+    }
+
+    private void tagsKeyboardShortcuts(KeyEvent event) {
+        if(event.getCode() == KeyCode.DOWN){
+            var.getDescriptionTextBox().requestFocus();
+            event.consume();
+        }
+        else if(event.getCode() == KeyCode.RIGHT){
+            var.getClearTagsButton().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.ENTER){
+            var.getTagComboBoxes().getFirst().show();
+        }
+        else if(event.getCode() == KeyCode.LEFT){
+            var.getSearchField().requestFocus();
+        }
+        else{
+            keyBoardShortcutsBugs(event);
+        }
+    }
+
+    /**
+     * This method handles different keyboardShortcuts and ways the user can try to bug them
+     * It handles cycling through collections and being able to type and go back to notes.
+     * @param event
+     */
+    private void keyBoardShortcutsBugs(KeyEvent event) {
+        if(event.getCode() == KeyCode.DOWN &&
+                var.getCollectionMenu().isFocused()) {
+            var.getSearchField().requestFocus();
+            event.consume();
+        }
+        else if ((event.getCode() == KeyCode.DELETE) &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex()<
+                        var.getNoteContainer().getItems().size()){
+            var.clickDelNote();
+            if(var.getNoteContainer().getItems().isEmpty()) {
+                String warningMessage = "Select a note";
+
+                try {
+                    // Attempt to fetch the localized text using the key
+                    warningMessage = var.getBundle().getString("noTitle");
+                } catch (MissingResourceException e) {
+                }
+                var.getTitleLabel().setText(warningMessage);
+                var.getDescriptionTextBox().setVisible(false);
+            }
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                var.getDescriptionTextBox().isFocused() &&
+                var.getDescriptionTextBox().getCaretPosition() == 0) {
+            var.getTagComboBoxes().getFirst().requestFocus();
+        }
+        else if (event.getCode() == KeyCode.UP &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex() == 0){
+            var.getSearchField().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.RIGHT &&
+                var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex()<
+                        var.getNoteContainer().getItems().size()) {
+            var.getDescriptionTextBox().requestFocus();
+            var.setSelectedNote(var.getNoteContainer().getSelectionModel().getSelectedItem());
+        }
+        else if(var.getNoteContainer().isFocused() && event.getCode() == KeyCode.UP
+                && var.getNoteContainer().getItems().isEmpty()){
+            var.getSearchField().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.LEFT &&
+                var.getDescriptionTextBox().isFocused() &&
+                var.getDescriptionTextBox().getCaretPosition() == 0){
+            if(var.getNoteContainer().getItems() != null &&
+                    var.getNoteContainer().getSelectionModel().getSelectedIndex()<
+                            var.getNoteContainer().getItems().size()){
+                var.getNoteContainer().getSelectionModel().select(var.getSelectedNote());
+                var.getNoteContainer().requestFocus();
+            }
+            else{
+                var.getArrowRight().requestFocus();
+            }
+        }
+        else{}
+    }
+
+    public void setMarkDownTutorial(String s) {
+        String warningMessage;
+
+        try {
+            // Attempt to fetch the localized text using the key
+            warningMessage = var.getBundle().getString(s);
+        } catch (MissingResourceException e) {
+            // Fallback: Use the input string directly if the key is not found
+            warningMessage = s;
+        }
+        var.getHtmlPreview().getEngine().
+                loadContent(markdownToHtml(warningMessage),
+                        "text/html");
+    }
+
+
+
+
+
+    // Non-blocking warning to prevent reset
+    public void showNonBlockingWarning(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("No Matching Notes");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.show();
+    }
+
+    /** Markdown to HTML to String
+     * Function that takes a String as input (note text) and converts this to HTML,
+     * to be able to preview it in JavaFX, as it doesn't support direct Common Markdown
+     * @param markdown String input by user, formatted as Common markdown
+     * @return returns the HTML markdown
+     */
+    public String markdownToHtml(String markdown) {
+        if (markdown == null) {
+            return "proba";
+        }
+
+        // Match references to files like "name"[id]
+        StringBuilder updatedMarkdown = new StringBuilder();
+        Pattern pattern = Pattern.compile("\"(.*?)\"\\[(\\d+)]"); // Match "name"[id]
+        Matcher matcher = pattern.matcher(markdown);
+
+        int lastMatchEnd = 0;
+        while (matcher.find()) {
+            // Append the text before the current match
+            updatedMarkdown.append(markdown, lastMatchEnd, matcher.start());
+
+            String name = matcher.group(1); // Extract the file name
+            Long id = Long.parseLong(matcher.group(2)); // Extract the file ID
+            EmbeddedFile file = var.getFileById(id); // Fetch file details by ID
+
+            if (file != null) {
+                // Generate a download link for all files
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+var.getCurrentPortNumber()+"/files/")
+                        .append(id).append("/download)");
+
+                // Generate an <img> tag for image files
+                if (file.getType().startsWith("image/")) {
+                    updatedMarkdown.append("<br><img src=\"http://localhost:"+var.getCurrentPortNumber()+"/files/")
+                            .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
+                }
+            } else {
+                // Handle missing file (optional)
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+var.getCurrentPortNumber()+"/files/").append(id).append("/download)");
+            }
+
+            lastMatchEnd = matcher.end(); // Update the end position of the last match
+        }
+
+        // Append the remaining part of the text after the last match
+        updatedMarkdown.append(markdown.substring(lastMatchEnd));
+
+        // Parse the markdown and render as HTML
+        Parser parser = Parser.builder().build();
+        Node document = parser.parse(updatedMarkdown.toString());
+        HtmlRenderer renderer = HtmlRenderer.builder().build();
+        String htmlContent = renderer.render(document);
+
+        if(!(var.getSelectedNote() == null)) {
+            // Save the HTML content to a file
+            saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
+        }
+        return htmlContent;
+    }
+
+    public void saveHtmlToFile(String htmlContent, Long noteId) {
+        try {
+            // Define the file path based on the note ID
+            File file = new File("notes/" + noteId + ".html");
+
+            // Ensure the directory exists
+            if (!file.getParentFile().exists()) {
+                file.getParentFile().mkdirs();
+            }
+
+            // Write the HTML content to the file
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.write(htmlContent);
+            }
+
+
+            // Add the file to the list of generated files if not already present
+            if (!var.getGeneratedHtmlFiles().contains(file)) {
+                var.getGeneratedHtmlFiles().add(file);
+                System.out.println("HTML file saved: " + file.getAbsolutePath());
+            }
+
+        } catch (IOException e) {
+            System.err.println("Failed to save HTML file: " + e.getMessage());
+        }
+    }
+
+    public void setupKeybindListener() {
+        new KeyBindListener(var.getDescriptionTextBox());
+    }
+
+
+    /**
+     * This method activates the collection button when the scene is closed. It is called
+     * in the collection Scene controller
+     */
+    public void setAvailable() {
+        var.getCollectionSettingsButton().setDisable(false);
+    }
+
+
+}
