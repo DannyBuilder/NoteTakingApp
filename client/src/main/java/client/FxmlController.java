@@ -236,6 +236,9 @@ public class FxmlController {
             csc.setBundleAndLocale(var.getBundle(), var.getCurrentLocale());
             csc.setVar(this.var);
 
+            csc.setPort(var.getCurrentPortNumber());
+            csc.setNameOfServer(var.getNameOfCurrentServer());
+
 
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
@@ -250,6 +253,8 @@ public class FxmlController {
                 System.out.println("Second scene is closed.");
                 var.getCollectionSettingsButton().setDisable(false);
                 System.out.println(var.getCurrentPortNumber());
+                var.getCollectionMenu().setText("default");
+                refreshNotes();
                 refreshCollections();
             });
 
@@ -337,6 +342,12 @@ public class FxmlController {
         refreshNotes();
     }
 
+    /**
+     * This method handles clicking a ALL option in Collection menu,
+     * it gets all notes from DB and sets current collection to All collection
+     * with ID 0, which cannot be created automatically by DB.
+     * It also disables button for adding/ deleting/ moving a note
+     */
     public void selectAllNotes(){
         Note[] notes = var.getNotesDB();
         Collection collection = new Collection();
@@ -357,6 +368,7 @@ public class FxmlController {
         var.getStatusBar().setText(statusBar1);
 
         refreshNotes();
+        var.initializeTags();
     }
 
 

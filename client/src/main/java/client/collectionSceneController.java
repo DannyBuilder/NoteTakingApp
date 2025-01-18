@@ -88,6 +88,10 @@ public class collectionSceneController{
 
     private String portOfServerInCheck = "8080";
 
+    private String nameOfCurrentServer = "MainServer";
+
+    int serverClicked = 0;
+
 
     /**
      * This method creates a warning dialog using localized messages.
@@ -136,6 +140,14 @@ public class collectionSceneController{
         this.var = var;
     }
 
+    public void setPort(String port){
+        this.portOfServerInCheck = port;
+    }
+
+    public void setNameOfServer(String name){
+        this.nameOfCurrentServer = name;
+    }
+
     /**
      * updates the list of collections by getting all collections from the database
      * @return returns the length of all collections, which can then be used to update the selection model
@@ -167,6 +179,7 @@ public class collectionSceneController{
         var = INJECTOR.getInstance(Variables.class);
         System.out.println(serverItems.getLast().getName());
 
+
         optionsVbox.setVisible(false);
         selectMessageText.setVisible(true);
 
@@ -195,6 +208,16 @@ public class collectionSceneController{
            }
             updateSaveStatus();
         });
+
+        serverMenuDropdown.setText(var.getNameOfCurrentServer());
+
+        System.out.println(var.getNameOfCurrentServer());
+        System.out.println(var.getCurrentPortNumber());
+
+        portOfServerInCheck = var.getCurrentPortNumber();
+
+        serverStatusText.setText("Server Online");
+
         updateServersMenu();
     }
 
@@ -319,11 +342,22 @@ public class collectionSceneController{
                 collectionTableView.getSelectionModel().select(numberOfCollections);
                 updateSaveStatus();
             }
+
+            var.setNameOfCurrentServer(nameOfCurrentServer);
+
+            var.setCurrentPortNumber(portOfServerInCheck);
+            System.out.println(serverClicked);
+
+            if(serverClicked>0){
+                var.getCollectionMenu().setText("default");
+                var.setCurrentCollection(var.getDefaultCollection());
+                var.refreshCollections();
+            }
+
+
             Stage stage = (Stage) rootPane.getScene().getWindow();
             stage.close();
             var.setAvailable();
-
-            var.setCurrentPortNumber(portOfServerInCheck);
         }
         else{
             var.createWarning("error_server_offline");
@@ -339,6 +373,8 @@ public class collectionSceneController{
         if (selectedCollection != null && !selectedCollection.getName().equals("default")) {
             optionsVbox.setVisible(true);
             selectMessageText.setVisible(false);
+
+            serverMenuDropdown.setText(var.getNameOfCurrentServer());
 
             collectionNameBox.setText(selectedCollection.getName());
             updateSaveStatus();
@@ -481,12 +517,19 @@ public class collectionSceneController{
 
     public void updateServersMenu(){
         serverMenuDropdown.getItems().clear();
-        System.out.println(0);
         for(int i=0;i<serverItems.size();i++){
             MenuItem item = new MenuItem(serverItems.get(i).getName());
             item.setId(serverItems.get(i).getPort());
             item.setOnAction(event -> handleServerClick(item.getId(), item.getText()));
             serverMenuDropdown.getItems().add(item);
+        }
+
+        for(int i=0;i<serverItems.size();i++) {
+            if(Objects.equals(serverItems.get(i).getPort(), portOfServerInCheck)){
+                System.out.println(var.getCurrentPortNumber());
+                System.out.println(serverItems.get(i).getName());
+                serverMenuDropdown.setText(serverItems.get(i).getName());
+            }
         }
     }
 
@@ -496,8 +539,10 @@ public class collectionSceneController{
      * @param name name of the port
      */
     private void handleServerClick(String port, String name) {
-        System.out.println(port + " " + name);
+
+        System.out.println("XXXXXXXXXXXXXXXXX");
         serverMenuDropdown.setText(name);
+        nameOfCurrentServer = name;
         portOfServerInCheck = port;
         if(ServerItem.isThisServerOnline(port)){
             serverStatusText.setText("Server is online.");
@@ -507,6 +552,7 @@ public class collectionSceneController{
             serverStatusText.setText("Server is offline.");
             isChosenServerOnline = false;
         }
+        serverClicked++;
     }
 
 
