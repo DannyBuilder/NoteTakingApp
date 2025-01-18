@@ -500,7 +500,7 @@ public class NoteCollectionCtrl {
     public void setNotes(ObservableList<Note> notes) {
         Platform.runLater(() -> {
             try {
-                if (var.getIsEditingTitle() || var.isRenamingFile() || var.isCriticalOperationInProgress()) {
+                if (var.getIsEditingTitle() || var.isRenamingFile() || var.isCriticalOperationInProgress() || var.getIsMovingFile()) {
                     System.out.println("You are editing or renaming a file, no changes synced.");
                     return;
                 }

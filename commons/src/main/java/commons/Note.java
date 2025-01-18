@@ -38,7 +38,7 @@ public class Note implements Serializable {
     @JsonView(Views.Public.class)
     private Collection collection;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonView(Views.Public.class)
     private List<EmbeddedFile> embeddedFiles = new ArrayList<>();
 

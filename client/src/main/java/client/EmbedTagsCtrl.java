@@ -23,6 +23,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static commons.ServerItem.restTemplate;
+
 public class EmbedTagsCtrl {
 
 
@@ -403,12 +405,27 @@ public class EmbedTagsCtrl {
 //            deleteButton.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-text-fill: red;");
             deleteButton.setOnAction(event -> var.deleteFile(file));
 
-            // Add label and buttons to the HBox
-            fileItem.getChildren().addAll(fileNameLabel, renameButton, deleteButton);
+            Button moveButton = new Button("⮫");
+            moveButton.setOnAction(event -> var.handleMoveFile(file)); // Link to the move file logic
+
+            fileItem.getChildren().addAll(fileNameLabel, deleteButton, renameButton, moveButton);
 
             // Add the HBox to the ListView
             var.getEmbeddedFilesList().getItems().add(fileItem);
         });
+    }
+
+    /**
+     * Sends a request to move a file to another note.
+     *
+     * @param fileId       The ID of the file to move.
+     * @param targetNoteId The ID of the target note.
+     */
+    public void moveFileToAnotherNote(Long fileId, Long targetNoteId) {
+        String url = String.format("http://localhost:%s/files/%d/move/%d", var.getCurrentPortNumber(), fileId, targetNoteId);
+        restTemplate.put(url, null);
+        refreshEmbeddedFiles();
+        var.refreshNotes();
     }
 
     /**
@@ -429,6 +446,20 @@ public class EmbedTagsCtrl {
 
         // Update the descriptionTextBox content
        var.getDescriptionTextBox().setText(updatedText.toString().trim());
+    }
+
+    public void addEntryToTargetNoteDescription(Note targetNote, EmbeddedFile file) {
+        // Append the file details to the note's description text
+        String newEntry = "\n" + "\"" + file.getName() + "\"[" + file.getId() + "]\n";
+        System.out.println("Note " + targetNote.getTitle() + " changed from " + targetNote.getText() + " to " + targetNote.getText() + newEntry);
+
+        targetNote.setText(targetNote.getText() + newEntry);
+        // Update the note in the backend
+        String url = String.format("http://localhost:%s/notes/%d", var.getCurrentPortNumber(), targetNote.getId());
+        restTemplate.put(url, targetNote);
+
+        // Refresh the target note in the UI if it is displayed
+        //    refreshNotes();
     }
 
     /**
