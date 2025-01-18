@@ -287,6 +287,8 @@ public class Variables {
 
     public void setCurrentCollectionId(long id) {this.currentCollection.setId(id);}
 
+    public long getCurrentCollectionId(){return this.currentCollection.getId();}
+
     public void setCurrentCollection(Collection currentCollection) {this.currentCollection = currentCollection;}
 
     public void removeNoteFromCurrentCollection(Note note) {

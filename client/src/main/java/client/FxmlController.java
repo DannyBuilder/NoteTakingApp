@@ -319,6 +319,12 @@ public class FxmlController {
         }
         var.getCollectionMenu().getItems().clear();
 
+        MenuItem allItem = new MenuItem("ALL");
+        allItem.setOnAction(event -> selectAllNotes());
+
+        var.getCollectionMenu().getItems().add(allItem);
+
+
         List<Collection> collections = Arrays.stream(var.getAllCollections()).toList();
 
         for(Collection c : collections){
@@ -328,6 +334,28 @@ public class FxmlController {
             var.getCollectionMenu().getItems().add(item);
         }
         System.out.println(var.getCurrentCollection().getId());
+        refreshNotes();
+    }
+
+    public void selectAllNotes(){
+        Note[] notes = var.getNotesDB();
+        Collection collection = new Collection();
+        collection.setName("All");
+        collection.setNotes(List.of(notes));
+        collection.setId(0L);
+        var.setCurrentCollection(collection);
+        var.setCurrentCollectionId(collection.getId());
+        var.getCollectionMenu().setText("All");
+
+        var.getNewNoteButton().setDisable(true);
+        var.getClickDelNote().setDisable(true);
+        var.getArrowRight().setDisable(true);
+
+        var.setMarkDownTutorial("tutorial");
+        var.getStatusBar().setStyle("-fx-text-fill: purple;");
+        String statusBar1 = String.format(var.getBundle().getString("switchTo"), var.getCurrentCollection().getName());
+        var.getStatusBar().setText(statusBar1);
+
         refreshNotes();
     }
 
@@ -352,6 +380,10 @@ public class FxmlController {
         var.getStatusBar().setStyle("-fx-text-fill: purple;");
         String statusBar1 = String.format(var.getBundle().getString("switchTo"), var.getCurrentCollection().getName());
         var.getStatusBar().setText(statusBar1);
+
+        var.getNewNoteButton().setDisable(false);
+        var.getClickDelNote().setDisable(false);
+        var.getArrowRight().setDisable(false);
     }
 
     /**
@@ -425,8 +457,12 @@ public class FxmlController {
         } else {
             // collectionColumn.setVisible(true);
         }
-        //System.out.println("Notes refreshed");
-        var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
+        if(var.getCurrentCollectionId() > 0){
+            var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
+        }
+        else{
+            var.setAllNotes( FXCollections.observableArrayList(var.getNotesDB()));
+        }
 
         List<Note> noteList;
         if (!var.getSelectedTags().isEmpty()) {
