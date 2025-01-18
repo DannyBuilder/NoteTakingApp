@@ -1,7 +1,9 @@
 package server;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import commons.Collection;
 import commons.Note;
+import commons.Views;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +39,7 @@ public class CollectionController {
      */
     @GetMapping("/{id}")
     @ResponseBody
+    @JsonView(Views.Public.class)
     public Collection getCollection(@PathVariable Long id) { return cr.findById(id).orElse(null); }
 
     /**
@@ -45,6 +48,7 @@ public class CollectionController {
      */
     @GetMapping
     @ResponseBody
+    @JsonView(Views.Public.class)
     public List<Collection> getAllCollections(){
         return cr.findAll();
     }

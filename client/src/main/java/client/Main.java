@@ -41,7 +41,7 @@ public class Main extends Application {
 		Locale locale = loadSavedLanguage();
 
 		// Load the NoteController and FXML
-		var note = FXML.load(NoteController.class, locale,"client", "scenes", "note.fxml");
+		var note = FXML.load(Variables.class, locale,"client", "scenes", "note.fxml");
 
 		// Initialize MainCtrl
 		var mainCtrl = INJECTOR.getInstance(MainCtrl.class);

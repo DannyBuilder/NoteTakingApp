@@ -4,9 +4,9 @@ import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
 
 public class WebBridgeImpl {
-    private final NoteController controller;
+    private final Variables controller;
 
-    public WebBridgeImpl(NoteController controller) {
+    public WebBridgeImpl(Variables controller) {
         this.controller = controller;
     }
 
@@ -23,17 +23,17 @@ public class WebBridgeImpl {
             String cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
 
             // If the tag is already selected, prevent unnecessary filtering
-            if (controller.selectedTags.contains(cleanTag)) {
+            if (controller.getSelectedTags().contains(cleanTag)) {
                 return;
             }
 
             // Locate an empty ComboBox or add a new one if necessary
-            ComboBox<String> targetComboBox = controller.tagComboBoxes.stream()
+            ComboBox<String> targetComboBox = controller.getTagComboBoxes().stream()
                     .filter(cb -> cb.getValue() == null)
                     .findFirst()
                     .orElseGet(() -> {
                         controller.addTagComboBox();  // Add new ComboBox if none are available
-                        return controller.tagComboBoxes.get(controller.tagComboBoxes.size() - 1);
+                        return controller.getTagComboBoxes().get(controller.getTagComboBoxes().size() - 1);
                     });
 
             // Set the selected value and trigger UI update
