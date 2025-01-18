@@ -23,7 +23,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static commons.ServerItem.restTemplate;
 
 public class EmbedTagsCtrl {
 
@@ -423,7 +422,7 @@ public class EmbedTagsCtrl {
      */
     public void moveFileToAnotherNote(Long fileId, Long targetNoteId) {
         String url = String.format("http://localhost:%s/files/%d/move/%d", var.getCurrentPortNumber(), fileId, targetNoteId);
-        restTemplate.put(url, null);
+        var.getRestTemplate().put(url, null);
         refreshEmbeddedFiles();
         var.refreshNotes();
     }
@@ -456,7 +455,7 @@ public class EmbedTagsCtrl {
         targetNote.setText(targetNote.getText() + newEntry);
         // Update the note in the backend
         String url = String.format("http://localhost:%s/notes/%d", var.getCurrentPortNumber(), targetNote.getId());
-        restTemplate.put(url, targetNote);
+        var.getRestTemplate().put(url, targetNote);
 
         // Refresh the target note in the UI if it is displayed
         //    refreshNotes();

@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 import server.database.FileRepository;
 import server.database.NoteRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 @RestController

@@ -103,26 +103,6 @@ public class Variables {
     @FXML
     private Button collectionSettingsButton;
 
-    public Button getToggleFilesButton() {
-        return toggleFilesButton;
-    }
-
-    public void setToggleFiles(boolean toggleFiles) {
-        this.toggleFiles = toggleFiles;
-    }
-
-    public boolean getToggleFiles() {
-        return toggleFiles;
-    }
-
-    public void setIsMovingFile(boolean movingFile) {
-        isMovingFile = movingFile;
-    }
-
-    public boolean getIsMovingFile() {
-        return isMovingFile;
-    }
-
     @FXML
     private Button toggleFilesButton;
 
@@ -609,6 +589,27 @@ public class Variables {
     public Button getCollectionSettingsButton() {
         return collectionSettingsButton;
     }
+
+    public Button getToggleFilesButton() {
+        return toggleFilesButton;
+    }
+
+    public void setToggleFiles(boolean toggleFiles) {
+        this.toggleFiles = toggleFiles;
+    }
+
+    public boolean getToggleFiles() {
+        return toggleFiles;
+    }
+
+    public void setIsMovingFile(boolean movingFile) {
+        isMovingFile = movingFile;
+    }
+
+    public boolean getIsMovingFile() {
+        return isMovingFile;
+    }
+
 
     // Methods
 
