@@ -416,6 +416,7 @@ public class MiscCtrl {
 
         // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
+        System.out.print(updatedMarkdown);
         Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         String htmlContent = renderer.render(document);
@@ -424,7 +425,18 @@ public class MiscCtrl {
             // Save the HTML content to a file
             saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
         }
-        return htmlContent;
+        return """
+        <html>
+        <head>
+            <style>
+            %s
+            </style>
+        </head>
+        <body>
+            %s
+        </body>
+        </html>
+        """.formatted(var.readCssForMarkdown(), htmlContent);
     }
 
     public void saveHtmlToFile(String htmlContent, Long noteId) {
