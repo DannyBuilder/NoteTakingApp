@@ -416,7 +416,6 @@ public class MiscCtrl {
 
         // Parse the markdown and render as HTML
         Parser parser = Parser.builder().build();
-        System.out.print(updatedMarkdown);
         Node document = parser.parse(updatedMarkdown.toString());
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         String htmlContent = renderer.render(document);
