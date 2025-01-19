@@ -103,6 +103,13 @@ public class Variables {
     @FXML
     private Button collectionSettingsButton;
 
+    @FXML
+    private Button toggleFilesButton;
+
+    private boolean toggleFiles;
+
+    private boolean isMovingFile = false;
+
     private Note selectedNote = null;
     public Collection currentCollection = null;
     private boolean choice = false;
@@ -583,6 +590,27 @@ public class Variables {
         return collectionSettingsButton;
     }
 
+    public Button getToggleFilesButton() {
+        return toggleFilesButton;
+    }
+
+    public void setToggleFiles(boolean toggleFiles) {
+        this.toggleFiles = toggleFiles;
+    }
+
+    public boolean getToggleFiles() {
+        return toggleFiles;
+    }
+
+    public void setIsMovingFile(boolean movingFile) {
+        isMovingFile = movingFile;
+    }
+
+    public boolean getIsMovingFile() {
+        return isMovingFile;
+    }
+
+
     // Methods
 
     /**
@@ -756,8 +784,18 @@ public class Variables {
     }
 
     @FXML
+    public void handleMoveFile(EmbeddedFile file) {
+        fxmlctr.handleMoveFile(file);
+    }
+
+    @FXML
     public void renameFile(EmbeddedFile file) {
         fxmlctr.renameFile(file);
+    }
+
+    @FXML
+    public void moveFileToAnotherNote(Long fileId, Long targetNoteId) {
+        embedctrl.moveFileToAnotherNote(fileId, targetNoteId);
     }
 
     @FXML
@@ -1057,6 +1095,10 @@ public class Variables {
      */
     public void removeEntryFromDescriptionTextBox(long id) {
         embedctrl.removeEntryFromDescriptionTextBox(id);
+    }
+
+    public void addEntryToTargetNoteDescription(Note targetNote, EmbeddedFile file) {
+        embedctrl.addEntryToTargetNoteDescription(targetNote, file);
     }
 
     /**
