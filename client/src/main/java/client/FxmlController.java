@@ -610,7 +610,8 @@ public class FxmlController {
             // Show/Hide file-related UI elements based on whether a note is selected
             boolean noteSelected = (var.getSelectedNote() != null);
             var.getEmbedFileButton().setVisible(noteSelected);
-            var.getEmbeddedFilesList().setVisible(noteSelected);
+            var.getToggleFilesButton().setVisible(noteSelected);
+            var.getEmbeddedFilesList().setVisible(noteSelected && var.getToggleFiles());
         });
 
         var.getNoteContainer().getSelectionModel().selectedItemProperty().addListener((observable, oldNote, newNote) -> {
@@ -636,6 +637,7 @@ public class FxmlController {
         // Initially hide the file-related UI elements
         var.getEmbedFileButton().setVisible(false);
         var.getEmbeddedFilesList().setVisible(false);
+        var.getToggleFilesButton().setVisible(false);
 
         // Intercept hyperlink clicks in the WebView
         var.getHtmlPreview().getEngine().locationProperty().addListener((observable, oldValue, newValue) -> {
@@ -645,6 +647,16 @@ public class FxmlController {
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
                 } catch (Exception e) {
                 }
+            }
+        });
+
+        var.getToggleFilesButton().setOnAction(event -> {
+            if (var.getEmbeddedFilesList().isVisible()) {
+                var.getEmbeddedFilesList().setVisible(false);
+                var.setToggleFiles(false);
+            } else {
+                var.getEmbeddedFilesList().setVisible(true);
+                var.setToggleFiles(true);
             }
         });
 
@@ -859,6 +871,59 @@ public class FxmlController {
         }
     }
 
+    /**
+     * Handles the move file action for a specific file.
+     *
+     * @param file The file to be moved.
+     */
+    public void handleMoveFile(EmbeddedFile file) {
+        if (file == null) {
+            var.createWarning("Please select a file to move.");
+            return;
+        }
+
+        var.setIsMovingFile(true);
+        Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+        popupStage.setTitle("Select Target Note");
+
+        ListView<String> notesListView = new ListView<>();
+        ObservableList<String> noteTitles = FXCollections.observableArrayList(
+                var.getAllNotes().stream()
+                        .map(Note::getTitle)
+                        .filter(title -> !title.equals(var.getSelectedNote().getTitle())) // Exclude current note
+                        .toList()
+        );
+        notesListView.setItems(noteTitles);
+
+        Button okButton = new Button("OK");
+        okButton.setOnAction(event -> {
+            String targetNoteTitle = notesListView.getSelectionModel().getSelectedItem();
+            if (targetNoteTitle != null) {
+                var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+                Note targetNote = var.getNoteService().findNoteByTitle(targetNoteTitle, var.getAllNotes());
+                if (targetNote != null) {
+                    var.moveFileToAnotherNote(file.getId(), targetNote.getId());
+                    System.out.println(file.getId());
+                    var.removeEntryFromDescriptionTextBox(file.getId());
+
+                    // Add file entry to the target note's description
+                    var.addEntryToTargetNoteDescription(targetNote, file);
+
+                    popupStage.close();
+                }
+            }
+        });
+
+        VBox layout = new VBox(10, notesListView, okButton);
+        Scene scene = new Scene(layout, 300, 400);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
+
+        refreshCollections();
+
+        var.setIsMovingFile(false);
+    }
 
     /**
      * This method initialize the DropDown Menu with available color versions

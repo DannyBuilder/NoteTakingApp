@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 import server.database.FileRepository;
 import server.database.NoteRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -186,4 +185,41 @@ public class FileController {
         return ResponseEntity.ok(file); // Return the file metadata
     }
 
+    /**
+     * Moves a file to another note.
+     *
+     * @param fileId the ID of the file to move.
+     * @param targetNoteId the ID of the target note.
+     * @return a ResponseEntity indicating the result of the operation.
+     */
+    @PutMapping("/{fileId}/move/{targetNoteId}")
+    public ResponseEntity<Void> moveFile(@PathVariable Long fileId, @PathVariable Long targetNoteId) {
+        Optional<EmbeddedFile> fileOptional = fileRepository.findById(fileId);
+        if (fileOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Optional<Note> targetNoteOptional = noteRepository.findById(targetNoteId);
+        if (targetNoteOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        EmbeddedFile file = fileOptional.get();
+        Optional<Note> currentNoteOptional = noteRepository.findAll().stream()
+                .filter(note -> note.getEmbeddedFiles().contains(file))
+                .findFirst();
+
+        // Remove file from current note if it exists
+        currentNoteOptional.ifPresent(note -> {
+            note.getEmbeddedFiles().remove(file);
+            noteRepository.save(note);
+        });
+
+        // Add file to target note
+        Note targetNote = targetNoteOptional.get();
+        targetNote.getEmbeddedFiles().add(file);
+        noteRepository.save(targetNote);
+
+        return ResponseEntity.ok().build();
+    }
 }

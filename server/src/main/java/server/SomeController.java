@@ -114,6 +114,7 @@ public class SomeController {
         if(noteToUpdate.isEmpty()){return;}
         Note updated = noteToUpdate.get();
         updated.setPosition(updatedNote.getPosition());
+        updated.setText(updatedNote.getText());
         db.save(updated);
     }
 
