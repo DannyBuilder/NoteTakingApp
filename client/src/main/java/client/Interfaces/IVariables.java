@@ -48,6 +48,10 @@ public interface IVariables {
     void setBundle(ResourceBundle bundle);
     Locale getCurrentLocale();
     void setCurrentLocale(Locale currentLocale);
+    long getCurrentCollectionId();
+    String getNameOfCurrentServer();
+    void setNameOfCurrentServer(String name);
+    String readCssForMarkdown();
 
     // Getters and Setters for Notes and Collections
     Note getSelectedNote();

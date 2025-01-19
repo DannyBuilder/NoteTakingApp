@@ -55,6 +55,8 @@ public interface IFxmlController {
 
     void switchToGerman();
 
+    void selectAllNotes();
+
     // Methods related to file management
     void embedFile();
 

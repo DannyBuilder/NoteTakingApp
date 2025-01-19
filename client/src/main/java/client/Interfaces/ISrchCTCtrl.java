@@ -24,5 +24,7 @@ public interface ISrchCTCtrl {
     void loadFXMLWithBundle(Locale locale);
 
     void saveLanguagePreference(Locale locale);
+    String readCssForMarkdown();
+    void saveCssForMarkdown(String css);
 
 }
