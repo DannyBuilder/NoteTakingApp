@@ -1,7 +1,10 @@
 package client;
 
+import client.Interfaces.IEmbedTagsCtrl;
+import client.Interfaces.IVariables;
 import commons.EmbeddedFile;
 import commons.Note;
+import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Worker;
@@ -24,13 +27,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
-public class EmbedTagsCtrl {
+public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
 
-    private Variables var;
+    private IVariables var;
     private NoteService noteService;
 
-    public EmbedTagsCtrl(Variables var, NoteService noteService) {
+    @Inject
+    public EmbedTagsCtrl(IVariables var, NoteService noteService) {
         this.var = var;
         this.noteService = noteService;
     }
@@ -211,7 +215,7 @@ public class EmbedTagsCtrl {
     /**
      * Adds a new ComboBox for selecting tags.
      */
-    void addTagComboBox() {
+    public void addTagComboBox() {
         ComboBox<String> tagComboBox = new ComboBox<>(var.getAllTags());
 //        tagComboBox.setPromptText(bundle.getString("combo.tag.prompt"));  // Localized prompt text
         tagComboBox.setOnAction(event -> handleTagSelection(tagComboBox));
@@ -223,7 +227,7 @@ public class EmbedTagsCtrl {
     /**
      * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
      */
-    void handleTagSelection(ComboBox<String> selectedComboBox) {
+    public void handleTagSelection(ComboBox<String> selectedComboBox) {
         String selectedTag = selectedComboBox.getValue();
         if (selectedTag == null) return;
 
@@ -256,7 +260,7 @@ public class EmbedTagsCtrl {
         applyFilteredNotes(filteredNotes);
     }
 
-    void applyFilteredNotes(ObservableList<Note> filteredNotes) {
+    public void applyFilteredNotes(ObservableList<Note> filteredNotes) {
         var.getNoteContainer().setItems(filteredNotes);
         var.getNoteContainer().refresh();
 
@@ -291,7 +295,7 @@ public class EmbedTagsCtrl {
      * @param text The input text from which tags need to be extracted. Can be null or empty.
      * @return A set of unique tags extracted from the text. Returns an empty set if no tags are found.
      */
-    private Set<String> extractTags(String text) {
+    public Set<String> extractTags(String text) {
         Set<String> tags = new HashSet<>();
         if (text == null || text.isEmpty()) return tags;
 
@@ -304,7 +308,7 @@ public class EmbedTagsCtrl {
         return tags;
     }
 
-    void applyFilters() {
+    public void applyFilters() {
         List<Note> filteredNotes = new ArrayList<>(var.getAllNotes());
 
         if (!var.getSelectedTags().isEmpty()) {
@@ -627,7 +631,7 @@ public class EmbedTagsCtrl {
     }
 
     // Directly updates the WebView content
-    private void refreshWebView(String styledContent) {
+    public  void refreshWebView(String styledContent) {
         loadContentIntoWebView(styledContent);
     }
 
@@ -661,7 +665,7 @@ public class EmbedTagsCtrl {
     }
 
 
-    private void refreshHTMLPreview() {
+    public void refreshHTMLPreview() {
         String styledContent = parseAndReplaceTagsInText(var.markdownToHtml(var.getSelectedNote().getText()));
         var.getHtmlPreview().getEngine().loadContent(styledContent);
     }
