@@ -614,6 +614,13 @@ public class Variables {
         return isMovingFile;
     }
 
+    public String getNameOfCurrentServer(){
+        return this.nameOfCurrentServer;
+    }
+
+    public void setNameOfCurrentServer(String name){
+        this.nameOfCurrentServer = name;
+    }
 
     // Methods
 
