@@ -1,7 +1,10 @@
 package client;
 
+import client.Interfaces.IFxmlController;
+import client.Interfaces.IVariables;
 import commons.*;
 import commons.Collection;
+import jakarta.inject.Inject;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -27,11 +30,12 @@ import org.springframework.util.MultiValueMap;
 import java.io.File;
 import java.util.*;
 
-public class FxmlController {
+public class FxmlController implements IFxmlController {
 
-    private final Variables var;
+    private final IVariables var;
 
-    public FxmlController(Variables variables) {
+    @Inject
+    public FxmlController(IVariables variables) {
         this.var = variables;
     }
 
