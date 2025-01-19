@@ -424,7 +424,18 @@ public class MiscCtrl {
             // Save the HTML content to a file
             saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
         }
-        return htmlContent;
+        return """
+        <html>
+        <head>
+            <style>
+            %s
+            </style>
+        </head>
+        <body>
+            %s
+        </body>
+        </html>
+        """.formatted(var.readCssForMarkdown(), htmlContent);
     }
 
     public void saveHtmlToFile(String htmlContent, Long noteId) {

@@ -18,6 +18,7 @@ public class MainCtrl {
         this.primaryStage = primaryStage;
         this.var = overview.getKey();
         this.overview = new Scene(overview.getValue());
+        this.overview.getStylesheets().add(var.getCurrentMode());
 
         //var.refreshNotes();
         //var.getSelectedNote();
