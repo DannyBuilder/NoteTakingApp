@@ -226,6 +226,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
     /**
      * Handles tag selection and filters the dropdown options for subsequent ComboBoxes.
+     * @param selectedComboBox the current selected bombobox
      */
     public void handleTagSelection(ComboBox<String> selectedComboBox) {
         String selectedTag = selectedComboBox.getValue();

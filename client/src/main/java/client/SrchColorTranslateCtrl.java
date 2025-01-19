@@ -42,6 +42,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
 
     /**
      * Load FXML with the selected resource bundle for localization.
+     * @param locale Takes the current locale
      */
     public void loadFXMLWithBundle(Locale locale) {
         var overview = FXML.load(Variables.class, locale, "client", "scenes", "note.fxml");
@@ -96,6 +97,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
 
     /**
      * Save the selected language in a config file.
+     * @param locale takes the current locale
      */
     public void saveLanguagePreference(Locale locale) {
         try (FileWriter writer = new FileWriter("config.properties")) {
