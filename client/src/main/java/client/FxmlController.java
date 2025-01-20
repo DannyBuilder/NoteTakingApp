@@ -132,7 +132,7 @@ public class FxmlController implements IFxmlController {
 
                     if (selectedCollection != null && selectedNote != null) {
 
-                        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
+                        boolean choice = var.createPopup(var.getBundle().getString("confirm_move_note") + " \"" +
                                 selectedNote.getTitle() + "\"?");
                         if(choice) {
                             List<Note> notesList = selectedCollection.getNotes();
@@ -299,7 +299,7 @@ public class FxmlController implements IFxmlController {
         if (var.getSelectedNote() == null){return;}
         var.getSearchField().setText(temp);
         var.getSearchInAllCheckbox().setSelected(tempBoolean);
-        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
+        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + " \"" +
                 var.getSelectedNote().getTitle() + "\"?");
         if(choice){
             var.getStatusBar().setStyle("-fx-text-fill: red;");
@@ -552,7 +552,7 @@ public class FxmlController implements IFxmlController {
     }
 
     /**
-     * This is ran when the NoteController is initialised.
+     * This is run when the NoteController is initialised.
      * The app is loaded, refreshed and everything is fetched
      */
     public void initialize() {// Load the saved language for the initial state
@@ -574,7 +574,7 @@ public class FxmlController implements IFxmlController {
         var.setRefreshThread(new RefreshThread(this.var));
         var.getRefreshThread().startThread();
 
-        //setupColletionColumn();
+        //setupCollectionColumn();
         var.setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
         var.setupKeybindListener();
