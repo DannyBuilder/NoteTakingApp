@@ -30,6 +30,10 @@ import org.springframework.util.MultiValueMap;
 import java.io.File;
 import java.util.*;
 
+
+import static commons.ServerItem.restTemplate;
+
+
 public class FxmlController implements IFxmlController {
 
     private final IVariables var;
@@ -49,6 +53,13 @@ public class FxmlController implements IFxmlController {
         //Collection[] collections = getAllCollections();
 
         ObservableList<String> UndoItemsListed = FXCollections.observableArrayList();
+        String dataBase = "http://localhost:"+ var.getCurrentPortNumber() +"/undo";
+        UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
+        if(undoActions == null){
+            var.createWarning("No Undo Actions created yet!");
+            return;
+        }
+        var.setUndoList((List.of(undoActions)));
         for(UndoItem undo : var.getUndoList()){
             UndoItemsListed.add(undo.getDescription());
         }
@@ -79,7 +90,15 @@ public class FxmlController implements IFxmlController {
             }
         });
         VBox listUndoItems = new VBox(listOfUndoItems);
+        Button deleteAll = new Button("\uD83D\uDDD1");
+        deleteAll.setOnAction(event -> {
+            String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo/all";
+            var.getRestTemplate().delete(database2, Void.class);
+            popup.close();
+        });
+        listUndoItems.getChildren().add(deleteAll);
         Scene scene = new Scene(listUndoItems, 400, 300);
+
         scene.getStylesheets().add(var.getCurrentMode());
         popup.setScene(scene);
         popup.showAndWait();
@@ -141,14 +160,13 @@ public class FxmlController implements IFxmlController {
                             var.handleRepeatingTitles(repeats, popup);
                             popup.close();
                             UndoItem undoAction = new undoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
+                            String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                            var.getRestTemplate().postForObject(database2, undoAction, Void.class);
                             var.handleMovingNote(selectedCollection);
                             var.getStatusBar().setStyle("-fx-text-fill: #17a2b8;");
                             String statusBar1 = String.format(var.getBundle().getString("movedTo"), selectedNote.getTitle(),selectedCollection.getName());
                             var.getStatusBar().setText(statusBar1 + " →");
                         }
-
-
-
                     }else{
                         var.createWarning("error_note_not_selected");
                     }
@@ -186,8 +204,8 @@ public class FxmlController implements IFxmlController {
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");
-        String statusBar1 = String.format(var.getBundle().getString("movedUp"), selectedNote.getTitle());
-        var.getStatusBar().setText(statusBar1 + " ↑");
+        String statusBar1 = String.format(var.getBundle().getString("movedDown"), selectedNote.getTitle());
+        var.getStatusBar().setText(statusBar1 + " ↓");
         if(currentSelectionIndex == notesSize - 1){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex);
         }else if(currentSelectionIndex >= 0){
@@ -217,8 +235,8 @@ public class FxmlController implements IFxmlController {
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");
-        String statusBar1 = String.format(var.getBundle().getString("movedDown"), selectedNote.getTitle());
-        var.getStatusBar().setText(statusBar1 + " ↓");
+        String statusBar1 = String.format(var.getBundle().getString("movedUp"), selectedNote.getTitle());
+        var.getStatusBar().setText(statusBar1 + " ↑");
         if(currentSelectionIndex == 0){
             var.getNoteContainer().getSelectionModel().select(0);
         }else if(currentSelectionIndex >= 0){
@@ -799,7 +817,8 @@ public class FxmlController implements IFxmlController {
                     // Refresh the embedded files list immediately
                     var.refreshEmbeddedFiles();
                     UndoItem undoAction = new undoAddFile(uploadedFile, var.getSelectedNote().getId()).getUndo();
-                    var.addUndoList(undoAction);
+                    String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                    var.getRestTemplate().postForObject(dataBase, undoAction, Void.class);
                 } else {
                     var.createWarning("error_failed_file_upload");
                 }
@@ -882,6 +901,7 @@ public class FxmlController implements IFxmlController {
         if (var.getSelectedNote() == null) return;
         var.setRenamingFile(true); // Set flag to prevent UI refresh
 
+        String oldName2 = file.getName();
         // Prompt user for a new file name
         TextInputDialog dialog = new TextInputDialog(file.getName());
         dialog.setTitle("Rename File");
@@ -899,7 +919,6 @@ public class FxmlController implements IFxmlController {
                 ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-                    String oldName = file.getName();
                     file.setName(newFileName); // Update the local file object
 
                     // Call the updated renameEntryInDescriptionTextBox
@@ -907,8 +926,9 @@ public class FxmlController implements IFxmlController {
 
                     // Refresh the embedded files list in the UI
                     var.refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoRenameFile(file, oldName, var.getSelectedNote().getId()).getUndo();
-                    var.addUndoList(undoAction);
+                    UndoItem undoAction = new undoRenameFile(file, oldName2, var.getSelectedNote().getId()).getUndo();
+                    String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                    var.getRestTemplate().postForObject(database2, undoAction, Void.class);
                 }
 
             } catch (Exception e) {

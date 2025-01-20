@@ -7,10 +7,7 @@ import jakarta.inject.Inject;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Label;
+import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -21,6 +18,10 @@ import javafx.stage.Stage;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 
 import java.io.File;
@@ -33,8 +34,10 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class MiscCtrl implements IMiscCtrl {
+import static commons.ServerItem.restTemplate;
 
+
+public class MiscCtrl implements IMiscCtrl {
     private IVariables var;
     @Inject
     public MiscCtrl(IVariables var) {
@@ -137,11 +140,60 @@ public class MiscCtrl implements IMiscCtrl {
                 var body = var.getUndoFileDelList().getLast();
                 var.removeLastUndoFileDelList();
                 var.uploadFile((HttpHeaders) headers, (MultiValueMap<String, Object>) body);
-                ;
             }else{
                 createWarning("File deletion could not be undone.\n" +
                         "Deleted files are not stored after the app is closed.");
             }
+        }
+        else if(undoItem.getType().equals("moveCol")){
+
+            String dataBase3 = "http://localhost:"+ var.getCurrentPortNumber() +"/collections/Note/" + selected.getId();
+            String dataBaseDel = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
+                    restTemplate.getForObject(dataBase3, Long.class) + "/notes/" +
+                    selected.getId();
+            String dataBasePost = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
+                    undoItem.getCollectionId() + "/notes/" +
+                    selected.getId();
+            var.getRestTemplate().delete(dataBaseDel);
+            var.getRestTemplate().postForObject(dataBasePost, selected,
+                    Void.class);
+            Note temp = var.getSelectedNote();
+            var.selectCollection("" + undoItem.getCollectionId());
+            var.updateNoteInDatabase(selected);
+            var.refreshNotes();
+        }
+        else if(undoItem.getType().equals("renameFile")){
+            EmbeddedFile file = var.getFileById(undoItem.getFileId());
+            var.setRenamingFile(true); // Set flag to prevent UI refresh
+            try {
+                String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + file.getId() + "/rename";
+                HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
+                ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
+                if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                    file.setName(undoItem.getOldName());
+                    var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
+                    var.refreshEmbeddedFiles();
+                }
+            } catch (Exception e) {
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_rename"), e.getMessage());
+                var.createFormattedWarning(errorMessage);
+            }
+            finally {
+                var.setRenamingFile(false); // Reset flag after renaming is complete
+            }
+        }
+        else if(undoItem.getType().equals("addFile")){
+            if(var.getFileById(undoItem.getFileId()) != null) {
+                var.deleteFile(var.getFileById(undoItem.getFileId()));
+                String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo";
+                var.getRestTemplate().delete(database2, Void.class);
+                var.getRestTemplate().delete(database2, Void.class);
+            }
+        }
+        else if(undoItem.getType().equals("renameNote")){
+            selected.setTitle(undoItem.getOldName());
+            var.updateNoteInDatabase(selected);
+            var.getNoteContainer().refresh();
         }
         var.refreshNotes();
         var.getNoteContainer().getSelectionModel().select(selected.getPosition());
@@ -225,6 +277,9 @@ public class MiscCtrl implements IMiscCtrl {
         }
         else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()){
             var.getCollectionMenu().requestFocus();
+        }
+        else if(event.getCode() == KeyCode.Z && event.isControlDown()){
+            var.resolve();
         }
         else if(event.getCode() == KeyCode.RIGHT &&
                 var.getCollectionSettingsButton().isFocused()){

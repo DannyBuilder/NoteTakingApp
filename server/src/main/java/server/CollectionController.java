@@ -42,6 +42,27 @@ public class CollectionController {
     @JsonView(Views.Public.class)
     public Collection getCollection(@PathVariable Long id) { return cr.findById(id).orElse(null); }
 
+
+    /**
+     * This method is used to get ONE id
+     * @param id id of collection
+     * @return a single collection
+     */
+    @GetMapping("/Note/{id}")
+    @ResponseBody
+    @JsonView(Views.Public.class)
+    public Long getIdInefficient(@PathVariable Long id) {
+        List<Collection> allCollections = cr.findAll();
+        for(Collection col : allCollections){
+            for(Note note : col.getNotes()){
+                if(note.getId() == id){
+                    return col.getId();
+                }
+            }
+        }
+        return null;
+    }
+
     /**
      * This method is used to get all collections form database
      * @return a list of collections

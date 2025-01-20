@@ -4,6 +4,8 @@ import client.Interfaces.IEmbedTagsCtrl;
 import client.Interfaces.IVariables;
 import commons.EmbeddedFile;
 import commons.Note;
+import commons.UndoItem;
+import commons.undoRenameFile;
 import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -474,6 +476,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
      */
     public void renameEntryInDescriptionTextBox(Long fileId, String newName) {
         String currentText = var.getDescriptionTextBox().getText();
+
         String[] lines = currentText.split("\n"); // Split description into lines
         StringBuilder updatedText = new StringBuilder();
 
@@ -486,7 +489,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
                 updatedText.append(line).append("\n"); // Keep other lines unchanged
             }
         }
-
+        ;
         // Update the descriptionTextBox content
         var.getDescriptionTextBox().setText(updatedText.toString().trim());
     }
