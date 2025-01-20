@@ -1,9 +1,12 @@
 package client;
 
+import client.Interfaces.INoteCollectionCtrl;
+import client.Interfaces.IVariables;
 import commons.Collection;
 import commons.Note;
 import commons.UndoItem;
 import commons.undoRenameNote;
+import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -23,11 +26,11 @@ import java.util.List;
 import java.util.MissingResourceException;
 import java.util.regex.Pattern;
 
-public class NoteCollectionCtrl {
+public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
-    private Variables var;
-
-    public NoteCollectionCtrl(Variables var) {
+    private IVariables var;
+    @Inject
+    public NoteCollectionCtrl(IVariables var) {
         this.var = var;
     }
 
@@ -456,7 +459,7 @@ public class NoteCollectionCtrl {
      * @param oldTitle change from oldTitle
      * @param newTitle change to newTitle
      */
-    void updateNoteReferences(String oldTitle, String newTitle) {
+    public void updateNoteReferences(String oldTitle, String newTitle) {
         if (var.getCurrentCollection() == null) {
             return; // No current collection, so nothing to update
         }

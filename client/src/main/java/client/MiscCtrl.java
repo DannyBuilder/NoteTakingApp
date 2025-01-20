@@ -1,6 +1,9 @@
 package client;
 
+import client.Interfaces.IMiscCtrl;
+import client.Interfaces.IVariables;
 import commons.*;
+import jakarta.inject.Inject;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -30,11 +33,11 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class MiscCtrl {
+public class MiscCtrl implements IMiscCtrl {
 
-    private Variables var;
-
-    public MiscCtrl(Variables var) {
+    private IVariables var;
+    @Inject
+    public MiscCtrl(IVariables var) {
         this.var = var;
     }
 
@@ -183,8 +186,8 @@ public class MiscCtrl {
         Optional<ButtonType> result = alert.showAndWait();
     }
 
-    public void setStateFromOldController(Variables oldController) {
-        var.setSelectedNote(oldController.getSelectedNote());
+    public void setStateFromOldController(IVariables oldController) {
+//        var.setSelectedNote(oldController.getSelectedNote());
         var.setCurrentCollection(oldController.getCurrentCollection());
         var.setAllNotes(oldController.getAllNotes());
         var.setDefaultCollection(oldController.getDefaultCollection());
@@ -256,7 +259,7 @@ public class MiscCtrl {
 
     }
 
-    private void tagsKeyboardShortcuts(KeyEvent event) {
+    public void tagsKeyboardShortcuts(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN){
             var.getDescriptionTextBox().requestFocus();
             event.consume();
@@ -280,7 +283,7 @@ public class MiscCtrl {
      * It handles cycling through collections and being able to type and go back to notes.
      * @param event
      */
-    private void keyBoardShortcutsBugs(KeyEvent event) {
+    public void keyBoardShortcutsBugs(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN &&
                 var.getCollectionMenu().isFocused()) {
             var.getSearchField().requestFocus();

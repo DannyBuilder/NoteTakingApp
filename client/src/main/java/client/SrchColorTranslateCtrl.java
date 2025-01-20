@@ -1,10 +1,16 @@
 package client;
 
+import ch.qos.logback.core.joran.sanity.Pair;
+import client.Interfaces.ISrchCTCtrl;
+import client.Interfaces.IVariables;
+import client.scenes.MainCtrl;
 import commons.Note;
+import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.stage.Stage;
 import org.aspectj.weaver.ast.Var;
@@ -12,11 +18,15 @@ import org.aspectj.weaver.ast.Var;
 import java.io.*;
 import java.util.*;
 
-public class SrchColorTranslateCtrl {
+import static client.Main.FXML;
+import static client.Main.INJECTOR;
+import client.Main;
 
-    private Variables var;
+public class SrchColorTranslateCtrl implements ISrchCTCtrl {
 
-    public SrchColorTranslateCtrl(Variables var) {
+    private IVariables var;
+    @Inject
+    public SrchColorTranslateCtrl(IVariables var) {
         this.var = var;
     }
 
@@ -32,32 +42,24 @@ public class SrchColorTranslateCtrl {
 
     /**
      * Load FXML with the selected resource bundle for localization.
+     * @param locale Takes the current locale
      */
-    private void loadFXMLWithBundle(Locale locale) {
-        try {
-            // Load the new bundle and FXML
-            var.setBundle(ResourceBundle.getBundle("languages", locale));
-            var.setCurrentLocale(locale);
+    public void loadFXMLWithBundle(Locale locale) {
+        var overview = FXML.load(Variables.class, locale, "client", "scenes", "note.fxml");
 
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("scenes/note.fxml"), var.getBundle());
-            Parent loadedRoot = loader.load();
+        // Set the loaded controller
+        Variables oldController = INJECTOR.getInstance(Variables.class);
+        Variables newController = overview.getKey();
 
-            // Replace current scene with the localized one
-            Stage stage = (Stage) var.getRootVBox().getScene().getWindow();
-            stage.getScene().setRoot(loadedRoot);
 
-            // Get the controller of the newly loaded FXML
-            Variables newController = loader.getController();
+        var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
+        mainCtrl.innitializeNew(overview);
 
-            // Transfer necessary state to the new controller
-            newController.setStateFromOldController(this.var);
+        // Set the new state from the old controller to the new one
+        newController.setStateFromOldController(oldController);
 
-            // Save language preference
-            saveLanguagePreference(locale);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        // Save the language preference
+        saveLanguagePreference(locale);
     }
 
     /**
@@ -95,8 +97,9 @@ public class SrchColorTranslateCtrl {
 
     /**
      * Save the selected language in a config file.
+     * @param locale takes the current locale
      */
-    private void saveLanguagePreference(Locale locale) {
+    public void saveLanguagePreference(Locale locale) {
         try (FileWriter writer = new FileWriter("config.properties")) {
             Properties props = new Properties();
             props.setProperty("language", locale.toString());
@@ -122,7 +125,7 @@ public class SrchColorTranslateCtrl {
         }
     }
 
-    private boolean checkIfEmpty(){
+    public boolean checkIfEmpty(){
         if(var.getSearchField().getText().isEmpty()){
             var.getSearchInAllCheckbox().setSelected(false);
         }

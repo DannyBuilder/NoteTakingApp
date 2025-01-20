@@ -1,7 +1,9 @@
 package client;
 
 
+import client.Interfaces.IVariables;
 import commons.Note;
+import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -10,7 +12,7 @@ import java.time.LocalTime;
 
 public class RefreshThread {
 
-    private Variables var = null;
+    private IVariables var = null;
     private Thread thread;
     private ObservableList<Note> allNotes = FXCollections.observableArrayList();
 
@@ -18,7 +20,8 @@ public class RefreshThread {
      * This is a constructor for the Thread. It takes a Note Controller
      * @param var the NoteController of the app so all changes are synced to the app
      */
-    public RefreshThread(Variables var) {
+    @Inject
+    public RefreshThread(IVariables var) {
         this.var = var;
     }
 
