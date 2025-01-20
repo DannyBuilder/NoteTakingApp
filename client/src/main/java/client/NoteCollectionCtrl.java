@@ -12,6 +12,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
+import javafx.scene.control.Alert;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -339,6 +340,9 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      * Updates the database and UI in real time as users edit note titles.
      */
     public void setupEditableNotesColumn() {
+
+        final boolean[] isAlertShowing = {false}; // Add this at the class level
+
         var.getNoteContainer().setEditable(true);
 
         var.getNotesColumn().setCellFactory(column -> new TableCell<>() {
@@ -365,9 +369,34 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
                 textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
-                    if (!newValue) {
-                        commitEdit(textField.getText());
-                        var.setIsEditingTitle(false);
+                    if (!newValue) { //lost focus
+                        String editedTitle = textField.getText();
+                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                            if (!isAlertShowing[0]) {
+                                isAlertShowing[0] = true; // Set flag to true
+                                Alert alert = new Alert(Alert.AlertType.WARNING);
+                                alert.setTitle("Invalid Title");
+                                alert.setHeaderText("Special Characters Detected");
+                                alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+
+                                // Show the alert and re-enter editing mode after it's closed
+                                alert.setOnHidden(event -> {
+                                    isAlertShowing[0] = false; // Reset the flag
+                                    Platform.runLater(() -> {
+                                        startEdit();              // Re-enter editing mode
+                                        textField.requestFocus(); // Focus back on the TextField
+                                    });
+                                });
+                                alert.show();
+                            }
+
+
+                            // Revert to the original title if invalid
+                            textField.setText(getItem());
+                        } else {
+                            commitEdit(editedTitle); // Commit the edit if valid
+                            var.setIsEditingTitle(false);
+                        }
                     }
                 });
             }
@@ -394,6 +423,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
             @Override
             public void startEdit() {
+
                 super.startEdit();
                 UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
 
@@ -415,6 +445,31 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
             @Override
             public void commitEdit(String newValue) {
+                String editedTitle = textField.getText();
+                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                    if (!isAlertShowing[0]) {
+                        isAlertShowing[0] = true; // Set flag to true
+                        Alert alert = new Alert(Alert.AlertType.WARNING);
+                        alert.setTitle("Invalid Title");
+                        alert.setHeaderText("Special Characters Detected");
+                        alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+
+                        // Temporarily cancel the edit before showing the alert
+                        cancelEdit();
+                        // Show the alert and re-enter editing mode after it's closed
+                        alert.setOnHidden(event -> {
+                            isAlertShowing[0] = false; // Reset the flag
+                            Platform.runLater(() -> {
+                                startEdit();              // Re-enter editing mode
+                                textField.requestFocus(); // Focus back on the TextField
+                            });
+                        });
+                        alert.show();
+                    }
+
+                    return;
+                }
+
                 newValue = generateNewTitle(newValue);
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
