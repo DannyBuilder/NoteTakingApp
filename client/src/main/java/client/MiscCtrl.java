@@ -149,7 +149,7 @@ public class MiscCtrl implements IMiscCtrl {
 
             String dataBase3 = "http://localhost:"+ var.getCurrentPortNumber() +"/collections/Note/" + selected.getId();
             String dataBaseDel = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
-                    var.restTemplate.getForObject(dataBase3, Long.class) + "/notes/" +
+                    restTemplate.getForObject(dataBase3, Long.class) + "/notes/" +
                     selected.getId();
             String dataBasePost = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
                     undoItem.getCollectionId() + "/notes/" +
@@ -183,10 +183,12 @@ public class MiscCtrl implements IMiscCtrl {
             }
         }
         else if(undoItem.getType().equals("addFile")){
-            var.deleteFile(var.getFileById(undoItem.getFileId()));
-            String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-            var.getRestTemplate().delete(database2, Void.class);
-            var.getRestTemplate().delete(database2, Void.class);
+            if(var.getFileById(undoItem.getFileId()) != null) {
+                var.deleteFile(var.getFileById(undoItem.getFileId()));
+                String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo";
+                var.getRestTemplate().delete(database2, Void.class);
+                var.getRestTemplate().delete(database2, Void.class);
+            }
         }
         else if(undoItem.getType().equals("renameNote")){
             selected.setTitle(undoItem.getOldName());

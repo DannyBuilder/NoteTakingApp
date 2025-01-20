@@ -59,7 +59,7 @@ public class FxmlController implements IFxmlController {
             var.createWarning("No Undo Actions created yet!");
             return;
         }
-        var.undoList = (List.of(undoActions));
+        var.setUndoList((List.of(undoActions)));
         for(UndoItem undo : var.getUndoList()){
             UndoItemsListed.add(undo.getDescription());
         }
