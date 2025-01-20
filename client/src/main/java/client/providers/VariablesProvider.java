@@ -1,6 +1,7 @@
 package client.providers;
 
 import client.*;
+import client.utils.ServerUtils;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 
@@ -15,10 +16,12 @@ public class VariablesProvider implements Provider<Variables> {
     private Provider<SrchColorTranslateCtrl> srch;
     @Inject
     private Provider<MiscCtrl> misc;
+    @Inject
+    private ServerUtils serverUtils;
 
 
     @Override
     public Variables get() {
-        return new Variables(nc.get(),em.get(),fx.get(), srch.get(), misc.get());
+        return new Variables(nc.get(),em.get(),fx.get(), srch.get(), misc.get(), serverUtils);
     }
 }

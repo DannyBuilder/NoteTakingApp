@@ -1,6 +1,7 @@
 package client;
 
 import client.Interfaces.IVariables;
+import client.utils.ServerUtils;
 import commons.Collection;
 import commons.Note;
 import commons.ServerItem;
@@ -90,9 +91,12 @@ public class collectionSceneController{
 
     private String portOfServerInCheck = "8080";
 
+    private ServerUtils server;
+
     @Inject
-    public collectionSceneController(IVariables var) {
+    public collectionSceneController(IVariables var, ServerUtils server) {
         this.var = var;
+        this.server = server;
     }
 
 
@@ -150,6 +154,9 @@ public class collectionSceneController{
     public void setVar(IVariables var) {
         this.var = var;
     }
+    public void setServer(ServerUtils server){
+        this.server = server;
+    }
 
     public void setPort(String port){
         this.portOfServerInCheck = port;
@@ -188,6 +195,7 @@ public class collectionSceneController{
 
         System.out.println(serverItems.getFirst().getName());
         var = INJECTOR.getInstance(Variables.class);
+        server = INJECTOR.getInstance(ServerUtils.class);
         System.out.println(serverItems.getLast().getName());
 
 
@@ -343,8 +351,7 @@ public class collectionSceneController{
                 }
 
                 try {
-                    String database = "http://localhost:" + var.getCurrentPortNumber()+"/collections";
-                    var.getRestTemplate().postForObject(database, selectedCollection, Void.class);
+                    server.postCollections(var.getCurrentPortNumber(), selectedCollection);
                 } catch (Exception e) {
                     printErrorTrace(e);
                 }
@@ -362,8 +369,11 @@ public class collectionSceneController{
 
             if(serverClicked>0){
                 var.getCollectionMenu().setText("default");
+                var.createDefaultCollection();
                 var.setCurrentCollection(var.getDefaultCollection());
                 var.refreshCollections();
+/*                var.setCurrentCollection(var.getDefaultCollection());
+                var.refreshCollections();*/
             }
 
 
@@ -443,10 +453,8 @@ public class collectionSceneController{
             headers.setContentType(MediaType.APPLICATION_JSON);
             HttpEntity<Collection> requestEntity = new HttpEntity<>(c, headers);
 
-            // try posting to check for errors
-            String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections";
             try {
-                var.getRestTemplate().postForObject(dataBase,requestEntity, Void.class);
+                server.postCollectionsEntity(requestEntity, var.getCurrentPortNumber());
             } catch (Exception e) {
                 printErrorTrace(e);
             }
@@ -502,9 +510,8 @@ public class collectionSceneController{
                     var.deleteNote(note);
                 }
 
-                String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + selectedCollection.getId();
                 try {
-                    var.getRestTemplate().delete(dataBase);
+                    server.deleteCollection(var.getCurrentPortNumber(), selectedCollection.getId());
                     System.out.println("Successfully deleted collection with ID: "
                             + var.getCurrentCollection().getId() );
                 }catch (Exception e) {

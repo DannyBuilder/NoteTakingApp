@@ -5,6 +5,7 @@ import client.Interfaces.IVariables;
 import client.NoteCollectionCtrl;
 import client.NoteService;
 import client.Variables;
+import client.utils.ServerUtils;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 
@@ -13,10 +14,12 @@ public class EmbedTagsCtrlProvider implements Provider<EmbedTagsCtrl> {
     private IVariables var;
     @Inject
     private NoteService noteService;
+    @Inject
+    private ServerUtils server;
 
 
     @Override
     public EmbedTagsCtrl get() {
-        return new EmbedTagsCtrl(var, noteService);
+        return new EmbedTagsCtrl(var, noteService, server);
     }
 }

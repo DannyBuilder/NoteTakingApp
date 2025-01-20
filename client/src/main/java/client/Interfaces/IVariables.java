@@ -75,6 +75,7 @@ public interface IVariables {
     void setDefaultCollectionCollectionName(String name);
     void setDefaultCollectionNotes(List<Note> notes);
     void setDefaultCollectionId(long id);
+    void initializeFXML();
     RestTemplate getRestTemplate();
     void setRestTemplate(RestTemplate restTemplate);
     List<UndoItem> getUndoList();

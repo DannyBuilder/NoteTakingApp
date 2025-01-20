@@ -7,6 +7,7 @@ public class ConfigManager {
     private static final Properties properties = new Properties();
     private static boolean loaded = false;
 
+
     /**
      * Loads the config file once. If not found, uses defaults.
      */
