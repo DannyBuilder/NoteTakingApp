@@ -2,6 +2,8 @@ package client;
 
 import commons.EmbeddedFile;
 import commons.Note;
+import commons.UndoItem;
+import commons.undoRenameFile;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Worker;
@@ -468,6 +470,7 @@ public class EmbedTagsCtrl {
      */
     public void renameEntryInDescriptionTextBox(Long fileId, String newName) {
         String currentText = var.getDescriptionTextBox().getText();
+
         String[] lines = currentText.split("\n"); // Split description into lines
         StringBuilder updatedText = new StringBuilder();
 
@@ -480,7 +483,7 @@ public class EmbedTagsCtrl {
                 updatedText.append(line).append("\n"); // Keep other lines unchanged
             }
         }
-
+        ;
         // Update the descriptionTextBox content
         var.getDescriptionTextBox().setText(updatedText.toString().trim());
     }

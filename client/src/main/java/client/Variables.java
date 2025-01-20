@@ -176,6 +176,7 @@ public class Variables {
     // Classes
 
     private NoteCollectionCtrl nc;
+    private KeyBindListener kbl;
     private EmbedTagsCtrl embedctrl;
     private SrchColorTranslateCtrl srchctrl;
     private FxmlController fxmlctr;
@@ -760,6 +761,7 @@ public class Variables {
 
 
         this.nc = new NoteCollectionCtrl(this);
+        this.kbl = new KeyBindListener(this);
         this.embedctrl = new EmbedTagsCtrl(this, this.noteService);
         this.fxmlctr = new FxmlController(this);
         this.srchctrl = new SrchColorTranslateCtrl(this);

@@ -62,4 +62,39 @@ class UndoItemTest {
         UndoItem undoItem = new UndoItem(123L);
         assertNotEquals(undoItem, new Object(), "UndoItem should not be equal to an object of a different class");
     }
+
+    @Test
+    void testUndoTypingNotEquals() {
+        UndoItem undoItem = new undoTyping("oldText", 10, 2).getUndo();
+        UndoItem undoItem2 = new undoTyping("oldText2", 11, 2).getUndo();
+        undoItem2.setId(2L);
+        undoItem.setId(3L);
+        assertNotEquals(undoItem, undoItem2);
+        assertNotEquals(undoItem.getOldName(), undoItem2.getOldName());
+    }
+
+    @Test
+    void testUndoTypingEquals() {
+        UndoItem undoItem = new undoTyping("oldText", 10, 2).getUndo();
+        UndoItem undoItem2 = new undoTyping("oldText", 10, 2).getUndo();
+        assertEquals(undoItem.getOldName(), undoItem2.getOldName());
+        assertEquals(undoItem.getFileId(), undoItem2.getFileId());
+    }
+
+    @Test
+    void testUndoRenameFileEquals() {
+        EmbeddedFile embedded = new EmbeddedFile();
+        embedded.setId(2L);
+        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem2 = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        assertEquals(undoItem.getFileId(), undoItem2.getFileId());
+    }
+
+    @Test
+    void testUndoRenameFileNotEquals() {
+        EmbeddedFile embedded = new EmbeddedFile();
+        embedded.setId(2L);
+        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        assertNotEquals(undoItem, new Object());
+    }
 }

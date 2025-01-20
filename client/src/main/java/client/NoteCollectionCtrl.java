@@ -17,10 +17,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.MissingResourceException;
+import java.util.*;
 import java.util.regex.Pattern;
 
 public class NoteCollectionCtrl {
@@ -152,7 +149,7 @@ public class NoteCollectionCtrl {
             String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo/note/" + id;
             var.getRestTemplate().delete(database2, Void.class);
         } catch (Exception e) {
-            var.getLogger().error("Failed to delete note with ID: {}", id, e);
+            var.getLogger().error("Failed to delete note");
         }
         var.refreshNotes();
     }
@@ -391,9 +388,14 @@ public class NoteCollectionCtrl {
 
             @Override
             public void startEdit() {
+                String tempValue = var.getSelectedNote().getTitle();
+                String newValue = generateNewTitle(tempValue);
+                if(Objects.equals(newValue, tempValue)){
+                    UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
+                    String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
+                    var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+                }
                 super.startEdit();
-                UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
-
                 var.setIsEditingTitle(true);
                 // Set TextField content to the current value
                 textField.setText(getItem());
@@ -413,6 +415,7 @@ public class NoteCollectionCtrl {
             @Override
             public void commitEdit(String newValue) {
                 newValue = generateNewTitle(newValue);
+
                 super.commitEdit(newValue);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
                 if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {

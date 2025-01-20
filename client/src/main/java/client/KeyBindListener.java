@@ -12,6 +12,11 @@ import java.util.regex.Pattern;
 
 public class KeyBindListener {
 
+    private Variables var;
+    public KeyBindListener(Variables var) {
+        this.var = var;
+    }
+
     /**
      * Counts the number of leading spaces on a string
      * @param text a String
@@ -142,6 +147,7 @@ public class KeyBindListener {
 
         KeyCombination keyCombination_Bold = new KeyCodeCombination(KeyCode.B, KeyCombination.CONTROL_DOWN);
         KeyCombination keyCombination_Ital = new KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN);
+        KeyCombination keyCombination_Undo = new KeyCodeCombination(KeyCode.Z, KeyCombination.CONTROL_DOWN);
 
         textArea.setOnKeyPressed(event -> {
             String selectedText = textArea.getSelectedText();
@@ -164,6 +170,10 @@ public class KeyBindListener {
                 textArea.setText(modifiedText);
                 textArea.positionCaret(endIndex + italicisedSection.length() - selectedText.length());
             }
+            //else if (keyCombination_Undo.match(event)) {
+            //    System.out.println("Undo");
+            //    var.resolve();
+            //}
 
         });
 
