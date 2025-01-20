@@ -303,10 +303,11 @@ public class collectionSceneController{
      * Function that checks whether a collection name has already been taken, and if it is; returns true.
      * If it is not taken; false
      * @param name The name of the collection which should be compared with
+     * @param allCollection a list of all collections
      * @return returns true/false
      */
-    private boolean checkForExistingCollectionName(String name){
-        Collection[] allCollections = var.getAllCollections();
+    public boolean checkForExistingCollectionName(String name, Collection[] allCollection){
+        Collection[] allCollections = allCollection;
         for (Collection collection : allCollections) {
             if (collection.getName().equals(name.trim())) {
                 return true;
@@ -336,7 +337,7 @@ public class collectionSceneController{
                 if (newName.isEmpty()) {
                     var.createWarning("error_collection_name_empty");
                     return;
-                } else if (checkForExistingCollectionName(newName)) {
+                } else if (checkForExistingCollectionName(newName, var.getAllCollections())) {
                     var.createWarning("error_collection_already_exists");
                     return;
                 }

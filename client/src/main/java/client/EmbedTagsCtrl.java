@@ -38,6 +38,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         this.var = var;
         this.noteService = noteService;
     }
+    public EmbedTagsCtrl() {}
 
     public void handleNoteLinkClick(String noteTitle) {
         // Find and select the note based on its title
@@ -270,7 +271,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         }
     }
 
-    void resetUnselectedComboBoxes(Set<String> remainingTags) {
+    public void resetUnselectedComboBoxes(Set<String> remainingTags) {
         for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
             if (comboBox.getValue() == null) {
                 // Filter out already selected tags from the dropdown

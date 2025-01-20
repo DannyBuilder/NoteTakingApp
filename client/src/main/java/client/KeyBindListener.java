@@ -17,7 +17,7 @@ public class KeyBindListener {
      * @param text a String
      * @return return the number of leading spaces of the parameter text
      */
-    private int countLeadingSpaces(String text) {
+    public int countLeadingSpaces(String text) {
         int leadingSpaces = 0;
         for (char c : text.toCharArray()) {
             if (c == ' ') {
@@ -34,7 +34,7 @@ public class KeyBindListener {
      * @param text text which might be bolded
      * @return returns true when text is surrounded by double asterixes (**), return false when this is not the case.
      */
-    private static boolean isBolded(String text) {
+    public static boolean isBolded(String text) {
         return text.startsWith("**") && text.endsWith("**");
     }
 
@@ -42,7 +42,7 @@ public class KeyBindListener {
      * @param text text which might be italic
      * @return returns true when text is surrounded by single asterixes (*), returns false when it is bolded or not surrounded by single asterixes.
      */
-    private static boolean isItalic(String text) {
+    public static boolean isItalic(String text) {
         return text.startsWith("*") && text.endsWith("*") && !text.startsWith("**") && !text.endsWith("**");
     }
 
@@ -134,6 +134,7 @@ public class KeyBindListener {
     }
 
 
+    public KeyBindListener(){}
 
     /** Constructor for handling all keybinds when using a textArea
      * @param textArea textArea FXML element the constructor works on
