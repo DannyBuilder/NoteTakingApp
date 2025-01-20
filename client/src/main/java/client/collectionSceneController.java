@@ -1,8 +1,10 @@
 package client;
 
+import client.Interfaces.IVariables;
 import commons.Collection;
 import commons.Note;
 import commons.ServerItem;
+import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -35,7 +37,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
-@Controller
+
 public class collectionSceneController{
 
     @FXML
@@ -78,7 +80,7 @@ public class collectionSceneController{
 
     private Collection selectedCollection;
 
-    private Variables var;
+    private IVariables var;
 
     private Boolean hasUnsavedChanges = false;
 
@@ -88,6 +90,15 @@ public class collectionSceneController{
 
     private String portOfServerInCheck = "8080";
 
+    @Inject
+    public collectionSceneController(IVariables var) {
+        this.var = var;
+    }
+
+
+    public collectionSceneController() {
+
+    }
     private String nameOfCurrentServer = "MainServer";
 
     int serverClicked = 0;
@@ -136,7 +147,7 @@ public class collectionSceneController{
      * This is a manual injector for var. It manually injects the other controller
      * @param var a var that is being used in the other scene
      */
-    public void setVar(Variables var) {
+    public void setVar(IVariables var) {
         this.var = var;
     }
 
