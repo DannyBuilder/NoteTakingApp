@@ -1,1 +1,1 @@
-clientCss/darkMode.css
+clientCss/lightMode.css

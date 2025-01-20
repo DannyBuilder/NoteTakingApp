@@ -1,6 +1,9 @@
 package client;
 
+import client.Interfaces.IMiscCtrl;
+import client.Interfaces.IVariables;
 import commons.*;
+import jakarta.inject.Inject;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -33,11 +36,11 @@ import java.util.regex.Pattern;
 
 import static commons.ServerItem.restTemplate;
 
-public class MiscCtrl {
 
-    private Variables var;
-
-    public MiscCtrl(Variables var) {
+public class MiscCtrl implements IMiscCtrl {
+    private IVariables var;
+    @Inject
+    public MiscCtrl(IVariables var) {
         this.var = var;
     }
 
@@ -233,8 +236,8 @@ public class MiscCtrl {
         Optional<ButtonType> result = alert.showAndWait();
     }
 
-    public void setStateFromOldController(Variables oldController) {
-        var.setSelectedNote(oldController.getSelectedNote());
+    public void setStateFromOldController(IVariables oldController) {
+//        var.setSelectedNote(oldController.getSelectedNote());
         var.setCurrentCollection(oldController.getCurrentCollection());
         var.setAllNotes(oldController.getAllNotes());
         var.setDefaultCollection(oldController.getDefaultCollection());
@@ -309,7 +312,7 @@ public class MiscCtrl {
 
     }
 
-    private void tagsKeyboardShortcuts(KeyEvent event) {
+    public void tagsKeyboardShortcuts(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN){
             var.getDescriptionTextBox().requestFocus();
             event.consume();
@@ -333,7 +336,7 @@ public class MiscCtrl {
      * It handles cycling through collections and being able to type and go back to notes.
      * @param event
      */
-    private void keyBoardShortcutsBugs(KeyEvent event) {
+    public void keyBoardShortcutsBugs(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN &&
                 var.getCollectionMenu().isFocused()) {
             var.getSearchField().requestFocus();
@@ -477,7 +480,18 @@ public class MiscCtrl {
             // Save the HTML content to a file
             saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
         }
-        return htmlContent;
+        return """
+        <html>
+        <head>
+            <style>
+            %s
+            </style>
+        </head>
+        <body>
+            %s
+        </body>
+        </html>
+        """.formatted(var.readCssForMarkdown(), htmlContent);
     }
 
     public void saveHtmlToFile(String htmlContent, Long noteId) {

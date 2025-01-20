@@ -1,14 +1,18 @@
 package client;
 
+import client.Interfaces.INoteCollectionCtrl;
+import client.Interfaces.IVariables;
 import commons.Collection;
 import commons.Note;
 import commons.UndoItem;
 import commons.undoRenameNote;
+import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
+import javafx.scene.control.Alert;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -20,11 +24,11 @@ import org.springframework.http.MediaType;
 import java.util.*;
 import java.util.regex.Pattern;
 
-public class NoteCollectionCtrl {
+public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
-    private Variables var;
-
-    public NoteCollectionCtrl(Variables var) {
+    private IVariables var;
+    @Inject
+    public NoteCollectionCtrl(IVariables var) {
         this.var = var;
     }
 
@@ -333,6 +337,9 @@ public class NoteCollectionCtrl {
      * Updates the database and UI in real time as users edit note titles.
      */
     public void setupEditableNotesColumn() {
+
+        final boolean[] isAlertShowing = {false}; // Add this at the class level
+
         var.getNoteContainer().setEditable(true);
 
         var.getNotesColumn().setCellFactory(column -> new TableCell<>() {
@@ -359,9 +366,34 @@ public class NoteCollectionCtrl {
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
                 textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
-                    if (!newValue) {
-                        commitEdit(textField.getText());
-                        var.setIsEditingTitle(false);
+                    if (!newValue) { //lost focus
+                        String editedTitle = textField.getText();
+                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                            if (!isAlertShowing[0]) {
+                                isAlertShowing[0] = true; // Set flag to true
+                                Alert alert = new Alert(Alert.AlertType.WARNING);
+                                alert.setTitle("Invalid Title");
+                                alert.setHeaderText("Special Characters Detected");
+                                alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+
+                                // Show the alert and re-enter editing mode after it's closed
+                                alert.setOnHidden(event -> {
+                                    isAlertShowing[0] = false; // Reset the flag
+                                    Platform.runLater(() -> {
+                                        startEdit();              // Re-enter editing mode
+                                        textField.requestFocus(); // Focus back on the TextField
+                                    });
+                                });
+                                alert.show();
+                            }
+
+
+                            // Revert to the original title if invalid
+                            textField.setText(getItem());
+                        } else {
+                            commitEdit(editedTitle); // Commit the edit if valid
+                            var.setIsEditingTitle(false);
+                        }
                     }
                 });
             }
@@ -414,6 +446,31 @@ public class NoteCollectionCtrl {
 
             @Override
             public void commitEdit(String newValue) {
+                String editedTitle = textField.getText();
+                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                    if (!isAlertShowing[0]) {
+                        isAlertShowing[0] = true; // Set flag to true
+                        Alert alert = new Alert(Alert.AlertType.WARNING);
+                        alert.setTitle("Invalid Title");
+                        alert.setHeaderText("Special Characters Detected");
+                        alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+
+                        // Temporarily cancel the edit before showing the alert
+                        cancelEdit();
+                        // Show the alert and re-enter editing mode after it's closed
+                        alert.setOnHidden(event -> {
+                            isAlertShowing[0] = false; // Reset the flag
+                            Platform.runLater(() -> {
+                                startEdit();              // Re-enter editing mode
+                                textField.requestFocus(); // Focus back on the TextField
+                            });
+                        });
+                        alert.show();
+                    }
+
+                    return;
+                }
+
                 newValue = generateNewTitle(newValue);
 
                 super.commitEdit(newValue);
@@ -459,7 +516,7 @@ public class NoteCollectionCtrl {
      * @param oldTitle change from oldTitle
      * @param newTitle change to newTitle
      */
-    void updateNoteReferences(String oldTitle, String newTitle) {
+    public void updateNoteReferences(String oldTitle, String newTitle) {
         if (var.getCurrentCollection() == null) {
             return; // No current collection, so nothing to update
         }

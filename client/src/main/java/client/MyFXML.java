@@ -56,6 +56,19 @@ public class MyFXML {
         }
     }
 
+    public <T> Pair<T, Parent> load(Class<T> c, Locale locale, ResourceBundle bundle, String... parts) {
+        try {
+            bundle = ResourceBundle.getBundle("languages", locale);
+            var loader = new FXMLLoader(getLocation(parts), bundle, null, new MyFactory(), StandardCharsets.UTF_8);
+            Parent parent = loader.load();
+            T ctrl = loader.getController();
+
+            return new Pair<>(ctrl, parent);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private URL getLocation(String... parts) {
         var path = Path.of("", parts).toString();
         return MyFXML.class.getClassLoader().getResource(path);

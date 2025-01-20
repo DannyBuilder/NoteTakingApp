@@ -1,7 +1,10 @@
 package client;
 
+import client.Interfaces.IFxmlController;
+import client.Interfaces.IVariables;
 import commons.*;
 import commons.Collection;
+import jakarta.inject.Inject;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -27,13 +30,16 @@ import org.springframework.util.MultiValueMap;
 import java.io.File;
 import java.util.*;
 
+
 import static commons.ServerItem.restTemplate;
 
-public class FxmlController {
 
-    private final Variables var;
+public class FxmlController implements IFxmlController {
 
-    public FxmlController(Variables variables) {
+    private final IVariables var;
+
+    @Inject
+    public FxmlController(IVariables variables) {
         this.var = variables;
     }
 
@@ -145,7 +151,7 @@ public class FxmlController {
 
                     if (selectedCollection != null && selectedNote != null) {
 
-                        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
+                        boolean choice = var.createPopup(var.getBundle().getString("confirm_move_note") + " \"" +
                                 selectedNote.getTitle() + "\"?");
                         if(choice) {
                             List<Note> notesList = selectedCollection.getNotes();
@@ -252,6 +258,9 @@ public class FxmlController {
             csc.setBundleAndLocale(var.getBundle(), var.getCurrentLocale());
             csc.setVar(this.var);
 
+            csc.setPort(var.getCurrentPortNumber());
+            csc.setNameOfServer(var.getNameOfCurrentServer());
+
 
             Stage newStage = new Stage();
             newStage.setTitle("New Scene");
@@ -259,6 +268,7 @@ public class FxmlController {
             newStage.initModality(Modality.APPLICATION_MODAL);
 
             newStage.setResizable(false);
+            newStage.getScene().getStylesheets().add(var.getCurrentMode());
 
             newStage.show();
 
@@ -266,6 +276,8 @@ public class FxmlController {
                 System.out.println("Second scene is closed.");
                 var.getCollectionSettingsButton().setDisable(false);
                 System.out.println(var.getCurrentPortNumber());
+                var.getCollectionMenu().setText("default");
+                refreshNotes();
                 refreshCollections();
             });
 
@@ -305,7 +317,7 @@ public class FxmlController {
         if (var.getSelectedNote() == null){return;}
         var.getSearchField().setText(temp);
         var.getSearchInAllCheckbox().setSelected(tempBoolean);
-        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + "\n\"" +
+        boolean choice = var.createPopup(var.getBundle().getString("confirm_delete_note") + " \"" +
                 var.getSelectedNote().getTitle() + "\"?");
         if(choice){
             var.getStatusBar().setStyle("-fx-text-fill: red;");
@@ -335,6 +347,12 @@ public class FxmlController {
         }
         var.getCollectionMenu().getItems().clear();
 
+        MenuItem allItem = new MenuItem("ALL");
+        allItem.setOnAction(event -> selectAllNotes());
+
+        var.getCollectionMenu().getItems().add(allItem);
+
+
         List<Collection> collections = Arrays.stream(var.getAllCollections()).toList();
 
         for(Collection c : collections){
@@ -345,6 +363,35 @@ public class FxmlController {
         }
         System.out.println(var.getCurrentCollection().getId());
         refreshNotes();
+    }
+
+    /**
+     * This method handles clicking a ALL option in Collection menu,
+     * it gets all notes from DB and sets current collection to All collection
+     * with ID 0, which cannot be created automatically by DB.
+     * It also disables button for adding/ deleting/ moving a note
+     */
+    public void selectAllNotes(){
+        Note[] notes = var.getNotesDB();
+        Collection collection = new Collection();
+        collection.setName("All");
+        collection.setNotes(List.of(notes));
+        collection.setId(0L);
+        var.setCurrentCollection(collection);
+        var.setCurrentCollectionId(collection.getId());
+        var.getCollectionMenu().setText("All");
+
+        var.getNewNoteButton().setDisable(true);
+        var.getClickDelNote().setDisable(true);
+        var.getArrowRight().setDisable(true);
+
+        var.setMarkDownTutorial("tutorial");
+        var.getStatusBar().setStyle("-fx-text-fill: purple;");
+        String statusBar1 = String.format(var.getBundle().getString("switchTo"), var.getCurrentCollection().getName());
+        var.getStatusBar().setText(statusBar1);
+
+        refreshNotes();
+        var.initializeTags();
     }
 
 
@@ -368,6 +415,10 @@ public class FxmlController {
         var.getStatusBar().setStyle("-fx-text-fill: purple;");
         String statusBar1 = String.format(var.getBundle().getString("switchTo"), var.getCurrentCollection().getName());
         var.getStatusBar().setText(statusBar1);
+
+        var.getNewNoteButton().setDisable(false);
+        var.getClickDelNote().setDisable(false);
+        var.getArrowRight().setDisable(false);
     }
 
     /**
@@ -441,8 +492,12 @@ public class FxmlController {
         } else {
             // collectionColumn.setVisible(true);
         }
-        //System.out.println("Notes refreshed");
-        var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
+        if(var.getCurrentCollectionId() > 0){
+            var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
+        }
+        else{
+            var.setAllNotes( FXCollections.observableArrayList(var.getNotesDB()));
+        }
 
         List<Note> noteList;
         if (!var.getSelectedTags().isEmpty()) {
@@ -515,7 +570,7 @@ public class FxmlController {
     }
 
     /**
-     * This is ran when the NoteController is initialised.
+     * This is run when the NoteController is initialised.
      * The app is loaded, refreshed and everything is fetched
      */
     public void initialize() {// Load the saved language for the initial state
@@ -537,7 +592,7 @@ public class FxmlController {
         var.setRefreshThread(new RefreshThread(this.var));
         var.getRefreshThread().startThread();
 
-        //setupColletionColumn();
+        //setupCollectionColumn();
         var.setupEditableNotesColumn(); // Call the method to set up the editable column
         refreshNotes();
         var.setupKeybindListener();

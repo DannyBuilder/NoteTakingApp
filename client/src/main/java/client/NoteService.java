@@ -2,6 +2,7 @@ package client;
 
 import commons.Note;
 
+import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import org.jvnet.hk2.annotations.Service;
@@ -16,8 +17,10 @@ import java.util.ResourceBundle;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Service
 public class NoteService {
+    @Inject
+    public NoteService() {
+    }
 
     /**
      * Filters notes based on the search query.

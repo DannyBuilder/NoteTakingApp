@@ -1,12 +1,14 @@
 package client;
 
+import client.Interfaces.IVariables;
+import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
 
 public class WebBridgeImpl {
-    private final Variables controller;
-
-    public WebBridgeImpl(Variables controller) {
+    private final IVariables controller;
+    @Inject
+    public WebBridgeImpl(IVariables controller) {
         this.controller = controller;
     }
 

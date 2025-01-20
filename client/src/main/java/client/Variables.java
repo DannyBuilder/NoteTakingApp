@@ -1,9 +1,12 @@
 package client;
 
+import client.Interfaces.*;
 import commons.Collection;
 import commons.EmbeddedFile;
 import commons.Note;
 import commons.UndoItem;
+import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -17,16 +20,19 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 
-
+import javax.naming.directory.SearchControls;
 import java.io.File;
 import java.net.http.HttpHeaders;
 import java.util.*;
 
-public class Variables {
+import static client.Main.INJECTOR;
+
+public class Variables implements IVariables {
 
     @FXML
     private VBox rootVBox;
@@ -103,6 +109,8 @@ public class Variables {
     @FXML
     private Button collectionSettingsButton;
 
+    private String nameOfCurrentServer = "MainServer";
+
     @FXML
     private Button toggleFilesButton;
 
@@ -175,16 +183,29 @@ public class Variables {
 
     // Classes
 
-    private NoteCollectionCtrl nc;
-    private KeyBindListener kbl;
-    private EmbedTagsCtrl embedctrl;
-    private SrchColorTranslateCtrl srchctrl;
-    private FxmlController fxmlctr;
-    private MiscCtrl miscCtrl;
+    private INoteCollectionCtrl nc;
+    private IEmbedTagsCtrl embedctrl;
+    private ISrchCTCtrl srchctrl;
+    private IFxmlController fxmlctr;
+    private IMiscCtrl miscCtrl;
+
+    @Inject
+    public Variables(INoteCollectionCtrl ncProvider,
+                     IEmbedTagsCtrl embedctrl,IFxmlController fxmlctr,
+                     ISrchCTCtrl srchctrl, IMiscCtrl miscCtrl
+                     ) {
+
+        this.nc = ncProvider;
+        this.embedctrl = embedctrl;
+        this.fxmlctr = fxmlctr;
+        this.srchctrl = srchctrl;
+        this.miscCtrl = miscCtrl;
+    }
 
     public Variables(){
-
     }
+
+
 
 
     // bundles
@@ -287,6 +308,8 @@ public class Variables {
     public Collection getCurrentCollection() {return currentCollection;}
 
     public void setCurrentCollectionId(long id) {this.currentCollection.setId(id);}
+
+    public long getCurrentCollectionId(){return this.currentCollection.getId();}
 
     public void setCurrentCollection(Collection currentCollection) {this.currentCollection = currentCollection;}
 
@@ -611,6 +634,13 @@ public class Variables {
         return isMovingFile;
     }
 
+    public String getNameOfCurrentServer(){
+        return this.nameOfCurrentServer;
+    }
+
+    public void setNameOfCurrentServer(String name){
+        this.nameOfCurrentServer = name;
+    }
 
     // Methods
 
@@ -759,19 +789,12 @@ public class Variables {
 
         System.out.println("Initialised...");
 
-
-        this.nc = new NoteCollectionCtrl(this);
-        this.kbl = new KeyBindListener(this);
-        this.embedctrl = new EmbedTagsCtrl(this, this.noteService);
-        this.fxmlctr = new FxmlController(this);
-        this.srchctrl = new SrchColorTranslateCtrl(this);
-        this.miscCtrl = new MiscCtrl(this);
-
         fxmlctr.initialize();
+
     }
 
     @FXML
-    private void clearAllTags() {
+    public void clearAllTags() {
         fxmlctr.clearAllTags();
     }
 
@@ -790,6 +813,7 @@ public class Variables {
         fxmlctr.handleMoveFile(file);
     }
 
+
     @FXML
     public void renameFile(EmbeddedFile file) {
         fxmlctr.renameFile(file);
@@ -799,6 +823,7 @@ public class Variables {
     public void moveFileToAnotherNote(Long fileId, Long targetNoteId) {
         embedctrl.moveFileToAnotherNote(fileId, targetNoteId);
     }
+
 
     @FXML
     public void initializeColors(){
@@ -1008,10 +1033,10 @@ public class Variables {
     }
 
     /**
-     * @see MiscCtrl#setStateFromOldController(Variables)
+     * @see MiscCtrl#(Variables)
      * @param var Variables controller
      */
-    public void setStateFromOldController(Variables var) {
+    public void setStateFromOldController(IVariables var) {
         miscCtrl.setStateFromOldController(var);
     }
 
@@ -1083,6 +1108,13 @@ public class Variables {
     }
 
     /**
+     * Return a CSS from main.css file
+     * @return String
+     */
+    public String readCssForMarkdown(){return srchctrl.readCssForMarkdown();
+    }
+
+    /**
      * @see EmbedTagsCtrl#renameEntryInDescriptionTextBox(Long, String)
      * @param id Id of the file to be changed
      * @param name name to be changed to
@@ -1102,6 +1134,7 @@ public class Variables {
     public void addEntryToTargetNoteDescription(Note targetNote, EmbeddedFile file) {
         embedctrl.addEntryToTargetNoteDescription(targetNote, file);
     }
+
 
     /**
      * @see NoteCollectionCtrl#generateNewName(String)
@@ -1167,4 +1200,8 @@ public class Variables {
     public void replaceNoteReference(String oldReference, String newReference) {
         embedctrl.replaceNoteReference(oldReference, newReference);
     }
+    public Stage currentStage(){
+        return (Stage) rootVBox.getScene().getWindow();
+    }
+
 }

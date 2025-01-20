@@ -15,6 +15,11 @@
  */
 package client;
 
+import client.Interfaces.*;
+import client.providers.EmbedTagsCtrlProvider;
+import client.providers.FxmlControllerProvider;
+import client.providers.MiscCtrlProvider;
+import client.providers.NoteCollectionProvider;
 import com.google.inject.Binder;
 import com.google.inject.Module;
 import com.google.inject.Scopes;
@@ -30,5 +35,20 @@ public class MyModule implements Module {
         binder.bind(MainCtrl.class).in(Scopes.SINGLETON);
         binder.bind(AddQuoteCtrl.class).in(Scopes.SINGLETON);
         binder.bind(QuoteOverviewCtrl.class).in(Scopes.SINGLETON);
+
+        binder.bind(NoteService.class).in(Scopes.SINGLETON);
+        binder.bind(collectionSceneController.class).in(Scopes.SINGLETON);
+        binder.bind(IMiscCtrl.class).to(MiscCtrl.class);
+        binder.bind(INoteCollectionCtrl.class).to(NoteCollectionCtrl.class);
+        binder.bind(IVariables.class).to(Variables.class);
+        binder.bind(IEmbedTagsCtrl.class).to(EmbedTagsCtrl.class);
+        binder.bind(IFxmlController.class).to(FxmlController.class);
+        binder.bind(ISrchCTCtrl.class).to(SrchColorTranslateCtrl.class);
+        binder.bind(FxmlController.class).toProvider(FxmlControllerProvider.class).in(Scopes.SINGLETON);
+        binder.bind(MiscCtrl.class).toProvider(MiscCtrlProvider.class).in(Scopes.SINGLETON);
+        binder.bind(NoteCollectionCtrl.class).toProvider(NoteCollectionProvider.class).in(Scopes.SINGLETON);
+        binder.bind(EmbedTagsCtrl.class).toProvider(EmbedTagsCtrlProvider.class).in(Scopes.SINGLETON);
+        binder.bind(Variables.class).in(Scopes.SINGLETON);
+
     }
 }
