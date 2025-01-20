@@ -303,6 +303,7 @@ public class collectionSceneController{
      * Function that checks whether a collection name has already been taken, and if it is; returns true.
      * If it is not taken; false
      * @param name The name of the collection which should be compared with
+     * @param allCollection a list of all collections
      * @return returns true/false
      */
     public boolean checkForExistingCollectionName(String name, Collection[] allCollection){
