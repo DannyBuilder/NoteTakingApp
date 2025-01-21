@@ -23,7 +23,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 
-import java.net.http.HttpHeaders;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -362,7 +364,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
      * @param headers headers
      * @param body body
      */
-    public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){ /*
+    public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){
         try{
             String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + var.getSelectedNote().getId();
 
@@ -388,7 +390,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         }
         catch (Exception e) {
             var.createWarning("Failed to upload file: " + e.getMessage());
-        } */
+        }
     }
 
     /**

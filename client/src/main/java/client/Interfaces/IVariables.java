@@ -19,7 +19,7 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
-import java.net.http.HttpHeaders;
+import org.springframework.http.*;
 
 import java.io.File;
 import java.util.*;
@@ -40,6 +40,7 @@ public interface IVariables {
     List<Object> getUndoFileDelList();
     void addUndoFileDelList(Object o);
     void removeLastUndoFileDelList();
+    void removeFirstUndoFileDelList();
     void addNoteToCurrentCollection(Note note);
     void setLanguageMenu(MenuButton languageMenu);
     Label getFilterText();
