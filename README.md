@@ -71,11 +71,11 @@ You can clear tags using only the keyboard. Navigate to the first dropdown tag m
 - 🗑 Deletes the selected note
 - ⮝ Moves the selected note a position up (to prioritize more important notes)
 - ⮟ Moves the selected note a position down (to move notes which are not that important to the bottom)
-- ⎌ Opens a popup with all of the last operations. Double clicking on an ottion will undo it
+- ⎌ Opens a popup with all of the last operations. Double clicking on an option will undo all actions above it and the selected action. The trash bin button that appears in this menu can be used to delete all previous operations. Up to 30 operations are stored and this feature supports 7 undo action types
 - ⮫ Opens a scene with all of the collections. Double clicking a collection will move the selected note to the selected collection
 - 📎 Lets you attach files
+- 📂 Opens / Closes a menu with all files in the selected note. They can be renamed, deleted or moved to a different note from here
 - 🎨 Lets you change the color layout of the file
-
 - Double clicking on a note allows you to rename it
 
 ### Collections scene
@@ -118,7 +118,7 @@ We have implemented 20+ warnings/errors, some harder to get than others but they
 Some Examples are: 
 - Trying to clear tags when there are none.
 - Trying to add notes while you are filtering by tag
-- Trying to delete/Move to a different without having selected a note
+- Trying to delete/Move to a different collection without having selected a note
 - Trying to move notes up and down while searching
 - Much more
 
@@ -126,7 +126,7 @@ We have implemented a lot of informational popups:
 
 - a status bar on top of the note that presents colored text when you create/delete/move up down to the other collection a note and when you swith a colelction
 - When you replace a reference it gives you an information popup
-- some more infomraitonal popups
+- some more informational popups
 
 We have also implemented confirmation popups:
 
