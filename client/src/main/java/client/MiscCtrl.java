@@ -2,6 +2,7 @@ package client;
 
 import client.Interfaces.IMiscCtrl;
 import client.Interfaces.IVariables;
+import client.utils.ServerUtils;
 import commons.*;
 import jakarta.inject.Inject;
 import javafx.collections.ObservableList;
@@ -39,9 +40,11 @@ import static commons.ServerItem.restTemplate;
 
 public class MiscCtrl implements IMiscCtrl {
     private IVariables var;
+    private ServerUtils server;
     @Inject
-    public MiscCtrl(IVariables var) {
+    public MiscCtrl(IVariables var, ServerUtils server) {
         this.var = var;
+        this.server = server;
     }
 
     /**
@@ -100,8 +103,9 @@ public class MiscCtrl implements IMiscCtrl {
      * @return check for whether the method was resolved as expected
      */
     public boolean resolve(){
-        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-        UndoItem[] undoActions = (var.getRestTemplate().getForObject(dataBase, UndoItem[].class));
+
+        UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
+
         if(undoActions == null || undoActions.length == 0){
             return false;
         }
@@ -147,16 +151,7 @@ public class MiscCtrl implements IMiscCtrl {
         }
         else if(undoItem.getType().equals("moveCol")){
 
-            String dataBase3 = "http://localhost:"+ var.getCurrentPortNumber() +"/collections/Note/" + selected.getId();
-            String dataBaseDel = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
-                    restTemplate.getForObject(dataBase3, Long.class) + "/notes/" +
-                    selected.getId();
-            String dataBasePost = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
-                    undoItem.getCollectionId() + "/notes/" +
-                    selected.getId();
-            var.getRestTemplate().delete(dataBaseDel);
-            var.getRestTemplate().postForObject(dataBasePost, selected,
-                    Void.class);
+            server.resolveMove(var.getCurrentPortNumber(), selected, undoItem.getCollectionId());
             Note temp = var.getSelectedNote();
             var.selectCollection("" + undoItem.getCollectionId());
             var.updateNoteInDatabase(selected);
@@ -166,9 +161,7 @@ public class MiscCtrl implements IMiscCtrl {
             EmbeddedFile file = var.getFileById(undoItem.getFileId());
             var.setRenamingFile(true); // Set flag to prevent UI refresh
             try {
-                String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + file.getId() + "/rename";
-                HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
-                ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
+                ResponseEntity<EmbeddedFile> response = server.renameFile(var.getCurrentPortNumber(), file.getId(), undoItem.getOldName());
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     file.setName(undoItem.getOldName());
                     var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
@@ -185,9 +178,7 @@ public class MiscCtrl implements IMiscCtrl {
         else if(undoItem.getType().equals("addFile")){
             if(var.getFileById(undoItem.getFileId()) != null) {
                 var.deleteFile(var.getFileById(undoItem.getFileId()));
-                String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo";
-                var.getRestTemplate().delete(database2, Void.class);
-                var.getRestTemplate().delete(database2, Void.class);
+                server.deleteFile(var.getCurrentPortNumber());
             }
         }
         else if(undoItem.getType().equals("renameNote")){
@@ -197,8 +188,7 @@ public class MiscCtrl implements IMiscCtrl {
         }
         var.refreshNotes();
         var.getNoteContainer().getSelectionModel().select(selected.getPosition());
-        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-        var.getRestTemplate().delete(database2, Void.class);
+        server.deleteUndoItem(var.getCurrentPortNumber());
         return true;
     }
 

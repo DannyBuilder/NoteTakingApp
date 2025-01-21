@@ -24,6 +24,7 @@ public class MainCtrl {
         //var.getSelectedNote();
         showOverview();
         primaryStage.show();
+        var.initializeFXML();
     }
 
     public void innitializeNew(Pair<Variables, Parent> overview){
@@ -43,15 +44,10 @@ public class MainCtrl {
 
         // Show the updated primary stage (if needed)
         primaryStage.show();
+        var.initializeFXML();
     }
     public void showOverview() {
-        primaryStage.setTitle("Quotes: Overview");
+        primaryStage.setTitle("NetNote");
         primaryStage.setScene(overview);
-    }
-
-    public void showAdd() {
-        primaryStage.setTitle("Quotes: Adding Quote");
-        primaryStage.setScene(add);
-        add.setOnKeyPressed(e -> addCtrl.keyPressed(e));
     }
 }

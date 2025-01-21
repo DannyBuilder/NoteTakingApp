@@ -12,11 +12,6 @@ import java.util.regex.Pattern;
 
 public class KeyBindListener {
 
-    private Variables var;
-    public KeyBindListener(Variables var) {
-        this.var = var;
-    }
-
     /**
      * Counts the number of leading spaces on a string
      * @param text a String

@@ -1,6 +1,7 @@
 package client;
 
 import client.Interfaces.*;
+import client.utils.ServerUtils;
 import commons.Collection;
 import commons.EmbeddedFile;
 import commons.Note;
@@ -188,11 +189,12 @@ public class Variables implements IVariables {
     private ISrchCTCtrl srchctrl;
     private IFxmlController fxmlctr;
     private IMiscCtrl miscCtrl;
+    private ServerUtils server;
 
     @Inject
     public Variables(INoteCollectionCtrl ncProvider,
                      IEmbedTagsCtrl embedctrl,IFxmlController fxmlctr,
-                     ISrchCTCtrl srchctrl, IMiscCtrl miscCtrl
+                     ISrchCTCtrl srchctrl, IMiscCtrl miscCtrl, ServerUtils server
                      ) {
 
         this.nc = ncProvider;
@@ -200,15 +202,13 @@ public class Variables implements IVariables {
         this.fxmlctr = fxmlctr;
         this.srchctrl = srchctrl;
         this.miscCtrl = miscCtrl;
+        this.server = server;
     }
 
     public Variables(){
     }
 
 
-
-
-    // bundles
 
     public HBox getTagContainer(){
         return tagContainer;
@@ -478,6 +478,10 @@ public class Variables implements IVariables {
         isEditing = editing;
     }
 
+    public void initializeFXML(){
+        fxmlctr.initialize();
+    }
+
     // Getters for Colors
 
     public String getDarkMode() {
@@ -649,13 +653,7 @@ public class Variables implements IVariables {
      * @return an arrayList of collections that are in the database
      */
     public Collection[] getAllCollections(){
-        if (currentPortNumber != null){
-            String dataBase = "http://localhost:"+currentPortNumber+"/collections";
-            return restTemplate.getForObject(dataBase, Collection[].class);
-        } else {
-            String dataBase = "http://localhost:8080/collections";
-            return restTemplate.getForObject(dataBase, Collection[].class);
-        }
+        return server.getAllCollection(currentPortNumber);
     }
 
     /**
@@ -663,8 +661,7 @@ public class Variables implements IVariables {
      * @return an array of titles of all the notes
      */
     public Note[] getNotesDB(){
-        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
-        return restTemplate.getForObject(dataBase, Note[].class);
+        return server.getNotesDB(currentPortNumber);
     }
 
     /**
@@ -672,12 +669,7 @@ public class Variables implements IVariables {
      * @return an array of titles of all the notes in the current collection
      */
     public Note[] getNotesCollection(){
-        String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + currentCollection.getId() + "/notes";
-        if (currentCollection != null && currentCollection.getId() != 0){
-            return restTemplate.getForObject(dataBase, Note[].class);
-        }
-        System.out.println("NAME: " + currentCollection.getName());
-        return restTemplate.getForObject("http://localhost:"+currentPortNumber+"/collections/1/notes", Note[].class);
+        return server.getNotesCollection(currentPortNumber, currentCollection);
     }
 
     /**
@@ -687,13 +679,11 @@ public class Variables implements IVariables {
      */
     public void saveNoteToDatabase(){
         selectedNote.setText(descriptionTextBox.getText());
-        String dataBase = "http://localhost:"+currentPortNumber+"/notes";
-        restTemplate.postForObject(dataBase, selectedNote, Void.class);
+        server.saveNoteToDatabase(currentPortNumber, selectedNote);
     }
 
     public Note[] getNotesFromCollectionsDatabase() {
-        String database = "http://localhost:"+currentPortNumber+"/collections" + "/" + currentCollection.getId() + "/notes";
-        return restTemplate.getForObject(database, Note[].class);
+        return server.getNotesFromCollectionDatabase(currentPortNumber, currentCollection);
     }
 
     /**
@@ -789,7 +779,6 @@ public class Variables implements IVariables {
 
         System.out.println("Initialised...");
 
-        fxmlctr.initialize();
 
     }
 

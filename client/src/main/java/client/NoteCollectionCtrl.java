@@ -2,6 +2,7 @@ package client;
 
 import client.Interfaces.INoteCollectionCtrl;
 import client.Interfaces.IVariables;
+import client.utils.ServerUtils;
 import commons.Collection;
 import commons.Note;
 import commons.UndoItem;
@@ -27,9 +28,11 @@ import java.util.regex.Pattern;
 public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
     private IVariables var;
+    private ServerUtils server;
     @Inject
-    public NoteCollectionCtrl(IVariables var) {
+    public NoteCollectionCtrl(IVariables var, ServerUtils server) {
         this.var = var;
+        this.server = server;
     }
 
     /**
@@ -54,15 +57,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      * @param selectedCollection collection that was selected
      */
     public void handleMovingNote(Collection selectedCollection) {
-        String dataBaseDel = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
-                var.getCurrentCollection().getId() + "/notes/" +
-                var.getSelectedNote().getId();
-        String dataBasePost = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" +
-                selectedCollection.getId() + "/notes/" +
-                var.getSelectedNote().getId();
-        var.getRestTemplate().delete(dataBaseDel);
-        var.getRestTemplate().postForObject(dataBasePost, var.getSelectedNote(),
-                Void.class);
+        server.handleMovingNote(var.getCurrentPortNumber(), var.getCurrentCollection(), var.getSelectedNote(), selectedCollection);
+
         Note temp = var.getSelectedNote();
         var.selectCollection(selectedCollection.getId().toString());
         temp.setTitle(generateNewTitle(temp.getTitle()));
@@ -85,12 +81,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      * in a collection and pushes them to the database
      */
     public void updatePosition() {
-        String dataBaseUrl = "http://localhost:" + var.getCurrentPortNumber() + "/notes";
-        ObservableList<Note> notes = var.getNoteContainer().getItems();
-        for (int i = 0; i < notes.size(); i++) {
-            notes.get(i).setPosition(i);
-            var.getRestTemplate().put(dataBaseUrl + "/" + notes.get(i).getId(), notes.get(i));
-        }
+        server.updatePosition(var.getCurrentPortNumber(), var.getNoteContainer().getItems());
     }
 
     /**
@@ -144,17 +135,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
         var.removeNoteFromCurrentCollection(note); // fixes an important problem
 
-        String dataBaseNoteDelete = "http://localhost:" + var.getCurrentPortNumber() + "/collections/" + var.getCurrentCollection().getId() + "/notes/" + id;
-        String database = "http://localhost:" + var.getCurrentPortNumber() + "/notes/" + id;
-        try {
-            var.getRestTemplate().delete(dataBaseNoteDelete);
-            var.getRestTemplate().delete(database);
-            System.out.println("Successfully deleted note with ID: " + id);
-            String database2 = "http://localhost:" + var.getCurrentPortNumber() + "/undo/note/" + id;
-            var.getRestTemplate().delete(database2, Void.class);
-        } catch (Exception e) {
-            var.getLogger().error("Failed to delete note");
-        }
+        server.deleteNote(id, var.getCurrentPortNumber(), var.getCurrentCollection(), var.getLogger());
         var.refreshNotes();
     }
 
@@ -282,8 +263,10 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      */
     public void createDefaultCollection() {
         Collection[] collections = var.getAllCollections();
+        int x = 0;
         if (collections.length == 0) {
             var.setDefaultCollection(new Collection());
+            System.out.println(var.getDefaultCollectionName());
             var.setDefaultCollectionCollectionName(var.getDefaultCollectionName()); // might cause a problem with default collections?
 
             Note[] notesDB = var.getNotesDB();
@@ -293,16 +276,14 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
             List<Note> allNoteList = Arrays.stream(notesDB).toList();
             var.setDefaultCollectionNotes(allNoteList);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<Collection> requestEntity = new HttpEntity<>(var.getDefaultCollection(), headers);
-
-            String database = "http://localhost:" + var.getCurrentPortNumber() + "/collections";
-            var.getRestTemplate().postForObject(database, requestEntity, Void.class);
-            var.setDefaultCollectionId((long) 1);
+            server.createDefault(var.getDefaultCollection(), var.getCurrentPortNumber());
+            Collection[] collections1 = var.getAllCollections();
+            var.setDefaultCollectionId(collections1[0].getId());
+            var.setDefaultCollection(collections1[0]);
+            var.setCurrentCollection(collections1[0]);
         } else {
             for (Collection c : collections) {
-                if (c.getId() == 1) {
+                if (c.getName().equals("default")) {
                     var.setDefaultCollection(c);
                 }
             }
@@ -323,13 +304,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      * @return the Note fetched
      */
     public Note getNoteById(Long id) {
-        try {
-            String url = "http://localhost:" + var.getCurrentPortNumber() + "/notes/" + id;
-            return var.getRestTemplate().getForObject(url, Note.class);
-        } catch (Exception e) {
-            System.err.println("Failed to fetch note with ID: " + id);
-            return null;
-        }
+        return server.getNoteById(id, var.getCurrentPortNumber());
     }
 
     /**
@@ -424,8 +399,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 String newValue = generateNewTitle(tempValue);
                 if(Objects.equals(newValue, tempValue)){
                     UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
-                    String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                    var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+                    server.startEdit(undoAction, var.getCurrentPortNumber());
                 }
                 super.startEdit();
                 var.setIsEditingTitle(true);
@@ -538,14 +512,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
     }
 
     public void updateNoteInDatabase(Note note) {
-        String dataBase = "http://localhost:" + var.getCurrentPortNumber() + "/notes";
-        try {
-            var.getRestTemplate().postForObject(dataBase, note, Void.class);
-            System.out.println("Updated note with ID: " + note.getId());
-
-        } catch (Exception e) {
-            var.getLogger().error("Failed to update note with ID: {}", note.getId(), e);
-        }
+        server.updateNoteInDatabase(note, var.getCurrentPortNumber(), var.getLogger());
     }
 
     /**

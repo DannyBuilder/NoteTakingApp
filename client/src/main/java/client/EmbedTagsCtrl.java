@@ -2,6 +2,7 @@ package client;
 
 import client.Interfaces.IEmbedTagsCtrl;
 import client.Interfaces.IVariables;
+import client.utils.ServerUtils;
 import commons.EmbeddedFile;
 import commons.Note;
 import commons.UndoItem;
@@ -34,11 +35,13 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
     private IVariables var;
     private NoteService noteService;
+    private ServerUtils server;
 
     @Inject
-    public EmbedTagsCtrl(IVariables var, NoteService noteService) {
+    public EmbedTagsCtrl(IVariables var, NoteService noteService, ServerUtils server) {
         this.var = var;
         this.noteService = noteService;
+        this.server = server;
     }
     public EmbedTagsCtrl() {}
 
@@ -265,11 +268,23 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
     }
 
     public void applyFilteredNotes(ObservableList<Note> filteredNotes) {
+        Note oldSelection = var.getSelectedNote();
         var.getNoteContainer().setItems(filteredNotes);
         var.getNoteContainer().refresh();
+        if(var.getNoteContainer().getItems().contains(oldSelection)) {
+            var.setSelectedNote(oldSelection);
+            var.getNoteContainer().getSelectionModel().select(oldSelection);
+        }
+        else if (var.getNoteContainer().getItems().size() > 0){
+            var.setSelectedNote(var.getNoteContainer().getItems().get(0));
+            var.getNoteContainer().getSelectionModel().select(var.getNoteContainer().getItems().get(0));
+        }
+        else{
+
+        }
 
         if (filteredNotes.isEmpty()) {
-            var.showNonBlockingWarning("No notes match the selected tags.");
+            //var.showNonBlockingWarning("No notes match the selected tags.");
         }
     }
 
@@ -328,7 +343,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         var.getNoteContainer().refresh();
 
         if (filteredNotes.isEmpty()) {
-            var.showNonBlockingWarning("No notes match the selected tags.");
+            //var.showNonBlockingWarning("No notes match the selected tags.");
         }
     }
 
@@ -338,13 +353,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
      * @return the EmbeddedFile object for the given ID, or null if an error occurs
      */
     public EmbeddedFile getFileById(Long id) {
-        try {
-            String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + id;
-            return var.getRestTemplate().getForObject(url, EmbeddedFile.class); // Fetch metadata
-        } catch (Exception e) {
-            System.err.println("Failed to fetch file with ID: " + id);
-            return null;
-        }
+        return server.getFileById(id, var.getCurrentPortNumber());
     }
 
     /**
@@ -429,8 +438,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
      * @param targetNoteId The ID of the target note.
      */
     public void moveFileToAnotherNote(Long fileId, Long targetNoteId) {
-        String url = String.format("http://localhost:%s/files/%d/move/%d", var.getCurrentPortNumber(), fileId, targetNoteId);
-        var.getRestTemplate().put(url, null);
+        server.moveFileToAnotherNote(fileId, targetNoteId, var.getCurrentPortNumber());
         refreshEmbeddedFiles();
         var.refreshNotes();
     }
@@ -462,11 +470,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
         targetNote.setText(targetNote.getText() + newEntry);
         // Update the note in the backend
-        String url = String.format("http://localhost:%s/notes/%d", var.getCurrentPortNumber(), targetNote.getId());
-        var.getRestTemplate().put(url, targetNote);
+        server.updateNote(var.getCurrentPortNumber(), targetNote);
 
-        // Refresh the target note in the UI if it is displayed
-        //    refreshNotes();
     }
 
     /**

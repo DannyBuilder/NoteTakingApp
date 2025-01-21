@@ -2,6 +2,7 @@ package client;
 
 import client.Interfaces.IFxmlController;
 import client.Interfaces.IVariables;
+import client.utils.ServerUtils;
 import commons.*;
 import commons.Collection;
 import jakarta.inject.Inject;
@@ -37,10 +38,13 @@ import static commons.ServerItem.restTemplate;
 public class FxmlController implements IFxmlController {
 
     private final IVariables var;
+    private final ServerUtils server;
+    private boolean runningThread = false;
 
     @Inject
-    public FxmlController(IVariables variables) {
+    public FxmlController(IVariables variables, ServerUtils server) {
         this.var = variables;
+        this.server = server;
     }
 
 
@@ -53,8 +57,8 @@ public class FxmlController implements IFxmlController {
         //Collection[] collections = getAllCollections();
 
         ObservableList<String> UndoItemsListed = FXCollections.observableArrayList();
-        String dataBase = "http://localhost:"+ var.getCurrentPortNumber() +"/undo";
-        UndoItem[] undoActions = (restTemplate.getForObject(dataBase, UndoItem[].class));
+
+        UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
         if(undoActions == null){
             var.createWarning("No Undo Actions created yet!");
             return;
@@ -92,8 +96,7 @@ public class FxmlController implements IFxmlController {
         VBox listUndoItems = new VBox(listOfUndoItems);
         Button deleteAll = new Button("\uD83D\uDDD1");
         deleteAll.setOnAction(event -> {
-            String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo/all";
-            var.getRestTemplate().delete(database2, Void.class);
+            server.deleteUndoAll(var.getCurrentPortNumber());
             popup.close();
         });
         listUndoItems.getChildren().add(deleteAll);
@@ -160,8 +163,8 @@ public class FxmlController implements IFxmlController {
                             var.handleRepeatingTitles(repeats, popup);
                             popup.close();
                             UndoItem undoAction = new undoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
-                            String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                            var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+                            server.updateUndoItem(undoAction, var.getCurrentPortNumber());
+
                             var.handleMovingNote(selectedCollection);
                             var.getStatusBar().setStyle("-fx-text-fill: #17a2b8;");
                             String statusBar1 = String.format(var.getBundle().getString("movedTo"), selectedNote.getTitle(),selectedCollection.getName());
@@ -211,8 +214,7 @@ public class FxmlController implements IFxmlController {
         }else if(currentSelectionIndex >= 0){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex + 1);
         }
-        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-        var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+        server.updateUndoItem(undoAction, var.getCurrentPortNumber());
     }
 
     /**
@@ -242,8 +244,7 @@ public class FxmlController implements IFxmlController {
         }else if(currentSelectionIndex >= 0){
             var.getNoteContainer().getSelectionModel().select(currentSelectionIndex - 1);
         }
-        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-        var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+        server.updateUndoItem(undoAction, var.getCurrentPortNumber());
     }
 
     public void clickCollectionSettings() {
@@ -263,7 +264,7 @@ public class FxmlController implements IFxmlController {
 
 
             Stage newStage = new Stage();
-            newStage.setTitle("New Scene");
+            newStage.setTitle("Collections");
             newStage.setScene(new Scene(root));
             newStage.initModality(Modality.APPLICATION_MODAL);
 
@@ -400,8 +401,8 @@ public class FxmlController implements IFxmlController {
         if (id == null){
             throw new NullPointerException("id must be not null");
         }
-        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + id;
-        var.setCurrentCollection(var.getRestTemplate().getForObject(dataBase, Collection.class));
+
+        var.setCurrentCollection(server.getNoteFromColelction(var.getCurrentPortNumber(),id));
         var.setCurrentCollectionId((long) Integer.parseInt(id));
         var.getCollectionMenu().setText(var.getCurrentCollection().getName());
 
@@ -449,21 +450,13 @@ public class FxmlController implements IFxmlController {
         //String dataBase2 = "http://localhost:"+currentPortNumber+"/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
 
-        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/notes";
-        var.getRestTemplate().postForObject(database2, newNote, Void.class);
+        server.saveNoteToDatabase(var.getCurrentPortNumber(), newNote);
 
         Note[] notes = var.getNotesDB();
         int nextId = (int) notes[notes.length-1].getId();
         newNote.setId(nextId);
+        server.updateNoteInCollection(var.getCurrentPortNumber(), var.getCurrentCollection().getId(), newNote);
 
-        String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/collections/" + var.getCurrentCollection().getId() + "/notes/" + newNote.getId();
-        var.getRestTemplate().postForObject(dataBase, newNote, Void.class);
-
-        /*
-        if (currentCollection != defaultCollection){
-            String dataBase3 = "http://localhost:"+currentPortNumber+"/collections/" + defaultCollection.getId() + "/notes/" + newNote.getId();
-            restTemplate.postForObject(dataBase3, newNote, Void.class);
-        }*/
         refreshNotes();
 
         var.addNoteToCurrentCollection(newNote);
@@ -508,8 +501,8 @@ public class FxmlController implements IFxmlController {
             noteList = var.getAllNotes();
         }
 
-        String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo/update";
-        var.getRestTemplate().delete(database2, Void.class);
+        server.undoUpdate(var.getCurrentPortNumber());
+
 
         // Create a mutable list to avoid UnsupportedOperationException
         List<Note> modifiableNoteList = new ArrayList<>(noteList);
@@ -587,10 +580,13 @@ public class FxmlController implements IFxmlController {
 
         var.setCurrentCollection(var.getDefaultCollection());
 
-        var.getCollectionMenu().setText(var.getCurrentCollection().getName());
+        var.getCollectionMenu().setText("default");
 
         var.setRefreshThread(new RefreshThread(this.var));
-        var.getRefreshThread().startThread();
+        if(!runningThread) {
+            var.getRefreshThread().startThread();
+            runningThread = true;
+        }
 
         //setupCollectionColumn();
         var.setupEditableNotesColumn(); // Call the method to set up the editable column
@@ -641,26 +637,24 @@ public class FxmlController implements IFxmlController {
                         if(var.getTextFieldCounter() % 2 == 0) {
                             UndoItem undoAction = new undoTyping(var.getSelectedNote().getText(),
                                     var.getSelectedNote().getId(), 2).getUndo();
-                            var.getRestTemplate().postForEntity(database2, undoAction, Void.class);
+                            server.updateUndoItem2(undoAction, var.getCurrentPortNumber());
+
                         }
                         if(var.getTextFieldCounter() >= 10){
-                            UndoItem[] undoActions = (var.getRestTemplate().getForObject("http://localhost:8080/undo", UndoItem[].class));
+                            UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
                             var.setUndoList(List.of(undoActions));
                             int x = 0;
                             while(x < 4 && var.getUndoList().size() >= 3 && var.getUndoList().getLast().getType().equals("typing")
                                     && var.getUndoList().get(var.getUndoList().size() - 2).getType().equals("typing")){
-                                database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                                var.getRestTemplate().delete(database2, Void.class);
-                                undoActions = (var.getRestTemplate().getForObject("http://localhost:8080/undo", UndoItem[].class));
+                                server.deleteUndoItem(var.getCurrentPortNumber());
+                                undoActions = server.getUndoActions(var.getCurrentPortNumber());
                                 var.setUndoList(List.of(undoActions));
                                 x ++;
                             }
                             x ++;
                             UndoItem undoMore = new undoTyping(var.getUndoList().getLast().getOldName(),
                                     var.getSelectedNote().getId(), x*2).getUndo();
-                            database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                            var.getRestTemplate().delete(database2, Void.class);
-                            var.getRestTemplate().postForObject(database2, undoMore, Void.class);
+                            server.undoMore(undoMore, var.getCurrentPortNumber());
                             var.setTextFieldCounter(0);
                         }
                     }
@@ -787,19 +781,15 @@ public class FxmlController implements IFxmlController {
 
         if (selectedFile != null) {
             try {
-                // Prepare the URL for the backend API
-                String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + var.getSelectedNote().getId();
+
 
                 // Create headers and body for the request
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.MULTIPART_FORM_DATA);
                 MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
                 body.add("file", new FileSystemResource(selectedFile));
-
-                HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
-                // Send the request to the backend and get the response
-                ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.POST,
-                        requestEntity, EmbeddedFile.class);
+                ResponseEntity<EmbeddedFile> response = server.getResponse(var.getCurrentPortNumber(), var.getSelectedNote().getId(),
+                        body, headers);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     EmbeddedFile uploadedFile = response.getBody();
@@ -817,8 +807,7 @@ public class FxmlController implements IFxmlController {
                     // Refresh the embedded files list immediately
                     var.refreshEmbeddedFiles();
                     UndoItem undoAction = new undoAddFile(uploadedFile, var.getSelectedNote().getId()).getUndo();
-                    String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                    var.getRestTemplate().postForObject(dataBase, undoAction, Void.class);
+                    server.postUndoItem(undoAction, var.getCurrentPortNumber());
                 } else {
                     var.createWarning("error_failed_file_upload");
                 }
@@ -853,11 +842,11 @@ public class FxmlController implements IFxmlController {
         Optional<ButtonType> result = confirmationAlert.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
-                // Backend API URL for file deletion
-                String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + file.getId();
 
                 // Send DELETE request
-                ResponseEntity<Void> response = var.getRestTemplate().exchange(url, HttpMethod.DELETE, null, Void.class);
+
+                ResponseEntity<Void> response = server.getResponseDelete(var.getCurrentPortNumber(), file.getId());
+
 
                 if (response.getStatusCode() == HttpStatus.OK) {
                     // Remove the file locally from the note
@@ -871,8 +860,7 @@ public class FxmlController implements IFxmlController {
                     var.refreshEmbeddedFiles();
 
                     UndoItem undoAction = new undoDelFile(file, var.getSelectedNote().getId()).getUndo();
-                    String dataBase = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                    var.getRestTemplate().postForObject(dataBase, undoAction, Void.class);
+                    server.postUndoItem(undoAction, var.getCurrentPortNumber());
                 } else if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
                     var.createWarning("error_file_not_exist");
                 } else {
@@ -910,13 +898,12 @@ public class FxmlController implements IFxmlController {
 
         result.ifPresent(newFileName -> {
             try {
-                String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + file.getId() + "/rename";
-
                 // Prepare request payload
                 HttpEntity<String> request = new HttpEntity<>(newFileName);
 
                 // Send PUT request to rename the file
-                ResponseEntity<EmbeddedFile> response = var.getRestTemplate().exchange(url, HttpMethod.PUT, request, EmbeddedFile.class);
+                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request, var.getCurrentPortNumber(), file.getId());
+
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     file.setName(newFileName); // Update the local file object
@@ -927,8 +914,7 @@ public class FxmlController implements IFxmlController {
                     // Refresh the embedded files list in the UI
                     var.refreshEmbeddedFiles();
                     UndoItem undoAction = new undoRenameFile(file, oldName2, var.getSelectedNote().getId()).getUndo();
-                    String database2 = "http://localhost:"+var.getCurrentPortNumber()+"/undo";
-                    var.getRestTemplate().postForObject(database2, undoAction, Void.class);
+                    server.postUndoItem(undoAction, var.getCurrentPortNumber());
                 }
 
             } catch (Exception e) {
