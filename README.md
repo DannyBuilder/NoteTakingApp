@@ -105,7 +105,7 @@ and delete them from there.
 -Bonus feature we implemented: the ability to move files from one note to another.
 4. Interconnected content: The empty drop down menu above the title is for tags. Add tags to the notes and they will appear there. If there is more than 1
 tag new boxes will show up after you have filled the first one. 
--Bonus feature we have implemented: An algorithm that searches and tells you the closest word to yours. If you try to reference a note using [[noteName]]
+-Bonus feature we have implemented: An algorithm that searches and tells you the closest word to yours. If you try to reference a note using `[[noteName]]`
 but there is no note with the correct name and you hover your mouse over the red name on the markdown you will get the closest name to your noteName. If there
 is no note that is close you will not be able to resolve.
 5. Automated Change Synchronizatio: Implemented! 
