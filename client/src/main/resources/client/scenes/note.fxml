@@ -120,7 +120,7 @@
                             <children>
                                 <Group layoutY="-1.0" />
                                 <TextArea fx:id="descriptionTextBox" layoutX="-1.0" layoutY="139.0" prefHeight="435.0" prefWidth="426.0" promptText="%description.text" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="240.0" />
-                                <Label fx:id="titleLabel" alignment="CENTER" layoutX="5.0" layoutY="88.0" prefHeight="50.0" prefWidth="431.0" textAlignment="CENTER">
+                                <Label fx:id="titleLabel" alignment="CENTER" layoutX="5.0" layoutY="83.0" prefHeight="50.0" prefWidth="324.0" textAlignment="CENTER">
                                     <font>
                                         <Font name="Book Antiqua Bold" size="37.0" />
                                     </font>
@@ -128,35 +128,35 @@
                                 <TextField fx:id="editTitleField" layoutY="55.0" onAction="#handleEditTextFieldAction" prefHeight="39.0" prefWidth="381.0" visible="false" />
 
                                 <Pane layoutX="-234.0" layoutY="-1.0" prefHeight="17.0" prefWidth="900.0" />
-                                <ListView fx:id="embeddedFilesList" layoutX="-1.0" layoutY="479.0" prefHeight="96.0" prefWidth="373.0" />
-                                <Button fx:id="embedFileButton" layoutX="381.0" layoutY="527.0" mnemonicParsing="false" onAction="#embedFile" text="📎" />
-                                <Button fx:id="toggleFilesButton" layoutX="381.0" layoutY="495.0" mnemonicParsing="false" text="📂" />
-                                <HBox layoutX="9.0" layoutY="55.0" prefHeight="40.0" prefWidth="435.0" spacing="10.0">
-                                    <children>
-
-                                        <Label fx:id="filterText" contentDisplay="BOTTOM" prefHeight="40.0" prefWidth="42.0" text="%label.filter" wrapText="true" />
-
-                                        <!-- Scrollable area for tag ComboBoxes -->
-                                        <ScrollPane fitToHeight="true" fitToWidth="false" hbarPolicy="ALWAYS" prefHeight="40.0" prefWidth="281.0">
-                                            <content>
-                                                <HBox fx:id="tagContainer" spacing="5.0" />
-                                            </content>
-                                        </ScrollPane>
-
-                                        <!-- Clear Tags Button (always visible) -->
-                                        <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearAllTags" style="-fx-background-color: transparent;" text="%button.clear.tags" underline="true" />
-                                    </children>
-                                </HBox>
+                                <ListView fx:id="embeddedFilesList" layoutX="8.0" layoutY="474.0" prefHeight="96.0" prefWidth="374.0" />
+                                <Button fx:id="embedFileButton" layoutX="389.0" layoutY="509.0" mnemonicParsing="false" onAction="#embedFile" text="📎" />
+                                <Button fx:id="toggleFilesButton" layoutX="389.0" layoutY="541.0" mnemonicParsing="false" text="📂" />
 
                                 <CheckBox fx:id="searchInAllCheckbox" layoutX="5.0" layoutY="19.0" mnemonicParsing="false" text="%checkbox.search.all" visible="false" />
-                        <MenuButton fx:id="colorButton" layoutX="14.0" layoutY="16.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
+                        <MenuButton fx:id="colorButton" layoutX="8.0" layoutY="7.0" mnemonicParsing="false" prefHeight="25.0" prefWidth="52.0" text="🎨">
                           <items>
                             <MenuItem mnemonicParsing="false" text="Action 1" />
                             <MenuItem mnemonicParsing="false" text="Action 2" />
                           </items>
                         </MenuButton>
-                        <Label fx:id="statusBar" alignment="CENTER" layoutX="77.0" layoutY="28.0" prefHeight="17.0" prefWidth="228.0" />
-                           <MenuButton fx:id="languageMenu" layoutX="330.0" layoutY="12.0" prefHeight="33.0" prefWidth="96.0" text="%menu.language">
+
+                                  <Label fx:id="filterText" contentDisplay="BOTTOM" layoutX="15.0" layoutY="43.0" prefHeight="40.0" prefWidth="91.0" text="%label.filter" wrapText="true" />
+
+                                  <!-- Clear Tags Button (always visible) -->
+                                  <Button fx:id="clearTagsButton" layoutX="320.0" layoutY="94.0" mnemonicParsing="false" onAction="#clearAllTags" prefHeight="43.0" prefWidth="111.0" style="-fx-background-color: transparent;" text="%button.clear.tags" underline="true" />
+                                <HBox layoutX="62.0" layoutY="10.0" prefHeight="46.0" prefWidth="282.0" spacing="10.0">
+                           <children>
+                              <Label fx:id="statusBar" alignment="CENTER" prefHeight="22.0" prefWidth="286.0" />
+                           </children>
+                                </HBox>
+
+                                              <!-- Scrollable area for tag ComboBoxes -->
+                                  <ScrollPane fitToHeight="true" fitToWidth="false" hbarPolicy="ALWAYS" layoutX="115.0" layoutY="43.0" prefHeight="40.0" prefWidth="316.0">
+                                      <content>
+                                          <HBox fx:id="tagContainer" spacing="5.0" />
+                                      </content>
+                                  </ScrollPane>
+                           <MenuButton fx:id="languageMenu" layoutX="344.0" layoutY="3.0" prefHeight="33.0" prefWidth="87.0" text="%menu.language">
                                <items>
                                    <MenuItem onAction="#switchToEnglish" text="English">
                                        <graphic>
