@@ -44,8 +44,8 @@ Use # to create tags in your notes.
 Example: #Important or #Todo
 
 ### Note Links
-Use double square brackets [[NoteName]] to refer to another note. 
-Example: [[MeetingNotes]] will create a link to the note titled "MeetingNotes".
+Use double square brackets `[[noteName]]` to refer to another note. 
+Example: `[[MeetingNotes]]` will create a link to the note titled "MeetingNotes".
 
 ---
 
