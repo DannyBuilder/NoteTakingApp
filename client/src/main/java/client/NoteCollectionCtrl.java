@@ -190,15 +190,21 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
     public String generateNewTitle(String prompt) {
         if (prompt == null) {
             throw new IllegalArgumentException("Prompt cannot be null");
+        } else if(prompt.isEmpty()){
+            var.createWarning("Title cannot be empty.\nAn \"Untitled\" title will be assigned.");
+            prompt = "Untitled";
         }
-
+        String finalPrompt = prompt;
         List<Note> notesList = List.of(var.getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
-                .filter(note -> note.contains(prompt)).toList());
+                .filter(note -> note.contains(finalPrompt)).toList());
         List<String> titlesBeingPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
-                .filter(note -> note.equals(prompt)).toList());
+                .filter(note -> note.equals(finalPrompt)).toList());
         if (titlesBeingPrompt.size() <= 1) {
             return prompt;
+        }
+        else if(!var.createPopup("Title \"" + prompt + "\" already exists. Do you want to index this note?")){
+            return "";
         }
         return var.getNoteService().handleNumberAssigning(prompt, titlesWithPrompt);
     }

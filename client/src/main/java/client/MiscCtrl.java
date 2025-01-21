@@ -91,7 +91,7 @@ public class MiscCtrl implements IMiscCtrl {
         VBox confirmationLayout = new VBox(20);
         confirmationLayout.setAlignment(Pos.CENTER);
         confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
-        Scene scene = new Scene(confirmationLayout, 300, 100);
+        Scene scene = new Scene(confirmationLayout, 400, 100);
         popupStage.setScene(scene);
         popupStage.showAndWait();
         return var.getChoice();
