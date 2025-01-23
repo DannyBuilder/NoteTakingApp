@@ -621,8 +621,6 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 </html>
 """.formatted(var.readCssForMarkdown(),styledContent);
 
-        System.out.println(var.readCssForMarkdown());
-
         var.getHtmlPreview().getEngine().loadContent(fullHtml, "text/html");
 
         var.getHtmlPreview().getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
