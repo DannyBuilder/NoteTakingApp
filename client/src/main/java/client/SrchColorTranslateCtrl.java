@@ -294,7 +294,10 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
     public void saveCssForMarkdown(String css){
         try {
             PrintWriter writer = new PrintWriter("client/main.css");
-            css = "* { " + css + " }";
+            css = ".highlight {\n" +
+                    "        background-color: yellow !important;\n" +
+                    "        color: #000000;\n" +
+                    "    }\nbody { " + css + " }";
             writer.println(css);
             writer.close();
         } catch (FileNotFoundException e) {

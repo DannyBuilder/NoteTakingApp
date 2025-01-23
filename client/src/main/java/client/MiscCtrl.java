@@ -495,6 +495,7 @@ public class MiscCtrl implements IMiscCtrl {
             // Save the HTML content to a file
             saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
         }
+
         return """
         <html>
         <head>
