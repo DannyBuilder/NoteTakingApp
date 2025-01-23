@@ -184,7 +184,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         }
 
         // Fetch notes from the current collection only
-        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+//        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
 
         var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
 

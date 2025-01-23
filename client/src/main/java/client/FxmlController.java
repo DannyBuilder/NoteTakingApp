@@ -341,12 +341,13 @@ public class FxmlController implements IFxmlController {
      * this functionality should still be added to UI
      */
     public void refreshCollections(){
+        Long currentId = var.getCurrentCollection().getId();
+        String s = var.getCollectionMenu().getText();
         var.setIsWaitingForAnswerAfterDeletingCollection(false);
-        if(var.isSearching()){
-            String s = "error_cannot_change_collections";
-            var.createWarning(s);
-            return;
+        if(!var.getSearchField().getText().isEmpty() && !s.equals(var.getCollectionMenu().getText())){
+            var.getSearchField().clear();
         }
+
         var.getCollectionMenu().getItems().clear();
 
         MenuItem allItem = new MenuItem("ALL");
@@ -365,6 +366,11 @@ public class FxmlController implements IFxmlController {
         }
         System.out.println(var.getCurrentCollection().getId());
         refreshNotes();
+        if(var.getCurrentCollection().getId().equals(currentId)){
+            String s1 = var.getSearchField().getText();
+            var.getSearchField().setText("");
+            var.getSearchField().setText(s1);
+        }
     }
 
     /**
@@ -421,6 +427,7 @@ public class FxmlController implements IFxmlController {
         var.getNewNoteButton().setDisable(false);
         var.getClickDelNote().setDisable(false);
         var.getArrowRight().setDisable(false);
+        var.getSearchField().setText("");
     }
 
     /**
@@ -743,7 +750,7 @@ public class FxmlController implements IFxmlController {
             }
         });
 
-        // Setup the tag filter
+        // Setup the tag filter`````
         var.initializeTags();
         var.addTagComboBox();  // Add the first tag selection box
 
@@ -1043,7 +1050,7 @@ public class FxmlController implements IFxmlController {
             var.createWarning("error_clear_tags_no_tags");
             return;
         }
-
+        String s = var.getSearchField().getText();
         // Clear the selected tags and reset the UI
         var.clearSelectedTags();
         var.getTagContainer().getChildren().clear();
@@ -1085,5 +1092,7 @@ public class FxmlController implements IFxmlController {
             }
             var.getTitleLabel().setText(warningMessage);
         }
+        var.getSearchField().setText("");
+        var.getSearchField().setText(s);
     }
 }

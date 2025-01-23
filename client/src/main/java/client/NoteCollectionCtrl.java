@@ -470,6 +470,9 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                     var.refreshNotes();
 //                }
                 getTableView().refresh();
+                String s = var.getSearchField().getText();
+                var.getSearchField().setText("");
+                var.getSearchField().setText(s);
             }
         });
 
@@ -488,6 +491,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
         var.getNotesColumn().setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
+
     }
 
     /**
