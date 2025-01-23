@@ -738,8 +738,11 @@ public class FxmlController implements IFxmlController {
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
                 if (newValue.equals("Select a note") || newValue.equals("Eine Notiz auswählen")||
                         newValue.equals("Selecteer een notitie")) {
-                    if(!var.getSelectedTags().isEmpty()){}
-                    else {
+                    if(!var.getSelectedTags().isEmpty() && var.getNoteContainer().getItems().isEmpty()) {
+                        var.setMarkDownTutorial("tutorial");
+                        var.getDescriptionTextBox().setVisible(false);
+                    }
+                    else if(var.getSelectedTags().isEmpty()){
                         var.setMarkDownTutorial("tutorial");
                         var.getDescriptionTextBox().setVisible(false);
                     }

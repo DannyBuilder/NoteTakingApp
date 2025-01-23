@@ -288,7 +288,7 @@ public class MiscCtrl implements IMiscCtrl {
         else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
             var.clickNewNote();
         }
-        else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()){
+            else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused() && !var.getSearchField().isFocused() && !var.getIsEditingTitle()){
             var.getCollectionMenu().requestFocus();
         }
         else if(event.getCode() == KeyCode.Z && event.isControlDown()){
