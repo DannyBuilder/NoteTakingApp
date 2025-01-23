@@ -6,6 +6,7 @@ import javafx.scene.input.KeyEvent;
 import java.util.List;
 import java.util.Locale;
 import java.util.MissingResourceException;
+import org.springframework.http.HttpEntity;
 
 public interface IMiscCtrl{
 

@@ -22,6 +22,8 @@ public class Note implements Serializable {
     @JsonView(Views.Public.class)
     private String title;
 
+    @Lob
+    @Column(length = 15000)
     @JsonView(Views.Public.class)
     private String text;
 
