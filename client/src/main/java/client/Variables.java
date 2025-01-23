@@ -1179,6 +1179,7 @@ public class Variables implements IVariables {
      * @see EmbedTagsCtrl#uploadFile(HttpHeaders, MultiValueMap)
      * @param header Header of the file
      * @param mvm Body
+     * @return id of the file
      */
     public long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
         return embedctrl.uploadFile(header, mvm);
