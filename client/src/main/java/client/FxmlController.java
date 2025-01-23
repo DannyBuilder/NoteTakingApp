@@ -445,6 +445,7 @@ public class FxmlController implements IFxmlController {
         }
 
         String title = var.generateNewTitle("Untitled Note");
+        System.out.println(title);
         String text = "";
 
         Note newNote = new Note();
@@ -458,6 +459,9 @@ public class FxmlController implements IFxmlController {
         //String dataBase2 = "http://localhost:"+currentPortNumber+"/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
 
+        title = var.generateNewTitle("Untitled Note");
+        newNote.setTitle(title);
+
         server.saveNoteToDatabase(var.getCurrentPortNumber(), newNote);
 
         Note[] notes = var.getNotesDB();
@@ -465,12 +469,18 @@ public class FxmlController implements IFxmlController {
         newNote.setId(nextId);
         server.updateNoteInCollection(var.getCurrentPortNumber(), var.getCurrentCollection().getId(), newNote);
 
+        title = var.generateNewTitle("Untitled Note");
+        newNote.setTitle(title);
+
+        server.saveNoteToDatabase(var.getCurrentPortNumber(), newNote);
+
         refreshNotes();
 
         var.addNoteToCurrentCollection(newNote);
 
-        var.getNoteContainer().getSelectionModel().select(var.getNotesCollection().length - 1);
-        var.getNoteContainer().edit(var.getNotesCollection().length - 1, var.getNotesColumn());
+
+        //   var.getNoteContainer().getSelectionModel().select(var.getNotesCollection().length - 1);
+     //   var.getNoteContainer().edit(var.getNotesCollection().length - 1, var.getNotesColumn());
         var.getStatusBar().setStyle("-fx-text-fill: green;");
         String warningMessage = "Added a new note ✎";
 

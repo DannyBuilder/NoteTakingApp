@@ -210,7 +210,7 @@ public class MiscCtrl implements IMiscCtrl {
             var.getNoteContainer().refresh();
         }
         var.refreshNotes();
-        var.getNoteContainer().getSelectionModel().select(selected.getPosition());
+        var.getNoteContainer().getSelectionModel().select(selected);
         server.deleteUndoItem(var.getCurrentPortNumber());
         return true;
     }
