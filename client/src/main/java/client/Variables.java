@@ -1180,8 +1180,8 @@ public class Variables implements IVariables {
      * @param header Header of the file
      * @param mvm Body
      */
-    public void uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
-        embedctrl.uploadFile(header, mvm);
+    public long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
+        return embedctrl.uploadFile(header, mvm);
     }
 
     /**
@@ -1194,6 +1194,10 @@ public class Variables implements IVariables {
     }
     public Stage currentStage(){
         return (Stage) rootVBox.getScene().getWindow();
+    }
+
+    public void deleteUndoItembyId(long id) {
+        server.deleteUndoItembyId(currentPortNumber, id);
     }
 
 }

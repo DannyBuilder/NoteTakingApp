@@ -23,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 public class NoteCollectionCtrl implements INoteCollectionCtrl {
@@ -190,7 +191,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
     public String generateNewTitle(String prompt) {
         if (prompt == null) {
             throw new IllegalArgumentException("Prompt cannot be null");
-        } 
+        }
         String finalPrompt = prompt;
         List<Note> notesList = List.of(var.getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
@@ -199,9 +200,6 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 .filter(note -> note.equals(finalPrompt)).toList());
         if (titlesBeingPrompt.size() <= 1) {
             return prompt;
-        }
-        else if(!var.createPopup("Title \"" + prompt + "\" already exists. Do you want to index this note?")){
-            return "";
         }
         return var.getNoteService().handleNumberAssigning(prompt, titlesWithPrompt);
     }
@@ -326,7 +324,6 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
             {
                 textField.textProperty().addListener((observable, oldValue, newValue) -> {
                     if (isEditing() && getItem() != null) {
-                        newValue = generateNewTitle(newValue);
                         Note note = getTableView().getItems().get(getIndex());
                         String oldTitle = note.getTitle();
                         note.setTitle(newValue);
@@ -448,30 +445,33 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                     return;
                 }
 
-                newValue = generateNewTitle(newValue);
-
-                super.commitEdit(newValue);
+                String newTitle = generateNewTitle(newValue);
+                super.commitEdit(newTitle);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
                 if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {
                     // Update the note title and save to the database
                     Note note = getTableView().getItems().get(getIndex());
+                    if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue + "\" already exists. Do you want to index this note?\nIf possible, previous title will be used.")){
+                        var.resolve();
+                        newTitle = var.getSelectedNote().getTitle();
+                    }
+                    var.getSelectedNote().setTitle(newTitle);
                     //note.setTitle(newValue);
                     //updateNoteInDatabase(note);
 
                     // Update the titleLabel if the edited note is selected
                     if (var.getSelectedNote() != null && var.getSelectedNote().getId() == note.getId()) {
-                        var.getTitleLabel().setText(newValue);
+                        var.getTitleLabel().setText(newTitle);
                     }
                     var.refreshNotes();
                 }
-
                 getTableView().refresh();
             }
         });
 
         var.getNotesColumn().setOnEditCommit(event -> {
             Note note = event.getRowValue();
-            note.setTitle(generateNewTitle(event.getNewValue())); // Update the note's title
+            note.setTitle(event.getNewValue()); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
 
 

@@ -5,8 +5,6 @@ import client.Interfaces.IVariables;
 import client.utils.ServerUtils;
 import commons.EmbeddedFile;
 import commons.Note;
-import commons.UndoItem;
-import commons.undoRenameFile;
 import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -24,8 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 
 import org.springframework.http.*;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
+
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -359,12 +356,13 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
     }
 
     /**
+     * Handles the embedding of a file while undoing an action.
      *
-     *  Handles the embedding of a file while undoing an action.
      * @param headers headers
-     * @param body body
+     * @param body    body
+     * @return id of the file
      */
-    public void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){
+    public long uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body ){
         try{
             String url = "http://localhost:"+var.getCurrentPortNumber()+"/files/" + var.getSelectedNote().getId();
 
@@ -384,6 +382,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
                 // Refresh the embedded files list immediately
                 refreshEmbeddedFiles();
+                return uploadedFile.getId();
             } else {
                 var.createWarning("Failed to upload file: Response was not OK.");
             }
@@ -391,6 +390,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         catch (Exception e) {
             var.createWarning("Failed to upload file: " + e.getMessage());
         }
+        return 0;
     }
 
     /**

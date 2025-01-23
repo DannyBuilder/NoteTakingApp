@@ -244,7 +244,8 @@ public interface IVariables {
     void setNotes(ObservableList<Note> notes);
     void updatePrivateCollectionname();
     void createFormattedWarning(String errorMessage);
-    void uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm);
+    long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm);
     void replaceNoteReference(String oldReference, String newReference);
     Stage currentStage();
+    void deleteUndoItembyId(long id);
 }

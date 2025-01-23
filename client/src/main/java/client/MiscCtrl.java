@@ -144,14 +144,35 @@ public class MiscCtrl implements IMiscCtrl {
                 var.removeLastUndoFileDelList();
                 MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().getLast();
                 var.removeLastUndoFileDelList();
-                var.uploadFile(headers, body);
+                long fileId = var.uploadFile(headers, body);
+                String fileName = var.getFileById(fileId).getName();
+                long id = undoItem.getFileId();
+                for(UndoItem undo : undoActions){
+                    if(undo.getFileId() == id && undoItem.getId() != undo.getId()){
+                        var.deleteUndoItembyId(undo.getId());
+                    }
+                    if(undo.getType().equals("typing")){
+                        String currentText = undo.getOldName();
+                        String[] lines = currentText.split("\n"); // Split description into lines
+                        StringBuilder updatedText = new StringBuilder();
+                        for (String line : lines) {
+                            if (!line.contains("[" + undoItem.getFileId() + "]")) { // Skip the line containing the file ID
+                                updatedText.append(line).append("\n");
+                            }else {
+                                updatedText.append("\"").append(fileName).append("\"").append("[")
+                                        .append(fileId).append("]").append("\n");
+                            }
+                        }
+                        undo.setOldName(String.valueOf(updatedText));
+                        server.postUndoItem(undo, var.getCurrentPortNumber());
+                    }
+                }
             }else{
                 createWarning("File deletion could not be undone.\n" +
                         "Deleted files are not stored after the app is closed.");
             }
         }
         else if(undoItem.getType().equals("moveCol")){
-
             server.resolveMove(var.getCurrentPortNumber(), selected, undoItem.getCollectionId());
             Note temp = var.getSelectedNote();
             var.selectCollection("" + undoItem.getCollectionId());
