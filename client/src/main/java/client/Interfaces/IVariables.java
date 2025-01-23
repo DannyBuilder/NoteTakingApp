@@ -250,4 +250,5 @@ public interface IVariables {
     long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm);
     void replaceNoteReference(String oldReference, String newReference);
     Stage currentStage();
+    void deleteUndoItembyId(long id);
 }
