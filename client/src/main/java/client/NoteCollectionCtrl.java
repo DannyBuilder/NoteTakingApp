@@ -343,13 +343,15 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
                     if (!newValue) { //lost focus
                         String editedTitle = textField.getText();
-                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty() || !editedTitle.equals(generateNewTitle(editedTitle))) { // Check for special characters
                             if (!isAlertShowing[0]) {
                                 isAlertShowing[0] = true; // Set flag to true
                                 Alert alert = new Alert(Alert.AlertType.WARNING);
                                 alert.setTitle("Invalid Title");
                                 alert.setHeaderText("Special Characters Detected");
                                 alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+                                if(!editedTitle.equals(generateNewTitle(editedTitle)))
+                                    alert.setContentText("The note title cannot contain be the same one as other notes titles");
 
                                 // Show the alert and re-enter editing mode after it's closed
                                 alert.setOnHidden(event -> {
@@ -421,13 +423,15 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
             @Override
             public void commitEdit(String newValue) {
                 String editedTitle = textField.getText();
-                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty() || !editedTitle.equals(generateNewTitle(editedTitle))) { // Check for special characters
                     if (!isAlertShowing[0]) {
                         isAlertShowing[0] = true; // Set flag to true
                         Alert alert = new Alert(Alert.AlertType.WARNING);
                         alert.setTitle("Invalid Title");
                         alert.setHeaderText("Special Characters Detected");
                         alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+                        if(!editedTitle.equals(generateNewTitle(editedTitle)))
+                            alert.setContentText("The note title cannot contain be the same one as other notes titles");
 
                         // Temporarily cancel the edit before showing the alert
                         cancelEdit();
@@ -448,23 +452,23 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 String newTitle = generateNewTitle(newValue);
                 super.commitEdit(newTitle);
                 //I sometimes got an index out of bounds exception while testing, so I added this if statement
-                if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {
+//                if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {
                     // Update the note title and save to the database
-                    Note note = getTableView().getItems().get(getIndex());
-                    if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue + "\" already exists. Do you want to index this note?\nIf possible, previous title will be used.")){
-                        var.resolve();
-                        newTitle = var.getSelectedNote().getTitle();
-                    }
-                    var.getSelectedNote().setTitle(newTitle);
+//                    Note note = getTableView().getItems().get(getIndex());
+//                    if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue + "\" already exists. Do you want to index this note?\nIf possible, previous title will be used.")){
+//                        var.resolve();
+//                        newTitle = var.getSelectedNote().getTitle();
+//                    }
+//                    var.getSelectedNote().setTitle(newTitle);
                     //note.setTitle(newValue);
                     //updateNoteInDatabase(note);
 
-                    // Update the titleLabel if the edited note is selected
-                    if (var.getSelectedNote() != null && var.getSelectedNote().getId() == note.getId()) {
-                        var.getTitleLabel().setText(newTitle);
-                    }
+//                    // Update the titleLabel if the edited note is selected
+//                    if (var.getSelectedNote() != null && var.getSelectedNote().getId() == note.getId()) {
+//                        var.getTitleLabel().setText(newTitle);
+//                    }
                     var.refreshNotes();
-                }
+//                }
                 getTableView().refresh();
             }
         });
