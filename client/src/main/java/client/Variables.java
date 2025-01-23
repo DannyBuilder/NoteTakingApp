@@ -165,6 +165,8 @@ public class Variables implements IVariables {
     private String cssForMarkdown = "background-color: #ffffff;" +
             "color: #000000";
 
+    private String usersCSS = "";
+
     @FXML
     private HBox tagContainer;  // VBox to dynamically add ComboBoxes
     List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
@@ -302,6 +304,18 @@ public class Variables implements IVariables {
     public boolean isSearching() {return isSearching;}
 
     public void setSearching(boolean searching) {isSearching = searching;}
+
+    public String getUsersCSS(){
+        return usersCSS;
+    }
+
+    public void setUsersCSS(String s){
+        this.usersCSS = s;
+    }
+
+    public String readUserCss(){
+        return srchctrl.readUserCss();
+    }
 
     // Note Service
     public NoteService getNoteService() {return noteService; }

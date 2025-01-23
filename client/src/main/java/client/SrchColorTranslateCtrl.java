@@ -318,6 +318,23 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         } catch (IOException e) {
             System.out.println("Error occurred");
         }
+        if(var.getUsersCSS() != ""){
+            css = var.getUsersCSS();
+        }
+        return css;
+    }
+
+    public String readUserCss(){
+        String css = "";
+        try {
+            Scanner scanner = new Scanner(new FileReader("client/user.css"));
+            while(scanner.hasNextLine()){
+                css = scanner.nextLine();
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error occurred");
+        }
         return css;
     }
 

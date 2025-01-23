@@ -19,6 +19,8 @@ public interface ISrchCTCtrl {
 
     void readSavedColor();
 
+    String readUserCss();
+
     boolean checkIfEmpty();
 
     void loadFXMLWithBundle(Locale locale);
