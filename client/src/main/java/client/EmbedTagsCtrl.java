@@ -524,8 +524,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 <html>
 <head>
 <style>
-    """ + var.readCssForMarkdown() +
-                """
+    %s
     .tag {
         display: inline-block;
         background-color: #d0d0d0;
@@ -620,7 +619,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 </script>
 </body>
 </html>
-""".formatted(styledContent);
+""".formatted(var.readCssForMarkdown(),styledContent);
 
         var.getHtmlPreview().getEngine().loadContent(fullHtml, "text/html");
 

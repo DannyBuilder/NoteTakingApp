@@ -129,6 +129,8 @@ public interface IVariables {
     void setCurrentMode(String currentMode);
     String getCssForMarkdown();
     void setCssForMarkdown(String cssForMarkdown);
+    String getUsersCSS();
+    void setUsersCSS(String usersCSS);
 
     // FXML Getters
     VBox getRootVBox();
@@ -234,6 +236,7 @@ public interface IVariables {
     void filterNotes();
     void refreshEmbeddedFiles();
     void readSavedColor();
+    String readUserCss();
     void changeColor(String color);
     void renameEntryInDescriptionTextBox(long id, String name);
     void removeEntryFromDescriptionTextBox(long id);
