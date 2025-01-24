@@ -34,7 +34,9 @@ public class NoteCtrl {
      */
     @RequestMapping(value = "/filter", method = RequestMethod.GET)
     public ResponseEntity<List<Note>> getNotesByTags(@RequestParam List<String> tags) {
-        return new ResponseEntity<>(noteService.findNotesByTags(tags), HttpStatus.OK);
+        if (tags == null || tags.isEmpty()) {return new ResponseEntity<>(HttpStatus.BAD_REQUEST);} // a quick check
+        List<Note> notes = noteService.findNotesByTags(tags);
+        return new ResponseEntity<>(notes, HttpStatus.OK);
     }
 
     @PostMapping
@@ -44,6 +46,9 @@ public class NoteCtrl {
 
     @PostMapping("/filterByTags")
     public List<Note> filterByTags(@RequestBody List<String> tagNames) {
+        if (tagNames == null) {
+            throw new IllegalArgumentException("Tags cannot be null");
+        }
         return noteService.findNotesByTags(tagNames);
     }
 }
