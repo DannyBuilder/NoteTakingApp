@@ -341,12 +341,13 @@ public class FxmlController implements IFxmlController {
      * this functionality should still be added to UI
      */
     public void refreshCollections(){
+        Long currentId = var.getCurrentCollection().getId();
+        String s = var.getCollectionMenu().getText();
         var.setIsWaitingForAnswerAfterDeletingCollection(false);
-        if(var.isSearching()){
-            String s = "error_cannot_change_collections";
-            var.createWarning(s);
-            return;
+        if(!var.getSearchField().getText().isEmpty() && !s.equals(var.getCollectionMenu().getText())){
+            var.getSearchField().clear();
         }
+
         var.getCollectionMenu().getItems().clear();
 
         MenuItem allItem = new MenuItem("ALL");
@@ -365,6 +366,11 @@ public class FxmlController implements IFxmlController {
         }
         System.out.println(var.getCurrentCollection().getId());
         refreshNotes();
+        if(var.getCurrentCollection().getId().equals(currentId)){
+            String s1 = var.getSearchField().getText();
+            var.getSearchField().setText("");
+            var.getSearchField().setText(s1);
+        }
     }
 
     /**
@@ -420,6 +426,7 @@ public class FxmlController implements IFxmlController {
         var.getNewNoteButton().setDisable(false);
         var.getClickDelNote().setDisable(false);
         var.getArrowRight().setDisable(false);
+        var.getSearchField().setText("");
     }
 
     public void refreshOnCollectionChange() {
@@ -456,6 +463,7 @@ public class FxmlController implements IFxmlController {
         }
 
         String title = var.generateNewTitle("Untitled Note");
+        System.out.println(title);
         String text = "";
 
         Note newNote = new Note();
@@ -469,6 +477,9 @@ public class FxmlController implements IFxmlController {
         //String dataBase2 = "http://localhost:"+currentPortNumber+"/notes";
         //restTemplate.postForObject(dataBase2, newNote, Void.class);
 
+        title = var.generateNewTitle("Untitled Note");
+        newNote.setTitle(title);
+
         server.saveNoteToDatabase(var.getCurrentPortNumber(), newNote);
 
         Note[] notes = var.getNotesDB();
@@ -476,12 +487,18 @@ public class FxmlController implements IFxmlController {
         newNote.setId(nextId);
         server.updateNoteInCollection(var.getCurrentPortNumber(), var.getCurrentCollection().getId(), newNote);
 
+        title = var.generateNewTitle("Untitled Note");
+        newNote.setTitle(title);
+
+        server.saveNoteToDatabase(var.getCurrentPortNumber(), newNote);
+
         refreshNotes();
 
         var.addNoteToCurrentCollection(newNote);
 
-        var.getNoteContainer().getSelectionModel().select(var.getNotesCollection().length - 1);
-        var.getNoteContainer().edit(var.getNotesCollection().length - 1, var.getNotesColumn());
+
+        //   var.getNoteContainer().getSelectionModel().select(var.getNotesCollection().length - 1);
+     //   var.getNoteContainer().edit(var.getNotesCollection().length - 1, var.getNotesColumn());
         var.getStatusBar().setStyle("-fx-text-fill: green;");
         String warningMessage = "Added a new note ✎";
 
@@ -749,8 +766,11 @@ public class FxmlController implements IFxmlController {
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
                 if (newValue.equals("Select a note") || newValue.equals("Eine Notiz auswählen")||
                         newValue.equals("Selecteer een notitie")) {
-                    if(!var.getSelectedTags().isEmpty()){}
-                    else {
+                    if(!var.getSelectedTags().isEmpty() && var.getNoteContainer().getItems().isEmpty()) {
+                        var.setMarkDownTutorial("tutorial");
+                        var.getDescriptionTextBox().setVisible(false);
+                    }
+                    else if(var.getSelectedTags().isEmpty()){
                         var.setMarkDownTutorial("tutorial");
                         var.getDescriptionTextBox().setVisible(false);
                     }
@@ -761,7 +781,7 @@ public class FxmlController implements IFxmlController {
             }
         });
 
-        // Setup the tag filter
+        // Setup the tag filter`````
         var.initializeTags();
         var.addTagComboBox();  // Add the first tag selection box
 
@@ -1061,7 +1081,7 @@ public class FxmlController implements IFxmlController {
             var.createWarning("error_clear_tags_no_tags");
             return;
         }
-
+        String s = var.getSearchField().getText();
         // Clear the selected tags and reset the UI
         var.clearSelectedTags();
         var.getTagContainer().getChildren().clear();
@@ -1103,5 +1123,7 @@ public class FxmlController implements IFxmlController {
             }
             var.getTitleLabel().setText(warningMessage);
         }
+        var.getSearchField().setText("");
+        var.getSearchField().setText(s);
     }
 }

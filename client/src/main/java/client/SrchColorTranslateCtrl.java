@@ -151,6 +151,8 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
             var.setSearching(false);
             var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
             var.getNoteContainer().setItems(var.getAllNotes());
+            var.refreshCollections(); // refreshing notes
+
             if(var.getSelectedNote() == null) {
                 return true;
             }
@@ -159,7 +161,6 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
                 var.getDescriptionTextBox().setText(var.getSelectedNote().getText());
             }
 
-            var.refreshCollections(); // refreshing notes
             return true;
         }
         return false;
@@ -184,7 +185,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         }
 
         // Fetch notes from the current collection only
-        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
+//        var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
 
         var.sortAllNotes(Comparator.comparingInt(Note::getPosition));
 
@@ -211,7 +212,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
 
         // Ensure markdown updates after filtering
         if (searchResults.isEmpty()) {
-            var.createWarning("no_matching_notes");
+        //    var.createWarning("no_matching_notes");
             var.loadContentIntoWebView("");  // Clear the WebView if nothing matches
         } else {
             Note selected = var.getNoteContainer().getSelectionModel().getSelectedItem();

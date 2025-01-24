@@ -161,27 +161,6 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
         return prompt;
     }
 
-    public static String handleNumberAssigning(String prompt, List<String> titlesWithPrompt) {
-        int i = 1;
-        boolean checkContains = false;
-
-        for (String titles : titlesWithPrompt) {
-            checkContains = false;
-            for (String titlesCheck : titlesWithPrompt) {
-                if (titlesCheck.equals(prompt + " " + i)) {
-                    checkContains = true;
-                    break;
-                }
-            }
-            if (!checkContains) {
-                return prompt + " " + (i);
-            }
-            i++;
-        }
-        return prompt + " " + (i + 1);
-    }
-
-
     /**
      * This method returns a unique title.
      *
@@ -192,12 +171,11 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
         if (prompt == null) {
             throw new IllegalArgumentException("Prompt cannot be null");
         }
-        String finalPrompt = prompt;
         List<Note> notesList = List.of(var.getNotesCollection());
         List<String> titlesWithPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
-                .filter(note -> note.contains(finalPrompt)).toList());
+                .filter(note -> note.contains(prompt)).toList());
         List<String> titlesBeingPrompt = new ArrayList<>(notesList.stream().map(Note::getTitle)
-                .filter(note -> note.equals(finalPrompt)).toList());
+                .filter(note -> note.equals(prompt)).toList());
         if (titlesBeingPrompt.size() <= 1) {
             return prompt;
         }
@@ -350,6 +328,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                                 alert.setTitle("Invalid Title");
                                 alert.setHeaderText("Special Characters Detected");
                                 alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+                                if(!editedTitle.equals(generateNewTitle(editedTitle)))
+                                    alert.setContentText("The note title cannot contain be the same one as other notes titles");
 
                                 // Show the alert and re-enter editing mode after it's closed
                                 alert.setOnHidden(event -> {
@@ -447,17 +427,18 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
                 String newTitle = generateNewTitle(newValue);
                 super.commitEdit(newTitle);
-                //I sometimes got an index out of bounds exception while testing, so I added this if statement
+               // I sometimes got an index out of bounds exception while testing, so I added this if statement
                 if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {
-                    // Update the note title and save to the database
+               //      Update the note title and save to the database
                     Note note = getTableView().getItems().get(getIndex());
                     if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue + "\" already exists. Do you want to index this note?\nIf possible, previous title will be used.")){
                         var.resolve();
-                        newTitle = var.getSelectedNote().getTitle();
+                        return;
+                       // newTitle = note.getTitle();
                     }
-                    var.getSelectedNote().setTitle(newTitle);
-                    //note.setTitle(newValue);
-                    //updateNoteInDatabase(note);
+                 //   var.getSelectedNote().setTitle(newTitle);
+                    note.setTitle(newTitle);
+                    updateNoteInDatabase(note);
 
                     // Update the titleLabel if the edited note is selected
                     if (var.getSelectedNote() != null && var.getSelectedNote().getId() == note.getId()) {
@@ -466,12 +447,15 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                     var.refreshNotes();
                 }
                 getTableView().refresh();
+                String s = var.getSearchField().getText();
+                var.getSearchField().setText("");
+                var.getSearchField().setText(s);
             }
         });
 
         var.getNotesColumn().setOnEditCommit(event -> {
             Note note = event.getRowValue();
-            note.setTitle(event.getNewValue()); // Update the note's title
+            note.setTitle(generateNewTitle(event.getNewValue())); // Update the note's title
             updateNoteInDatabase(note); // Save the updated note to the database
 
 
@@ -484,6 +468,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
         var.getNotesColumn().setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getTitle()));
+
     }
 
     /**
