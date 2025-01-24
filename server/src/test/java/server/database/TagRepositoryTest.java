@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.FluentQuery;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -468,7 +469,186 @@ public class TagRepositoryTest implements TagRepository {
         assertEquals(1, blueCount);
     }
 
+    @Test
+    public void testFindTagsWithEmptyName() {
+        TagRepositoryTest repository = new TagRepositoryTest();
 
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setName("");
+        tag.setColor("Grey");
+
+        repository.save(tag);
+
+        List<Tag> emptyNameTags = repository.findAll().stream()
+                .filter(t -> t.getName().isEmpty())
+                .collect(Collectors.toList());
+
+        assertEquals(1, emptyNameTags.size());
+        assertEquals("Grey", emptyNameTags.get(0).getColor());
+    }
+
+    @Test
+    public void testUpdateTagColorOnly() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setName("ColorChangeTag");
+        tag.setColor("Orange");
+
+        repository.save(tag);
+
+        tag.setColor("Purple");
+        repository.save(tag);
+
+        Optional<Tag> updatedTag = repository.findById(1L);
+        assertTrue(updatedTag.isPresent());
+        assertEquals("Purple", updatedTag.get().getColor());
+        assertEquals("ColorChangeTag", updatedTag.get().getName());
+    }
+
+    @Test
+    public void testSaveDuplicateIds() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag1 = new Tag();
+        tag1.setId(1L);
+        tag1.setName("FirstTag");
+        tag1.setColor("Yellow");
+
+        Tag tag2 = new Tag();
+        tag2.setId(1L); // Duplicate ID
+        tag2.setName("DuplicateTag");
+        tag2.setColor("Green");
+
+        repository.save(tag1);
+        repository.save(tag2);
+
+        List<Tag> tags = repository.findAll();
+        assertEquals(2, tags.size());
+        assertTrue(tags.stream().anyMatch(t -> t.getName().equals("FirstTag")));
+        assertTrue(tags.stream().anyMatch(t -> t.getName().equals("DuplicateTag")));
+    }
+
+    @Test
+    public void testFindAllTagsSortedByName() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag1 = new Tag();
+        tag1.setId(1L);
+        tag1.setName("Charlie");
+        tag1.setColor("Red");
+
+        Tag tag2 = new Tag();
+        tag2.setId(2L);
+        tag2.setName("Bravo");
+        tag2.setColor("Blue");
+
+        Tag tag3 = new Tag();
+        tag3.setId(3L);
+        tag3.setName("Alpha");
+        tag3.setColor("Green");
+
+        repository.save(tag1);
+        repository.save(tag2);
+        repository.save(tag3);
+
+        List<Tag> sortedTags = repository.findAll().stream()
+                .sorted(Comparator.comparing(Tag::getName))
+                .collect(Collectors.toList());
+
+        assertEquals("Alpha", sortedTags.get(0).getName());
+        assertEquals("Bravo", sortedTags.get(1).getName());
+        assertEquals("Charlie", sortedTags.get(2).getName());
+    }
+
+    @Test
+    public void testFindByNonexistentColor() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setName("ExistingTag");
+        tag.setColor("Blue");
+
+        repository.save(tag);
+
+        List<Tag> nonexistentColorTags = repository.findByColor("Pink");
+        assertTrue(nonexistentColorTags.isEmpty());
+    }
+
+    @Test
+    public void testFindByPartialColor() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag1 = new Tag();
+        tag1.setId(1L);
+        tag1.setName("Tag1");
+        tag1.setColor("DarkBlue");
+
+        Tag tag2 = new Tag();
+        tag2.setId(2L);
+        tag2.setName("Tag2");
+        tag2.setColor("LightBlue");
+
+        repository.save(tag1);
+        repository.save(tag2);
+
+        List<Tag> blueTags = repository.findAll().stream()
+                .filter(tag -> tag.getColor().contains("Blue"))
+                .collect(Collectors.toList());
+
+        assertEquals(2, blueTags.size());
+    }
+
+    @Test
+    public void testSaveNullNameTag() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setName(null); // Null name
+        tag.setColor("Grey");
+
+        repository.save(tag);
+
+        List<Tag> allTags = repository.findAll();
+        assertEquals(1, allTags.size());
+        assertNull(allTags.get(0).getName());
+    }
+
+    @Test
+    public void testDeleteNonexistentTag() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag = new Tag();
+        tag.setId(1L);
+        tag.setName("ToDelete");
+        tag.setColor("Red");
+
+        repository.save(tag);
+
+        repository.deleteById(99L); // Nonexistent ID
+
+        assertEquals(1, repository.count());
+        assertTrue(repository.existsById(1L));
+    }
+
+    @Test
+    public void testSaveTagWithoutId() {
+        TagRepositoryTest repository = new TagRepositoryTest();
+
+        Tag tag = new Tag();
+        tag.setName("NoIdTag");
+        tag.setColor("Orange");
+
+        repository.save(tag);
+
+        assertEquals(1, repository.count());
+        assertNotNull(repository.findAll().get(0).getName());
+        assertEquals("Orange", repository.findAll().get(0).getColor());
+    }
 
 
 }
