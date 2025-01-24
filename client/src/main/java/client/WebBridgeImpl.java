@@ -7,6 +7,8 @@ import javafx.scene.control.ComboBox;
 
 public class WebBridgeImpl {
     private final IVariables controller;
+
+
     @Inject
     public WebBridgeImpl(IVariables controller) {
         this.controller = controller;

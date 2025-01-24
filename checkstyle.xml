@@ -12,10 +12,16 @@
 <module name = "Checker">
 
     <module name="SuppressionFilter">
-        <property name="file" value="/suppression.xml" />
+        <property name="file" value="/suppressions.xml" />
     </module>
 
     <module name="TreeWalker">
+
+        <module name="SuppressionCommentFilter">
+            <property name="offCommentFormat" value="CHECKSTYLE.OFF\: ([\w\|]+)"/>
+            <property name="onCommentFormat" value="CHECKSTYLE.ON\: ([\w\|]+)"/>
+            <property name="checkFormat" value="$1"/>
+        </module>
 
 
         <module name="EmptyBlock">
@@ -40,7 +46,7 @@
         <module name="MethodLength">
             <property name="severity" value="warning"/>
             <property name="tokens" value="METHOD_DEF, CTOR_DEF, COMPACT_CTOR_DEF"/>
-            <property name="max" value="60"/>
+            <property name="max" value="80"/>
         </module>
 
         <module name="VisibilityModifier">

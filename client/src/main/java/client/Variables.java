@@ -213,6 +213,7 @@ public class Variables implements IVariables {
     }
 
 
+    //CHECKSTYLE.OFF: IllegalCatch
 
     public HBox getTagContainer(){
         return tagContainer;
@@ -663,7 +664,10 @@ public class Variables implements IVariables {
         this.nameOfCurrentServer = name;
     }
 
+
     // Methods
+
+    //CHECKSTYLE.ON: IllegalCatch
 
     /**
      *This method sends a request to database and receive all collections

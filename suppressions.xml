@@ -9,4 +9,7 @@
 
     <!-- Suppress MissingJavadocMethod for all files in the Interfaces folder -->
     <suppress checks="MissingJavadocMethod" files=".*/Interfaces/.*\.java" />
+
+    <!-- Suppression for indentation checks on Main.java, as it was not written by us -->
+    <suppress checks="Indentation" files="Main\.java"/>
 </suppressions>

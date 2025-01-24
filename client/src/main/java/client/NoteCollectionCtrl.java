@@ -26,6 +26,12 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
     private IVariables var;
     private ServerUtils server;
+
+    /**
+     * Injection-Specific Constructor for NoteCollectionCtrl
+     * @param var Variables interface
+     * @param server ServerUtils reference
+     */
     @Inject
     public NoteCollectionCtrl(IVariables var, ServerUtils server) {
         this.var = var;
@@ -54,7 +60,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
      * @param selectedCollection collection that was selected
      */
     public void handleMovingNote(Collection selectedCollection) {
-        server.handleMovingNote(var.getCurrentPortNumber(), var.getCurrentCollection(), var.getSelectedNote(), selectedCollection);
+        server.handleMovingNote(var.getCurrentPortNumber(), var.getCurrentCollection(),
+                var.getSelectedNote(), selectedCollection);
 
         Note temp = var.getSelectedNote();
         var.selectCollection(selectedCollection.getId().toString());
@@ -66,7 +73,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
     /**
      * Called by collectionSceneController, in order to minimise having to make variable public
-     * Deletes the current collection iff the current collection is not default. Warns the client of deleting a collection.
+     * Deletes the current collection iff the current collection is not default.
+     * Warns the client of deleting a collection.
      * By deleting a collection all notes within that collection are lost.
      */
     public void updatePrivateCollectionname() {
@@ -242,7 +250,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
         if (collections.length == 0) {
             var.setDefaultCollection(new Collection());
             System.out.println(var.getDefaultCollectionName());
-            var.setDefaultCollectionCollectionName(var.getDefaultCollectionName()); // might cause a problem with default collections?
+            var.setDefaultCollectionCollectionName(var.getDefaultCollectionName());
+            // might cause a problem with default collections?
 
             Note[] notesDB = var.getNotesDB();
             if (notesDB == null) {
@@ -265,6 +274,11 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
         }
     }
 
+    /**
+     * Find the note corresponding to a title, as all titles are unique
+     * @param title The title of the note to find.
+     * @return Returns the note which was found
+     */
     public Note findNoteByTitle(String title) {
         return var.getAllNotes().stream()
                 .filter(note -> note.getTitle().equalsIgnoreCase(title))
@@ -296,7 +310,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
             private final TextField textField = new TextField();
 
             {
-                textField.textProperty().addListener((observable, oldValue, newValue) -> {
+                textField.textProperty().addListener((_, _, newValue) -> {
                     if (isEditing() && getItem() != null) {
                         Note note = getTableView().getItems().get(getIndex());
                         String oldTitle = note.getTitle();
@@ -314,18 +328,21 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
 
                 textField.setOnAction(event -> commitEdit(textField.getText()));
 
-                textField.focusedProperty().addListener((observable, oldValue, newValue) -> {
+                textField.focusedProperty().addListener((_, _, newValue) -> {
                     if (!newValue) { //lost focus
                         String editedTitle = textField.getText();
-                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                        if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) {
+                            // Check for special characters
                             if (!isAlertShowing[0]) {
                                 isAlertShowing[0] = true; // Set flag to true
                                 Alert alert = new Alert(Alert.AlertType.WARNING);
                                 alert.setTitle("Invalid Title");
                                 alert.setHeaderText("Special Characters Detected");
-                                alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+                                alert.setContentText("The note title cannot contain special characters like #,"+
+                                        " [ or ] and cannot be empty.");
                                 if(!editedTitle.equals(generateNewTitle(editedTitle)))
-                                    alert.setContentText("The note title cannot contain be the same one as other notes titles");
+                                    alert.setContentText("The note title cannot contain be the same "+
+                                            "one as other notes titles");
 
                                 // Show the alert and re-enter editing mode after it's closed
                                 alert.setOnHidden(event -> {
@@ -374,7 +391,8 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 String tempValue = var.getSelectedNote().getTitle();
                 String newValue = generateNewTitle(tempValue);
                 if(Objects.equals(newValue, tempValue)){
-                    UndoItem undoAction = new UndoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
+                    UndoItem undoAction = new UndoRenameNote(var.getSelectedNote().getTitle(),
+                            var.getSelectedNote().getId()).getUndo();
                     server.startEdit(undoAction, var.getCurrentPortNumber());
                 }
                 super.startEdit();
@@ -397,13 +415,15 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
             @Override
             public void commitEdit(String newValue) {
                 String editedTitle = textField.getText();
-                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) { // Check for special characters
+                if (editedTitle.matches(".*[#\\[\\]].*") || editedTitle.isEmpty()) {
+                    // Check for special characters
                     if (!isAlertShowing[0]) {
                         isAlertShowing[0] = true; // Set flag to true
                         Alert alert = new Alert(Alert.AlertType.WARNING);
                         alert.setTitle("Invalid Title");
                         alert.setHeaderText("Special Characters Detected");
-                        alert.setContentText("The note title cannot contain special characters like #, [ or ] and cannot be empty.");
+                        alert.setContentText("The note title cannot contain special characters "+
+                                "like #, [ or ] and cannot be empty.");
 
                         // Temporarily cancel the edit before showing the alert
                         cancelEdit();
@@ -427,7 +447,9 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 if (getIndex() >= 0 && getIndex() < var.getNotesCollection().length) {
                //      Update the note title and save to the database
                     Note note = getTableView().getItems().get(getIndex());
-                    if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue + "\" already exists. Do you want to index this note?\nIf possible, previous title will be used.")){
+                    if(!newTitle.equals(newValue) && !var.createPopup("Title \"" + newValue +
+                            "\" already exists. Do you want to index this note?\nIf possible, "+
+                            "previous title will be used.")){
                         var.resolve();
                         return;
                        // newTitle = note.getTitle();
@@ -495,6 +517,10 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
         }
     }
 
+    /**
+     * Updates the given note in database with the new information
+     * @param note The note to update.
+     */
     public void updateNoteInDatabase(Note note) {
         server.updateNoteInDatabase(note, var.getCurrentPortNumber(), var.getLogger());
     }
@@ -511,12 +537,13 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
     public void setNotes(ObservableList<Note> notes) {
         Platform.runLater(() -> {
             try {
-                if (var.getIsEditingTitle() || var.isRenamingFile() || var.isCriticalOperationInProgress() || var.getIsMovingFile()) {
+                if (var.getIsEditingTitle() || var.isRenamingFile() || var.isCriticalOperationInProgress()
+                        || var.getIsMovingFile()) {
                     System.out.println("You are editing or renaming a file, no changes synced.");
                     return;
                 }
                 // Avoid overwriting the filtered view if filtering is active
-                if (var.isSearching() || !var.getSelectedTags().isEmpty() || !var.getSearchField().getText().isEmpty()) {
+                if (var.isSearching() || !var.getSelectedTags().isEmpty() || !var.getSearchField().getText().isEmpty()){
                     System.out.println("Skipping refresh during active filtering.");
                     return;
                 }

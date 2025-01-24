@@ -40,6 +40,12 @@ import static commons.ServerItem.restTemplate;
 public class MiscCtrl implements IMiscCtrl {
     private IVariables var;
     private ServerUtils server;
+
+    /**
+     * General constructor for Miscelaneous Control
+     * @param var Variables interface
+     * @param server Server Utils Interface
+     */
     @Inject
     public MiscCtrl(IVariables var, ServerUtils server) {
         this.var = var;
@@ -156,7 +162,8 @@ public class MiscCtrl implements IMiscCtrl {
                         String[] lines = currentText.split("\n"); // Split description into lines
                         StringBuilder updatedText = new StringBuilder();
                         for (String line : lines) {
-                            if (!line.contains("[" + undoItem.getFileId() + "]")) { // Skip the line containing the file ID
+                            if (!line.contains("[" + undoItem.getFileId() + "]")) {
+                                // Skip the line containing the file ID
                                 updatedText.append(line).append("\n");
                             }else {
                                 updatedText.append("\"").append(fileName).append("\"").append("[")
@@ -184,14 +191,16 @@ public class MiscCtrl implements IMiscCtrl {
             var.setRenamingFile(true); // Set flag to prevent UI refresh
             try {
                 HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
-                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request, var.getCurrentPortNumber(), file.getId());
+                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request,
+                        var.getCurrentPortNumber(), file.getId());
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     file.setName(undoItem.getOldName());
                     var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
                     var.refreshEmbeddedFiles();
                 }
             } catch (Exception e) {
-                String errorMessage = String.format(var.getBundle().getString("error_failed_file_rename"), e.getMessage());
+                String errorMessage = String.format(var.getBundle()
+                        .getString("error_failed_file_rename"), e.getMessage());
                 var.createFormattedWarning(errorMessage);
             }
             finally {
@@ -251,6 +260,10 @@ public class MiscCtrl implements IMiscCtrl {
         Optional<ButtonType> result = alert.showAndWait();
     }
 
+    /**
+     * Sets the state set by the old controller and applies it to the new one
+     * @param oldController The reference to the old controller
+     */
     public void setStateFromOldController(IVariables oldController) {
 //        var.setSelectedNote(oldController.getSelectedNote());
         var.setCurrentCollection(oldController.getCurrentCollection());
@@ -288,7 +301,8 @@ public class MiscCtrl implements IMiscCtrl {
         else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
             var.clickNewNote();
         }
-            else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused() && !var.getSearchField().isFocused() && !var.getIsEditingTitle()){
+        else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()
+                && !var.getSearchField().isFocused() && !var.getIsEditingTitle()){
             var.getCollectionMenu().requestFocus();
         }
         else if(event.getCode() == KeyCode.Z && event.isControlDown()){
@@ -327,6 +341,10 @@ public class MiscCtrl implements IMiscCtrl {
 
     }
 
+    /**
+     * Listens for keyboard shortcuts and fires certain events when it hears them.
+     * @param event KeyEvent
+     */
     public void tagsKeyboardShortcuts(KeyEvent event) {
         if(event.getCode() == KeyCode.DOWN){
             var.getDescriptionTextBox().requestFocus();
@@ -408,9 +426,12 @@ public class MiscCtrl implements IMiscCtrl {
                 var.getArrowRight().requestFocus();
             }
         }
-        else{}
     }
 
+    /**
+     * Sets the markdown tutorial
+     * @param s String to set the markdown tutorial to
+     */
     public void setMarkDownTutorial(String s) {
         String warningMessage;
 
@@ -426,11 +447,10 @@ public class MiscCtrl implements IMiscCtrl {
                         "text/html");
     }
 
-
-
-
-
-    // Non-blocking warning to prevent reset
+    /**
+     * Non-blocking warning to prevent reset
+     * @param message The message to show in the blocking warning
+     */
     public void showNonBlockingWarning(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("No Matching Notes");
@@ -466,17 +486,20 @@ public class MiscCtrl implements IMiscCtrl {
 
             if (file != null) {
                 // Generate a download link for all files
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+var.getCurrentPortNumber()+"/files/")
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"
+                                +var.getCurrentPortNumber()+"/files/")
                         .append(id).append("/download)");
 
                 // Generate an <img> tag for image files
                 if (file.getType().startsWith("image/")) {
                     updatedMarkdown.append("<br><img src=\"http://localhost:"+var.getCurrentPortNumber()+"/files/")
-                            .append(id).append("/preview\" alt=\"").append(name).append("\" style=\"max-width: 100%;\" />");
+                            .append(id).append("/preview\" alt=\"").append(name)
+                            .append("\" style=\"max-width: 100%;\" />");
                 }
             } else {
                 // Handle missing file (optional)
-                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"+var.getCurrentPortNumber()+"/files/").append(id).append("/download)");
+                updatedMarkdown.append("[\"").append(name).append("\"](http://localhost:"
+                        +var.getCurrentPortNumber()+"/files/").append(id).append("/download)");
             }
 
             lastMatchEnd = matcher.end(); // Update the end position of the last match
@@ -510,6 +533,11 @@ public class MiscCtrl implements IMiscCtrl {
         """.formatted(var.readCssForMarkdown(), htmlContent);
     }
 
+    /**
+     * Save HTML to a file which is designated
+     * @param htmlContent The html content to save to the file
+     * @param noteId The note id
+     */
     public void saveHtmlToFile(String htmlContent, Long noteId) {
         try {
             // Define the file path based on the note ID
@@ -537,6 +565,9 @@ public class MiscCtrl implements IMiscCtrl {
         }
     }
 
+    /**
+     * Sets up the KeybindListener
+     */
     public void setupKeybindListener() {
         new KeyBindListener(var.getDescriptionTextBox());
     }

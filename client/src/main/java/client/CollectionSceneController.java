@@ -8,9 +8,7 @@ import commons.ServerItem;
 import jakarta.inject.Inject;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
@@ -24,24 +22,20 @@ import javafx.stage.Stage;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.security.Key;
 import java.util.ResourceBundle;
 
 
 import java.util.*;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import static client.Main.INJECTOR;
 
-public class collectionSceneController{
+public class CollectionSceneController{
 
     @FXML
     private Button addButton;
@@ -79,7 +73,7 @@ public class collectionSceneController{
     @FXML
     private Text saveStatusText;
 
-    ArrayList<ServerItem> serverItems = new ArrayList<>();
+    private ArrayList<ServerItem> serverItems = new ArrayList<>();
 
     private Collection selectedCollection;
 
@@ -95,19 +89,27 @@ public class collectionSceneController{
 
     private ServerUtils server;
 
+    /**
+     * Specific construction for injection
+     * @param var Variables Interface
+     * @param server ServerUtils class
+     */
     @Inject
-    public collectionSceneController(IVariables var, ServerUtils server) {
+    public CollectionSceneController(IVariables var, ServerUtils server) {
         this.var = var;
         this.server = server;
     }
 
 
-    public collectionSceneController() {
+    /**
+     * General constructor for this Class
+     */
+    public CollectionSceneController() {
 
     }
     private String nameOfCurrentServer = "MainServer";
 
-    int serverClicked = 0;
+    private int serverClicked = 0;
 
 
     /**
@@ -132,6 +134,11 @@ public class collectionSceneController{
         Optional<ButtonType> result = alert.showAndWait();
     }
 
+    /**
+     * Function that sets the bundle and locale of a file on call
+     * @param bundle Bundle
+     * @param currentLocale (locale = language)
+     */
     public void setBundleAndLocale(ResourceBundle bundle, Locale currentLocale) {
         this.bundle = bundle;
         this.currentLocale = currentLocale;
@@ -156,14 +163,27 @@ public class collectionSceneController{
     public void setVar(IVariables var) {
         this.var = var;
     }
+
+    /**
+     *
+     * @param server
+     */
     public void setServer(ServerUtils server){
         this.server = server;
     }
 
+    /**
+     * Sets the port
+     * @param port the port of the server
+     */
     public void setPort(String port){
         this.portOfServerInCheck = port;
     }
 
+    /**
+     *  Sets the name of the server
+     * @param name name of the server
+     */
     public void setNameOfServer(String name){
         this.nameOfCurrentServer = name;
     }
@@ -223,10 +243,10 @@ public class collectionSceneController{
             }
         });
         collectionNameBox.textProperty().addListener((observable, oldValue, newValue) -> {
-           if (newValue.length() > 21) {
-               collectionNameBox.setText(oldValue);
-               var.createWarning("error_collection_name_max_length");
-           }
+            if (newValue.length() > 21) {
+                collectionNameBox.setText(oldValue);
+                var.createWarning("error_collection_name_max_length");
+            }
             updateSaveStatus();
         });
 
@@ -296,9 +316,6 @@ public class collectionSceneController{
         else if(event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         }
-        else if ((serverMenuDropdown.isFocused())){
-
-        }
         else if (event.getCode() == KeyCode.RIGHT && addButton.isFocused()){
             delButton.requestFocus();
             event.consume();
@@ -306,7 +323,6 @@ public class collectionSceneController{
         else if(event.getCode() == KeyCode.LEFT && collectionNameBox.isFocused()){
             collectionTableView.requestFocus();
         }
-        else{}
     }
 
     /**
@@ -506,7 +522,8 @@ public class collectionSceneController{
                 var.createWarning("error_selected_collection_null");
                 return;
             }
-            String message = bundle.getString("confirm_delete_collection") + "\n\"" + selectedCollection.getName() + "\"?";
+            String message = bundle.getString("confirm_delete_collection") + "\n\""
+                    + selectedCollection.getName() + "\"?";
             boolean choice = var.createPopup(message);
             if(choice){
                 var.setCurrentCollection(selectedCollection);
@@ -540,6 +557,9 @@ public class collectionSceneController{
         updateCollectionsList();
     }
 
+    /**
+     * Updates the servers menu in the client view, so all proper servers are stated
+     */
     public void updateServersMenu(){
         serverMenuDropdown.getItems().clear();
         for(int i=0;i<serverItems.size();i++){
@@ -620,6 +640,11 @@ public class collectionSceneController{
         return items;
     }
 
+    /**
+     * Check if "this server" on this port is online
+     * @param port The port of the server to check
+     * @return Returns True when the server is online, and false when it isn't
+     */
     public boolean isThisServerOnline(String port){
         String database = "http://localhost:"+port+"/notes/healthCheck";
         boolean checked;
