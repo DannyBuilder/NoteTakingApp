@@ -1,6 +1,6 @@
 package commons;
 
-public class undoDelFile{
+public class UndoDelFile {
 
     private UndoItem undo;
 
@@ -9,12 +9,12 @@ public class undoDelFile{
      * @param file deleted
      * @param id of the note
      */
-    public undoDelFile(EmbeddedFile file, long id) {
+    public UndoDelFile(EmbeddedFile file, long id) {
         this.undo = new UndoItem();
         this.undo.description = "Deleted File " + file.getName();
         this.undo.fileId = file.getId();
         this.undo.note = id;
-        this.undo.type = "delFile";
+        this.undo.setType("delFile");
     }
 
 

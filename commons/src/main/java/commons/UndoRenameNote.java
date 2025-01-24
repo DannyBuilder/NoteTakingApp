@@ -14,7 +14,7 @@ public class UndoRenameNote {
         this.undo.description = "Note renamed from " + value;
         this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "renameNote";
+        this.undo.setType("renameNote");
     }
 
 

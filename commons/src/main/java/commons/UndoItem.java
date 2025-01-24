@@ -26,7 +26,7 @@ public class UndoItem implements Serializable {
     protected long collectionId = -1;
     protected int position = 0;
     protected long note = 0;
-    public String type;
+    private String type;
 
 
     /**
@@ -193,6 +193,7 @@ public class UndoItem implements Serializable {
     public int hashCode() {
         return Objects.hashCode(id);
     }
+
 }
 
 

@@ -15,7 +15,6 @@
  */
 package client.utils;
 
-import static commons.ServerItem.restTemplate;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 import java.net.ConnectException;
@@ -30,10 +29,13 @@ import jakarta.ws.rs.client.Entity;
 import org.slf4j.Logger;
 import org.springframework.http.*;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 
 public class ServerUtils {
 
 private static final String SERVER = "http://localhost:8080/";
+
+	public RestTemplate restTemplate = new RestTemplate();
 
 public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 	String dataBase = "http://localhost:"+currentPortNumber+"/notes";
