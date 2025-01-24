@@ -3,36 +3,37 @@ package commons;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
-import java.text.MessageFormat;
 
-public class undoMoveFromCollection{
+
+public class UndoAddFile {
 
     private UndoItem undo;
 
     /**
-     * undo Move from Collection constructor
-     * @param collection that the note was moved from
-     * @param id of the corresponding note
+     * Undo add file constructor
+     * @param file added
+     * @param id of the note
      */
-    public undoMoveFromCollection(Collection collection, long id) {
+    public UndoAddFile(EmbeddedFile file, long id) {
         this.undo = new UndoItem();
 
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
 
-        String descriptionTemplate = bundle.getString("undoMoveFromCollection.description");
+        String descriptionTemplate = bundle.getString("undoAddFile.description");
 
-        String description = MessageFormat.format(descriptionTemplate, collection.getName());
+        String description = MessageFormat.format(descriptionTemplate, file.getName());
 
 
         this.undo.description = description;
-        this.undo.collectionId = collection.getId();
+        this.undo.fileId = file.getId();
         this.undo.note = id;
-        this.undo.type = "moveCol";
+        this.undo.setType("addFile");
     }
 
 

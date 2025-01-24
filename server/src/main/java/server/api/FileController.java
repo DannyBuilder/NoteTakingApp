@@ -34,7 +34,8 @@ public class FileController {
      * @return a ResponseEntity containing the saved EmbeddedFile or an appropriate error response
      */
     @PostMapping("/{noteId}")
-    public ResponseEntity<EmbeddedFile> uploadFile(@PathVariable Long noteId, @RequestParam("file") MultipartFile file) {
+    public ResponseEntity<EmbeddedFile> uploadFile
+    (@PathVariable Long noteId, @RequestParam("file") MultipartFile file) {
         Optional<Note> noteOptional = noteRepository.findById(noteId);
         if (noteOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -150,7 +151,8 @@ public class FileController {
      * Previews a file by its ID, but only if the file is an image.
      *
      * @param fileId the ID of the file to preview
-     * @return a ResponseEntity containing the file content if it's an image, or a bad request response if the file type is not an image
+     * @return a ResponseEntity containing the file content if it's an image,
+     * or a bad request response if the file type is not an image
      */
     @GetMapping("/{fileId}/preview")
     public ResponseEntity<byte[]> previewFile(@PathVariable Long fileId) {

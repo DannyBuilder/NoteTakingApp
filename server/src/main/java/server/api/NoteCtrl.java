@@ -29,7 +29,8 @@ public class NoteCtrl {
      * wraps them in a ResponseEntity with an HTTP status code of 200 (OK) and returns the result.
      *
      * @param tags A list of tags for which associated Note entities are to be fetched.
-     * @return ResponseEntity<List<Note>> This returns a ResponseEntity containing a list of Notes associated with the input tags and an HTTP status code.
+     * @return ResponseEntity<List<Note>> This returns a ResponseEntity containing a list of
+     * Notes associated with the input tags and an HTTP status code.
      *
      */
     @RequestMapping(value = "/filter", method = RequestMethod.GET)
@@ -39,11 +40,21 @@ public class NoteCtrl {
         return new ResponseEntity<>(notes, HttpStatus.OK);
     }
 
+    /**
+     * This emthod is used to save a note with tags
+     * @param note -> the note
+     * @return save note
+     */
     @PostMapping
     public Note createNote(@RequestBody Note note) {
         return noteService.saveNoteWithTags(note);
     }
 
+    /**
+     * This method is used to set all notes with a specific tags
+     * @param tagNames -> the tags in the format of Strings
+     * @return -> The list of notes with those tags
+     */
     @PostMapping("/filterByTags")
     public List<Note> filterByTags(@RequestBody List<String> tagNames) {
         if (tagNames == null) {

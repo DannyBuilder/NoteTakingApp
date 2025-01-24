@@ -27,6 +27,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.File;
+import java.io.FileNotFoundException;
 import java.security.Key;
 import java.util.ResourceBundle;
 
@@ -191,7 +193,7 @@ public class collectionSceneController{
     @FXML
     public void initialize() {// automatically invoked when FXML is loaded
 
-        serverItems = ServerItem.readServerItems();
+        serverItems = readServerItems();
 
         System.out.println(serverItems.getFirst().getName());
         var = INJECTOR.getInstance(Variables.class);
@@ -567,7 +569,7 @@ public class collectionSceneController{
         serverMenuDropdown.setText(name);
         nameOfCurrentServer = name;
         portOfServerInCheck = port;
-        if(ServerItem.isThisServerOnline(port)){
+        if(isThisServerOnline(port)){
             serverStatusText.setText("Server is online.");
             isChosenServerOnline = true;
         }
@@ -576,6 +578,57 @@ public class collectionSceneController{
             isChosenServerOnline = false;
         }
         serverClicked++;
+    }
+
+    /**
+     * This method will read all servers from servers.txt file and create ArrayList of
+     * ServerItems from them. If you added a new server configuration then please add it also to the servers.txt file
+     * in the format of
+     * SERVER_NAME PORT
+     * The method will also send a health request to all the specified servers to see which of them are available,
+     * so see their status.
+     * @return the ArrayList of ServerItems that are read from the servers.txt file
+     */
+    public ArrayList<ServerItem> readServerItems() {
+        ArrayList<ServerItem> items = new ArrayList<ServerItem>();
+        try {
+            Scanner sc = new Scanner(new File("commons/servers.txt"));
+            while (sc.hasNextLine()) {
+                String line = sc.nextLine();
+                String[] parts = line.split(" ");
+
+                String port = parts[1];
+                String database = "http://localhost:"+port+"/notes/healthCheck";
+                boolean checked;
+                try{
+                    checked = Boolean.TRUE.equals(var.getRestTemplate().getForObject(database, Boolean.class));
+                }catch(Exception e){
+                    checked = false;
+                }
+                ServerItem item = new ServerItem(parts[1], parts[0], checked);
+                String info = "not active";
+                if(checked) {
+                    info = "Active";
+                }
+                System.out.println(parts[1] + "   " + info + "  " + parts[0]);
+                items.add(item);
+            }
+        } catch (FileNotFoundException e) {
+            System.out.println("File not found");
+        }
+
+        return items;
+    }
+
+    public boolean isThisServerOnline(String port){
+        String database = "http://localhost:"+port+"/notes/healthCheck";
+        boolean checked;
+        try{
+            checked = Boolean.TRUE.equals(var.getRestTemplate().getForObject(database, Boolean.class));
+        }catch(Exception e){
+            checked = false;
+        }
+        return checked;
     }
 
 

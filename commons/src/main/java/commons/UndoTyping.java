@@ -8,31 +8,33 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
-public class undoAddFile{
+
+public class UndoTyping {
 
     private UndoItem undo;
 
     /**
-     * Undo add file constructor
-     * @param file added
+     * Undo rename file constructor
+     * @param value stores the previous name of the file
      * @param id of the note
+     * @param textChanges the number of changes that this undoItem will revert
      */
-    public undoAddFile(EmbeddedFile file, long id) {
+    public UndoTyping(String value, long id, int textChanges) {
         this.undo = new UndoItem();
 
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
 
-        String descriptionTemplate = bundle.getString("undoAddFile.description");
+        String descriptionTemplate = bundle.getString("undoTyping.description");
 
-        String description = MessageFormat.format(descriptionTemplate, file.getName());
+        String description = MessageFormat.format(descriptionTemplate, textChanges);
 
 
         this.undo.description = description;
-        this.undo.fileId = file.getId();
+        this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "addFile";
+        this.undo.setType("typing");
     }
 
 

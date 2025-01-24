@@ -8,31 +8,31 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
-public class undoDelFile{
+public class UndoRenameNote{
 
     private UndoItem undo;
 
     /**
-     * Undo delete file constructor
-     * @param file deleted
+     * undo Rename Note
+     * @param value previous name
      * @param id of the note
      */
-    public undoDelFile(EmbeddedFile file, long id) {
+    public UndoRenameNote(String value, long id) {
         this.undo = new UndoItem();
 
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
 
-        String descriptionTemplate = bundle.getString("undoDelFile.description");
+        String descriptionTemplate = bundle.getString("undoRenameNote.description");
 
-        String description = MessageFormat.format(descriptionTemplate, file.getName());
+        String description = MessageFormat.format(descriptionTemplate, value);
 
 
         this.undo.description = description;
-        this.undo.fileId = file.getId();
+        this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "delFile";
+        this.undo.setType("renameNote");
     }
 
 

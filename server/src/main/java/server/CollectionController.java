@@ -136,6 +136,11 @@ public class CollectionController {
     }
 
 
+    /**
+     * This method is used to delete a note from specific collection
+     * @param id _> the ID of collection
+     * @param noteId -> the ID of the note
+     */
     @DeleteMapping(value ="/{id}/notes/{noteId}")
     @ResponseBody
     public void deleteNote(@PathVariable Long id, @PathVariable Long noteId){

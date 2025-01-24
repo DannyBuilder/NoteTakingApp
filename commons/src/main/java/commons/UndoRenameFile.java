@@ -1,39 +1,41 @@
 package commons;
-
-
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.MessageFormat;
-import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
-public class undoMove{
+import java.util.Locale;
+
+public class UndoRenameFile {
 
     private UndoItem undo;
 
-    /**
-     * undo move constructor
-     * @param position that the note was moved from
-     * @param id of the note
-     */
-    public undoMove(int position, long id) {
-        this.undo = new UndoItem();
 
+    /**
+     * Undo rename file constructor
+     *
+     * @param file  renamed
+     * @param value stores the previous name of the file
+     * @param id
+     */
+    public UndoRenameFile(EmbeddedFile file, String value, long id) {
+        this.undo = new UndoItem();
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
-
-        String descriptionTemplate = bundle.getString("undoMove.description");
-
-        String description = MessageFormat.format(descriptionTemplate, position);
+        String descriptionTemplate = bundle.getString("undoRenameFile.description");
+        // Format the description with dynamic values
+        String description = MessageFormat.format(descriptionTemplate, file.getId(), value);
 
         this.undo.description = description;
-        this.undo.position = position;
+        this.undo.fileId = file.getId();
+        this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "move";
+        this.undo.setType("renameFile");
     }
+
 
     /**
      * A getter method

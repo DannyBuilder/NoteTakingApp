@@ -11,7 +11,6 @@ public class MainCtrl {
     private Stage primaryStage;
     private Variables var;
     private Scene overview;
-    private AddQuoteCtrl addCtrl;
     private Scene add;
 
     public void initialize(Stage primaryStage, Pair<Variables, Parent> overview) {

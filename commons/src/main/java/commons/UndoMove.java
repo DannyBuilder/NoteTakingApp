@@ -1,5 +1,6 @@
 package commons;
 
+
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -8,33 +9,31 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
-public class undoRenameNote{
+public class UndoMove {
 
     private UndoItem undo;
 
     /**
-     * undo Rename Note
-     * @param value previous name
+     * undo move constructor
+     * @param position that the note was moved from
      * @param id of the note
      */
-    public undoRenameNote(String value, long id) {
+    public UndoMove(int position, long id) {
         this.undo = new UndoItem();
 
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
 
-        String descriptionTemplate = bundle.getString("undoRenameNote.description");
+        String descriptionTemplate = bundle.getString("undoMove.description");
 
-        String description = MessageFormat.format(descriptionTemplate, value);
-
+        String description = MessageFormat.format(descriptionTemplate, position);
 
         this.undo.description = description;
-        this.undo.oldName = value;
+        this.undo.position = position;
         this.undo.note = id;
-        this.undo.type = "renameNote";
+        this.undo.setType("move");
     }
-
 
     /**
      * A getter method

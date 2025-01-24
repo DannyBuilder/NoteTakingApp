@@ -1,39 +1,39 @@
 package commons;
+
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.MessageFormat;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
+import java.text.MessageFormat;
 
-import java.util.Locale;
 
-public class undoRenameFile{
+public class UndoMoveFromCollection {
 
     private UndoItem undo;
 
-
     /**
-     * Undo rename file constructor
-     *
-     * @param file  renamed
-     * @param value stores the previous name of the file
-     * @param id
+     * undo Move from Collection constructor
+     * @param collection that the note was moved from
+     * @param id of the corresponding note
      */
-    public undoRenameFile(EmbeddedFile file, String value, long id) {
+    public UndoMoveFromCollection(Collection collection, long id) {
         this.undo = new UndoItem();
+
         Locale locale = loadSavedLanguage();
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
-        String descriptionTemplate = bundle.getString("undoRenameFile.description");
-        // Format the description with dynamic values
-        String description = MessageFormat.format(descriptionTemplate, file.getId(), value);
+
+        String descriptionTemplate = bundle.getString("undoMoveFromCollection.description");
+
+        String description = MessageFormat.format(descriptionTemplate, collection.getName());
+
 
         this.undo.description = description;
-        this.undo.fileId = file.getId();
-        this.undo.oldName = value;
+        this.undo.collectionId = collection.getId();
         this.undo.note = id;
-        this.undo.type = "renameFile";
+        this.undo.setType("moveCol");
     }
 
 

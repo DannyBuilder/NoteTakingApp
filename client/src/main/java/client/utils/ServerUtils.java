@@ -15,7 +15,6 @@
  */
 package client.utils;
 
-import static commons.ServerItem.restTemplate;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 import java.net.ConnectException;
@@ -30,10 +29,13 @@ import jakarta.ws.rs.client.Entity;
 import org.slf4j.Logger;
 import org.springframework.http.*;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 
 public class ServerUtils {
 
 private static final String SERVER = "http://localhost:8080/";
+
+	public RestTemplate restTemplate = new RestTemplate();
 
 public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 	if (selectedNote == null) {
@@ -71,13 +73,6 @@ public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 		}
 		System.out.println("NAME: " + currentCollection.getName());
 		return getNotesDB(currentPortNumber);
-	}
-
-	public Quote addQuote(Quote quote) {
-		return ClientBuilder.newClient(new ClientConfig()) //
-				.target(SERVER).path("api/quotes") //
-				.request(APPLICATION_JSON) //
-				.post(Entity.entity(quote, APPLICATION_JSON), Quote.class);
 	}
 
 	public boolean isServerAvailable() {

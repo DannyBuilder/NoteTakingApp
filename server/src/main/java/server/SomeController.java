@@ -118,6 +118,10 @@ public class SomeController {
         db.save(updated);
     }
 
+    /**
+     * This method is used to check if the server is responding
+     * @return Boolean -> true
+     */
     @GetMapping("/healthCheck")
     @ResponseBody
     public Boolean isHealthCHeck() {
