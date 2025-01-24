@@ -37,6 +37,12 @@ public class FxmlController implements IFxmlController {
     private final ServerUtils server;
     private boolean runningThread = false;
 
+
+    /**
+     * A constructor for FXMLController
+     * @param variables -> An instance of IVariables
+     * @param server -> An instance of the ServerUtils
+     */
     @Inject
     public FxmlController(IVariables variables, ServerUtils server) {
         this.var = variables;
@@ -44,6 +50,10 @@ public class FxmlController implements IFxmlController {
     }
 
 
+    /**
+     * This method sets up all the undoItems into a visible list
+     * where user can click elements and undo some of his actions
+     */
     public void undoClick(){
         Stage popup = new Stage();
         popup.setTitle("Undo Actions");
@@ -52,7 +62,7 @@ public class FxmlController implements IFxmlController {
         ListView<String> listOfUndoItems = new ListView<>();
         //Collection[] collections = getAllCollections();
 
-        ObservableList<String> UndoItemsListed = FXCollections.observableArrayList();
+        ObservableList<String> undoItemsListed = FXCollections.observableArrayList();
 
         UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
         if(undoActions == null){
@@ -61,15 +71,15 @@ public class FxmlController implements IFxmlController {
         }
         var.setUndoList((List.of(undoActions)));
         for(UndoItem undo : var.getUndoList()){
-            UndoItemsListed.add(undo.getDescription());
+            undoItemsListed.add(undo.getDescription());
         }
         ObservableList<UndoItem> reversedList = FXCollections.observableArrayList(var.getUndoList());
         java.util.Collections.reverse(reversedList);
-        UndoItemsListed.clear();
+        undoItemsListed.clear();
         for (UndoItem undo : reversedList) {
-            UndoItemsListed.add(undo.getDescription());
+            undoItemsListed.add(undo.getDescription());
         }
-        listOfUndoItems.setItems(UndoItemsListed);
+        listOfUndoItems.setItems(undoItemsListed);
 
         // 2 Click action
         listOfUndoItems.setOnMouseClicked((MouseEvent event) -> {
@@ -117,7 +127,6 @@ public class FxmlController implements IFxmlController {
         Stage popup = new Stage();
         popup.setTitle("Collections");
         popup.initModality(Modality.APPLICATION_MODAL);
-
         //A ListView used to display all Collections in DB
         ListView<String> listOfCollections = new ListView<>();
         Collection[] collections = var.getAllCollections();
@@ -125,10 +134,8 @@ public class FxmlController implements IFxmlController {
         //it is an interface, so FXCollections is used.
         ObservableList<String> collectionsListed = FXCollections.observableArrayList();
         for(Collection collectionInDB : collections){
-            collectionsListed.add(collectionInDB.getName());
-        }
+            collectionsListed.add(collectionInDB.getName());}
         listOfCollections.setItems(collectionsListed);
-
         // 2 Click action
         listOfCollections.setOnMouseClicked((MouseEvent event) -> {
             if (event.getClickCount() == 2) {
@@ -138,15 +145,12 @@ public class FxmlController implements IFxmlController {
                     selectedCollectionName = listOfCollections.getSelectionModel().
                             getSelectedItem();
                 } catch (Exception e) {
-                    popup.close();
-                }
+                    popup.close();}
 
                 if (selectedCollectionName != null) {
                     for(Collection collectionInDB : collections){
                         if(collectionInDB.getName().equals(selectedCollectionName)){
-                            selectedCollection = collectionInDB;
-                        }
-                    }
+                            selectedCollection = collectionInDB;}}
 
                     if (selectedCollection != null && selectedNote != null) {
 
@@ -158,22 +162,19 @@ public class FxmlController implements IFxmlController {
                                     .filter(note -> note.equals(selectedNote.getTitle())).count();
                             var.handleRepeatingTitles(repeats, popup);
                             popup.close();
-                            UndoItem undoAction = new UndoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
+                            UndoItem undoAction = new UndoMoveFromCollection(var.getCurrentCollection()
+                                    , selectedNote.getId()).getUndo();
                             server.updateUndoItem(undoAction, var.getCurrentPortNumber());
 
                             var.handleMovingNote(selectedCollection);
                             var.getStatusBar().setStyle("-fx-text-fill: #17a2b8;");
-                            String statusBar1 = String.format(var.getBundle().getString("movedTo"), selectedNote.getTitle(),selectedCollection.getName());
-                            var.getStatusBar().setText(statusBar1 + " →");
-                        }
+                            String statusBar1 = String.format(var.getBundle().getString("movedTo")
+                                    , selectedNote.getTitle(),selectedCollection.getName());
+                            var.getStatusBar().setText(statusBar1 + " →");}
                     }else{
-                        var.createWarning("error_note_not_selected");
-                    }
-                    popup.close();
-                }
-                popup.close();
-            }
-        });
+                        var.createWarning("error_note_not_selected");}
+                    popup.close();}
+                popup.close();}});
         //A VBox is used as a base for the pop-up
         VBox listCollection = new VBox(listOfCollections);
         Scene scene = new Scene(listCollection, 300, 350);
@@ -244,6 +245,10 @@ public class FxmlController implements IFxmlController {
         server.updateUndoItem(undoAction, var.getCurrentPortNumber());
     }
 
+    /**
+     * The methods open a new scene for collections, it sets up the scene, the color,
+     *  and it adds all necessary collection to a list of collections
+     */
     public void clickCollectionSettings() {
         System.out.println("ccs");
         try {
@@ -295,7 +300,7 @@ public class FxmlController implements IFxmlController {
             return;
         }
         String temp;
-        Boolean tempBoolean = var.getSearchInAllCheckbox().isSelected();
+        boolean tempBoolean = var.getSearchInAllCheckbox().isSelected();
         Note selectedNote1 = var.getNoteContainer().getSelectionModel().getSelectedItem();
         if(var.isSearching()){
             if(var.getSearchInAllCheckbox().isSelected()){
@@ -324,7 +329,7 @@ public class FxmlController implements IFxmlController {
             try {
                 // Attempt to fetch the localized text using the key
                 warningMessage = var.getBundle().getString("deletedStatus");
-            } catch (MissingResourceException e) {
+            } catch (MissingResourceException _) {
             }
             var.getStatusBar().setText(warningMessage +" " + selectedNote1.getTitle() + " \uD83D\uDDD1");
             var.handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
@@ -399,7 +404,12 @@ public class FxmlController implements IFxmlController {
     }
 
 
-
+    /**
+     * The methods handle clicking a collection in a collectionMenu item.
+     * It sets up the CurrentCollection and calls necessary initialize and refresh methods.
+     * It also sets up the text of collectionMenu for the name of chosen collection
+     * @param id -> The id of the note
+     */
     public void selectCollection(String id){
         if (id == null){
             throw new NullPointerException("id must be not null");
@@ -483,7 +493,7 @@ public class FxmlController implements IFxmlController {
         try {
             // Attempt to fetch the localized text using the key
             warningMessage = var.getBundle().getString("addedStatus");
-        } catch (MissingResourceException e) {
+        } catch (MissingResourceException _) {
         }
         var.getStatusBar().setText(warningMessage + " ✎");
 
@@ -495,10 +505,6 @@ public class FxmlController implements IFxmlController {
      * labels into the NotesContainer when the refresh button is clicked
      */
     public void refreshNotes() {
-        if (var.getSearchField().getText().isEmpty()) {
-        } else {
-            // collectionColumn.setVisible(true);
-        }
         if(var.getCurrentCollectionId() > 0){
             var.setAllNotes( FXCollections.observableArrayList(var.getNotesFromCollectionsDatabase()));
         }
@@ -535,8 +541,6 @@ public class FxmlController implements IFxmlController {
         } else if (!modifiableNoteList.isEmpty()) {
             //noteContainer.getSelectionModel().select(0);
             var.refreshTagsAndPreview();
-        } else {
-            //setMarkDownTutorial();
         }
 
 
@@ -635,9 +639,7 @@ public class FxmlController implements IFxmlController {
                 }
             }
         }));
-        var.getRootVBox().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            var.keyBoardShortcuts(event);
-        });
+        var.getRootVBox().addEventFilter(KeyEvent.KEY_PRESSED, var::keyBoardShortcuts);
 
 
         // Automatically saves the note and updates the preview
@@ -658,7 +660,8 @@ public class FxmlController implements IFxmlController {
                             UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
                             var.setUndoList(List.of(undoActions));
                             int x = 0;
-                            while(x < 4 && var.getUndoList().size() >= 3 && var.getUndoList().getLast().getType().equals("typing")
+                            while(x < 4 && var.getUndoList().size() >= 3 && var.getUndoList()
+                                    .getLast().getType().equals("typing")
                                     && var.getUndoList().get(var.getUndoList().size() - 2).getType().equals("typing")){
                                 server.deleteUndoItem(var.getCurrentPortNumber());
                                 undoActions = server.getUndoActions(var.getCurrentPortNumber());
@@ -682,35 +685,32 @@ public class FxmlController implements IFxmlController {
 
 
         // Add listener to note selection to toggle file UI elements
-        var.getNoteContainer().getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            var.setSelectedNote(newValue);
-            var.refreshEmbeddedFiles();
+        var.getNoteContainer().getSelectionModel().selectedItemProperty()
+                .addListener((observable, oldValue, newValue) -> {
+                    var.setSelectedNote(newValue);
+                    var.refreshEmbeddedFiles();
 
             // Show/Hide file-related UI elements based on whether a note is selected
-            boolean noteSelected = (var.getSelectedNote() != null);
-            var.getEmbedFileButton().setVisible(noteSelected);
-            var.getToggleFilesButton().setVisible(noteSelected);
-            var.getEmbeddedFilesList().setVisible(noteSelected && var.getToggleFiles());
-        });
+                    boolean noteSelected = (var.getSelectedNote() != null);
+                    var.getEmbedFileButton().setVisible(noteSelected);
+                    var.getToggleFilesButton().setVisible(noteSelected);
+                    var.getEmbeddedFilesList().setVisible(noteSelected && var.getToggleFiles());});
 
-        var.getNoteContainer().getSelectionModel().selectedItemProperty().addListener((observable, oldNote, newNote) -> {
-            if (newNote != null) {
-                var.setSelectedNote(newNote);
-                var.getTitleLabel().setText(newNote.getTitle()); // Load selected note's title
-                var.getDescriptionTextBox().setText(newNote.getText()); // Load selected note's text
-                var.refreshEmbeddedFiles();
-            }
-            else {
-                String warningMessage = "Select a note";
+        var.getNoteContainer().getSelectionModel().selectedItemProperty()
+                .addListener((observable, oldNote, newNote) -> {
+                    if (newNote != null) {
+                        var.setSelectedNote(newNote);
+                        var.getTitleLabel().setText(newNote.getTitle()); // Load selected note's title
+                        var.getDescriptionTextBox().setText(newNote.getText()); // Load selected note's text
+                        var.refreshEmbeddedFiles();}
+                    else {
+                        String warningMessage = "Select a note";
 
-                try {
-                    // Attempt to fetch the localized text using the key
-                    warningMessage = var.getBundle().getString("noTitle");
-                } catch (MissingResourceException e) {
-                }
-                var.getTitleLabel().setText(warningMessage);
-            }
-        });
+                        try {
+                            // Attempt to fetch the localized text using the key
+                            warningMessage = var.getBundle().getString("noTitle");
+                        } catch (MissingResourceException _) {}
+                        var.getTitleLabel().setText(warningMessage);}});
 
 
         // Initially hide the file-related UI elements
@@ -724,7 +724,7 @@ public class FxmlController implements IFxmlController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception e) {
+                } catch (Exception _) {
                 }
             }
         });
@@ -777,7 +777,7 @@ public class FxmlController implements IFxmlController {
         try {
             // Attempt to fetch the localized text using the key
             warningMessage = var.getBundle().getString("noTitle");
-        } catch (MissingResourceException e) {
+        } catch (MissingResourceException _) {
         }
         var.getTitleLabel().setText(warningMessage);
     }
@@ -805,7 +805,8 @@ public class FxmlController implements IFxmlController {
                 headers.setContentType(MediaType.MULTIPART_FORM_DATA);
                 MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
                 body.add("file", new FileSystemResource(selectedFile));
-                ResponseEntity<EmbeddedFile> response = server.getResponse(var.getCurrentPortNumber(), var.getSelectedNote().getId(),
+                ResponseEntity<EmbeddedFile> response = server.getResponse(var.getCurrentPortNumber(),
+                        var.getSelectedNote().getId(),
                         body, headers);
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
@@ -829,7 +830,8 @@ public class FxmlController implements IFxmlController {
                     var.createWarning("error_failed_file_upload");
                 }
             } catch (Exception e) {
-                String errorMessage = String.format(var.getBundle().getString("error_failed_file_upload_error"), e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_upload_error")
+                        , e.getMessage());
                 //var.createFormattedWarning(errorMessage);
             }
         }
@@ -884,7 +886,8 @@ public class FxmlController implements IFxmlController {
                     var.createWarning("error_failed_file_delete_unexpected");
                 }
             } catch (Exception e) {
-                String errorMessage = String.format(var.getBundle().getString("error_failed_file_delete"), e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_delete")
+                        , e.getMessage());
                 var.createFormattedWarning(errorMessage);
             }
         } else {
@@ -919,7 +922,8 @@ public class FxmlController implements IFxmlController {
                 HttpEntity<String> request = new HttpEntity<>(newFileName);
 
                 // Send PUT request to rename the file
-                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request, var.getCurrentPortNumber(), file.getId());
+                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request, var.getCurrentPortNumber()
+                        , file.getId());
 
 
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
@@ -935,7 +939,8 @@ public class FxmlController implements IFxmlController {
                 }
 
             } catch (Exception e) {
-                String errorMessage = String.format(var.getBundle().getString("error_failed_file_rename"), e.getMessage());
+                String errorMessage = String.format(var.getBundle().getString("error_failed_file_rename")
+                        , e.getMessage());
                 var.createFormattedWarning(errorMessage);
             }
             finally {
@@ -1048,12 +1053,21 @@ public class FxmlController implements IFxmlController {
     }
 
 
+    /**
+     * The method requests a focus on the searchField after clicking escape
+     * @param event -> An event
+     */
     public void escapeButtonSearch(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE) {
             var.getSearchField().requestFocus();
         }
     }
 
+    /**
+     *  This method clears all the tags in use,
+     *  it sets the string in the searchField to empty string
+     *  It sets the method in note container to default set
+     */
     public void clearAllTags() {
         if (var.getSelectedTags().isEmpty()) {
             var.createWarning("error_clear_tags_no_tags");
@@ -1097,7 +1111,7 @@ public class FxmlController implements IFxmlController {
             try {
                 // Attempt to fetch the localized text using the key
                 warningMessage = var.getBundle().getString("noTitle");
-            } catch (MissingResourceException e) {
+            } catch (MissingResourceException _) {
             }
             var.getTitleLabel().setText(warningMessage);
         }

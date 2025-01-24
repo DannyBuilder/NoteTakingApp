@@ -39,14 +39,31 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
     private NoteService noteService;
     private ServerUtils server;
 
+    /**
+     * A constructor for the EmbedTagsCtrl item
+     * @param var -> Instance of IVariables interface
+     * @param noteService -> An instance of noteService
+     * @param server -> An instance of ServerUtils
+     */
     @Inject
     public EmbedTagsCtrl(IVariables var, NoteService noteService, ServerUtils server) {
         this.var = var;
         this.noteService = noteService;
         this.server = server;
     }
+
+    /**
+     * Parameterless constructor for EmbedTagsCtrl
+     */
     public EmbedTagsCtrl() {}
 
+    /**
+     * The methods handle clicking a reference to a different note
+     * it checks whether the linked note is null, if yes then it gives an error
+     * if no, then it sets the selected note to this note.
+     * It finds a note by title
+     * @param noteTitle -> A title of a linked note
+     */
     public void handleNoteLinkClick(String noteTitle) {
         // Find and select the note based on its title
         var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
@@ -62,7 +79,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
             // Re-parse and refresh the WebView content
             var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
-            String parsedContent = noteService.parseAndReplaceTagsInText(var.markdownToHtml(linkedNote.getText()),var.getAllNotes());
+            String parsedContent = noteService.parseAndReplaceTagsInText(
+                    var.markdownToHtml(linkedNote.getText()),var.getAllNotes());
             loadContentIntoWebView(parsedContent);
 
             // Refresh tags dynamically
@@ -101,7 +119,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         if (!var.getSearchField().getText().isEmpty()) {
             styledContent = noteService.highlightTextInNotes(var.getSelectedNote(), var.getSearchField().getText());
             var.setAllNotes(FXCollections.observableArrayList(var.getNoteContainer().getItems()));
-            styledContent = noteService.parseAndReplaceTagsInText(styledContent, var.getAllNotes());  // Ensure tags persist
+            styledContent = noteService.parseAndReplaceTagsInText(
+                    styledContent, var.getAllNotes());  // Ensure tags persist
         }
 
         // Update WebView
@@ -168,16 +187,16 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
     /**
      * Initializes and populates the tag ComboBoxes by extracting unique tags from all notes.
-     *
+     *-----------------------------------------------------------------------------------------
      * This method retrieves all notes from the database, extracts tags from their content,
      * and populates the ComboBoxes used for tag-based filtering. The method ensures that
      * duplicate tags are avoided by using a LinkedHashSet, which maintains insertion order.
-     *
+     *-----------------------------------------------------------------------------------------
      * - Fetches notes from the database.
      * - Extracts unique tags from the content of each note.
      * - Populates three ComboBoxes (tagComboBox1, tagComboBox2, tagComboBox3) with the tags.
      * - Dynamically updates the tags without duplication.
-     *
+     *-----------------------------------------------------------------------------------------
      * This method is called during the initialization phase to ensure that the user can
      * filter notes by available tags.
      */
@@ -217,6 +236,11 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         }
     }
 
+    /**
+     *The methods iterate over the ComboBoxes
+     * It takes a value from avery ComboBox and if it's not a null
+     * value, it adds it to SelectedTags in var.
+     */
     public void preserveComboBoxState() {
         for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
             String selectedValue = comboBox.getValue();
@@ -251,7 +275,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         preserveComboBoxState();  // Store current selections
 
         // Filter notes from the current collection
-        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(var.getNoteContainer().getItems());
+        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(
+                var.getNoteContainer().getItems());
 
         ObservableList<Note> filteredNotes = notesFromCurrentCollection.filtered(note ->
                 var.getSelectedTags().stream().allMatch(tag -> note.getText().contains("#" + tag))
@@ -266,7 +291,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         remainingTags.removeAll(var.getSelectedTags());
 
         // Add another ComboBox if more tags are available
-        if (!remainingTags.isEmpty() && selectedComboBox == var.getTagComboBoxes().get(var.getTagComboBoxes().size() - 1)) {
+        if (!remainingTags.isEmpty() && selectedComboBox == var.getTagComboBoxes()
+                .getLast()) {
             addTagComboBox();
         }
 
@@ -274,6 +300,13 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         applyFilteredNotes(filteredNotes);
     }
 
+
+    /**
+     * The methods sets up the list of filtered notes, if the old selected
+     * note is still in the NoteContainer then the new selected note will be the old
+     * selected Note
+     * @param filteredNotes -> The ObservableList of Note items
+     */
     public void applyFilteredNotes(ObservableList<Note> filteredNotes) {
         Note oldSelection = var.getSelectedNote();
         var.getNoteContainer().setItems(filteredNotes);
@@ -282,19 +315,16 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
             var.setSelectedNote(oldSelection);
             var.getNoteContainer().getSelectionModel().select(oldSelection);
         }
-        else if (var.getNoteContainer().getItems().size() > 0){
-            var.setSelectedNote(var.getNoteContainer().getItems().get(0));
-            var.getNoteContainer().getSelectionModel().select(var.getNoteContainer().getItems().get(0));
-        }
-        else{
-
-        }
-
-        if (filteredNotes.isEmpty()) {
-            //var.showNonBlockingWarning("No notes match the selected tags.");
+        else if (!var.getNoteContainer().getItems().isEmpty()){
+            var.setSelectedNote(var.getNoteContainer().getItems().getFirst());
+            var.getNoteContainer().getSelectionModel().select(var.getNoteContainer().getItems().getFirst());
         }
     }
 
+    /**
+     *The method filter out already selected tags from the dropdown
+     * @param remainingTags -> The set of remaining tags
+     */
     public void resetUnselectedComboBoxes(Set<String> remainingTags) {
         for (ComboBox<String> comboBox : var.getTagComboBoxes()) {
             if (comboBox.getValue() == null) {
@@ -307,17 +337,16 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
     /**
      * Extracts unique tags from the provided text by identifying words prefixed with '#'.
-     *
+     * ----
      * This method scans the input text for hashtags (e.g., #example) and collects them
      * without the '#' symbol. It uses regular expressions to ensure that the tags are valid
      * and not part of a URL or other context. The extracted tags are returned as a set,
      * ensuring uniqueness.
-     *
      * - Uses a regular expression to match hashtags.
      * - Captures the tag name by excluding the '#' character.
      * - Avoids extracting tags that are part of other words (e.g., 'word#tag' is ignored).
      * - Returns an empty set if the input text is null or empty.
-     *
+     *------
      * @param text The input text from which tags need to be extracted. Can be null or empty.
      * @return A set of unique tags extracted from the text. Returns an empty set if no tags are found.
      */
@@ -334,6 +363,10 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         return tags;
     }
 
+    /**
+     * The methods take all the notes from the db and filter them
+     * by the tags they contains
+     */
     public void applyFilters() {
         List<Note> filteredNotes = new ArrayList<>(var.getAllNotes());
 
@@ -348,10 +381,6 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         filteredNotes.sort(Comparator.comparingInt(Note::getPosition));
         var.getNoteContainer().setItems(FXCollections.observableArrayList(filteredNotes));
         var.getNoteContainer().refresh();
-
-        if (filteredNotes.isEmpty()) {
-            //var.showNonBlockingWarning("No notes match the selected tags.");
-        }
     }
 
     /**
@@ -470,13 +499,20 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         }
 
         // Update the descriptionTextBox content
-       var.getDescriptionTextBox().setText(updatedText.toString().trim());
+        var.getDescriptionTextBox().setText(updatedText.toString().trim());
     }
 
+    /**
+     * The method ads the text being a file to the targeted note,
+     * it takes a target note and a file
+     * @param targetNote -> A note to which the file is moving
+     * @param file -> A file
+     */
     public void addEntryToTargetNoteDescription(Note targetNote, EmbeddedFile file) {
         // Append the file details to the note's description text
         String newEntry = "\n" + "\"" + file.getName() + "\"[" + file.getId() + "]\n";
-        System.out.println("Note " + targetNote.getTitle() + " changed from " + targetNote.getText() + " to " + targetNote.getText() + newEntry);
+        System.out.println("Note " + targetNote.getTitle() + " changed from "
+                + targetNote.getText() + " to " + targetNote.getText() + newEntry);
 
         targetNote.setText(targetNote.getText() + newEntry);
         // Update the note in the backend
@@ -509,26 +545,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         var.getDescriptionTextBox().setText(updatedText.toString().trim());
     }
 
-    /**
-     *
-     * This method constructs an HTML structure with embedded CSS and JavaScript to display
-     * note content inside the WebView. It styles tags, highlights search queries dynamically,
-     * and enables click interactions with tags and note links. Additionally, JavaFX is bridged
-     * with JavaScript to facilitate communication between the WebView and the JavaFX application.
-     *
-     * Key Features:
-     *  - Tags (#tag) are styled as clickable HTML span elements.
-     *  - Matching tags are highlighted in yellow during searches.
-     *  - Click handlers trigger Java methods via JavaScript for tag and note-link interactions.
-     *  - JavaScript dynamically attaches and detaches event listeners to avoid duplication.
-     *
-     * @param styledContent The HTML content to be injected into the WebView, typically
-     *                      generated from Markdown or other text processing.
-     */
 
-    public void loadContentIntoWebView(String styledContent) {
-        var.getHtmlPreview().getEngine().loadContent("");
-        String fullHtml = """
+    private final String htmlString = """
 <html>
 <head>
 <style>
@@ -627,7 +645,28 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 </script>
 </body>
 </html>
-""".formatted(var.readCssForMarkdown(),styledContent);
+""";
+
+
+    /**
+     *
+     * This method constructs an HTML structure with embedded CSS and JavaScript to display
+     * note content inside the WebView. It styles tags, highlights search queries dynamically,
+     * and enables click interactions with tags and note links. Additionally, JavaFX is bridged
+     * with JavaScript to facilitate communication between the WebView and the JavaFX application.
+     *
+     * Key Features:
+     *  - Tags (#tag) are styled as clickable HTML span elements.
+     *  - Matching tags are highlighted in yellow during searches.
+     *  - Click handlers trigger Java methods via JavaScript for tag and note-link interactions.
+     *  - JavaScript dynamically attaches and detaches event listeners to avoid duplication.
+     *
+     * @param styledContent The HTML content to be injected into the WebView, typically
+     *                      generated from Markdown or other text processing.
+     */
+    public void loadContentIntoWebView(String styledContent) {
+        var.getHtmlPreview().getEngine().loadContent("");
+        String fullHtml = htmlString.formatted(var.readCssForMarkdown(),styledContent);
 
         var.getHtmlPreview().getEngine().loadContent(fullHtml, "text/html");
 
@@ -638,12 +677,12 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
                 if (var.getSearchField() != null && !var.getSearchField().getText().isEmpty()) {
                     String script = """
-            try {
-                highlightTags('%s');
-                rebindTagClickHandlers();
-            } catch (e) {
-                console.error("Highlight function error:", e);
-            }
+                                        try {
+                                        highlightTags('%s');
+                                           rebindTagClickHandlers();
+                                        } catch (e) {
+                                        console.error("Highlight function error:", e);
+                                        }
             """.formatted(var.getSearchField().getText().replace("'", "\\'"));
                     var.getHtmlPreview().getEngine().executeScript(script);
                 }
@@ -651,11 +690,22 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         });
     }
 
+    /**
+     * This method is used to call loadContentIntoWebView
+     * @param styledContent -> A string
+     */
     // Directly updates the WebView content
     public  void refreshWebView(String styledContent) {
         loadContentIntoWebView(styledContent);
     }
 
+
+    /**
+     * This method is called to change a reference to another note,
+     * it takes the title of old reference and change it to the new one
+     * @param oldReference -> Title of the old note that was referenced
+     * @param newReference -> The new title
+     */
     public void replaceNoteReference(String oldReference, String newReference) {
         if (var.getSelectedNote() == null) {
             var.createWarning("error_no_note_selected_update");
@@ -686,6 +736,9 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
     }
 
 
+    /**
+     * This function refreshes the HTML preview
+     */
     public void refreshHTMLPreview() {
         String styledContent = parseAndReplaceTagsInText(var.markdownToHtml(var.getSelectedNote().getText()));
         var.getHtmlPreview().getEngine().loadContent(styledContent);
