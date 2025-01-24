@@ -211,6 +211,11 @@ public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 		restTemplate.delete(database2, Void.class);
 	}
 
+	public void deleteUndoItembyId(String currentPortNumber, long id) {
+		String database2 = "http://localhost:"+currentPortNumber+"/undo/" + id;
+		restTemplate.delete(database2, Void.class);
+	}
+
 	public ResponseEntity<EmbeddedFile> renameFile(String currentPortNumber, Long id, String oldName) {
 		String url = "http://localhost:"+currentPortNumber+"/files/" + id + "/rename";
 		HttpEntity<String> request = new HttpEntity<>(oldName);
@@ -292,4 +297,5 @@ public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 		String dataBase = "http://localhost:"+currentPortNumber+"/collections/" + id;
 		restTemplate.delete(dataBase);
 	}
+
 }

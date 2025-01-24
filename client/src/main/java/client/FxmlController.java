@@ -196,7 +196,7 @@ public class FxmlController implements IFxmlController {
         }
         ObservableList<Note> notes = var.getNoteContainer().getItems();
         Note selectedNote = var.getNoteContainer().getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
+
         int notesSize = notes.size();
         if(selectedNote == null){return;}
         int currentSelectionIndex = var.getNoteContainer().getSelectionModel().getSelectedIndex();
@@ -204,6 +204,7 @@ public class FxmlController implements IFxmlController {
             notes.set(currentSelectionIndex, notes.get(currentSelectionIndex + 1));
             notes.set(currentSelectionIndex + 1, selectedNote);
         }
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");
@@ -227,13 +228,13 @@ public class FxmlController implements IFxmlController {
         }
         ObservableList<Note> notes = var.getNoteContainer().getItems();
         Note selectedNote = var.getNoteContainer().getSelectionModel().getSelectedItem();
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         if(selectedNote == null){return;}
         int currentSelectionIndex = var.getNoteContainer().getSelectionModel().getSelectedIndex();
         if (currentSelectionIndex > 0) {
             notes.set(currentSelectionIndex, notes.get(currentSelectionIndex - 1));
             notes.set(currentSelectionIndex - 1, selectedNote);
         }
+        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");

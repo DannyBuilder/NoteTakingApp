@@ -19,16 +19,15 @@ import javafx.stage.Stage;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.http.HttpEntity;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.net.http.HttpHeaders;
 import java.util.List;
 import java.util.MissingResourceException;
 import java.util.Optional;
@@ -91,7 +90,7 @@ public class MiscCtrl implements IMiscCtrl {
         VBox confirmationLayout = new VBox(20);
         confirmationLayout.setAlignment(Pos.CENTER);
         confirmationLayout.getChildren().addAll(confirmationText, buttonLayout);
-        Scene scene = new Scene(confirmationLayout, 300, 100);
+        Scene scene = new Scene(confirmationLayout, 400, 100);
         popupStage.setScene(scene);
         popupStage.showAndWait();
         return var.getChoice();
@@ -99,7 +98,7 @@ public class MiscCtrl implements IMiscCtrl {
 
     /**
      * This method resolves and deletes the last (most recent) undoItem
-     * Will be mapped to ctrl + z
+     * Mapped to ctrl + z
      * @return check for whether the method was resolved as expected
      */
     public boolean resolve(){
@@ -137,20 +136,43 @@ public class MiscCtrl implements IMiscCtrl {
         }
         else if(undoItem.getType().equals("delFile")) {
             if(var.getUndoFileDelList().size() >= 3) {
+                System.out.println(var.getUndoFileDelList());
                 var file = var.getUndoFileDelList().getLast();
                 var.removeLastUndoFileDelList();
-                var headers = var.getUndoFileDelList().getLast();
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.MULTIPART_FORM_DATA);
                 var.removeLastUndoFileDelList();
-                var body = var.getUndoFileDelList().getLast();
+                MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().getLast();
                 var.removeLastUndoFileDelList();
-                var.uploadFile((HttpHeaders) headers, (MultiValueMap<String, Object>) body);
+                long fileId = var.uploadFile(headers, body);
+                String fileName = var.getFileById(fileId).getName();
+                long id = undoItem.getFileId();
+                for(UndoItem undo : undoActions){
+                    if(undo.getFileId() == id && undoItem.getId() != undo.getId()){
+                        var.deleteUndoItembyId(undo.getId());
+                    }
+                    if(undo.getType().equals("typing")){
+                        String currentText = undo.getOldName();
+                        String[] lines = currentText.split("\n"); // Split description into lines
+                        StringBuilder updatedText = new StringBuilder();
+                        for (String line : lines) {
+                            if (!line.contains("[" + undoItem.getFileId() + "]")) { // Skip the line containing the file ID
+                                updatedText.append(line).append("\n");
+                            }else {
+                                updatedText.append("\"").append(fileName).append("\"").append("[")
+                                        .append(fileId).append("]").append("\n");
+                            }
+                        }
+                        undo.setOldName(String.valueOf(updatedText));
+                        server.postUndoItem(undo, var.getCurrentPortNumber());
+                    }
+                }
             }else{
                 createWarning("File deletion could not be undone.\n" +
                         "Deleted files are not stored after the app is closed.");
             }
         }
         else if(undoItem.getType().equals("moveCol")){
-
             server.resolveMove(var.getCurrentPortNumber(), selected, undoItem.getCollectionId());
             Note temp = var.getSelectedNote();
             var.selectCollection("" + undoItem.getCollectionId());
@@ -161,7 +183,8 @@ public class MiscCtrl implements IMiscCtrl {
             EmbeddedFile file = var.getFileById(undoItem.getFileId());
             var.setRenamingFile(true); // Set flag to prevent UI refresh
             try {
-                ResponseEntity<EmbeddedFile> response = server.renameFile(var.getCurrentPortNumber(), file.getId(), undoItem.getOldName());
+                HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
+                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request, var.getCurrentPortNumber(), file.getId());
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     file.setName(undoItem.getOldName());
                     var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
@@ -472,6 +495,7 @@ public class MiscCtrl implements IMiscCtrl {
             // Save the HTML content to a file
             saveHtmlToFile(htmlContent, var.getSelectedNote().getId());
         }
+
         return """
         <html>
         <head>

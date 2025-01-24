@@ -4,11 +4,10 @@ import commons.EmbeddedFile;
 import commons.Note;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
-import netscape.javascript.JSObject;
 import org.springframework.util.MultiValueMap;
 
-import java.net.http.HttpHeaders;
-import java.util.List;
+import org.springframework.http.*;
+
 import java.util.Set;
 
 public interface IEmbedTagsCtrl {
@@ -47,7 +46,7 @@ public interface IEmbedTagsCtrl {
     EmbeddedFile getFileById(Long id);
 
     // Method to upload a file associated with the selected note
-    void uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body);
+    long uploadFile(HttpHeaders headers, MultiValueMap<String, Object> body);
 
     // Method to refresh the list of embedded files for the selected note
     void refreshEmbeddedFiles();

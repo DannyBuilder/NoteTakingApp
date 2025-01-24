@@ -28,7 +28,9 @@ import org.springframework.web.client.RestTemplate;
 
 import javax.naming.directory.SearchControls;
 import java.io.File;
-import java.net.http.HttpHeaders;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import java.util.*;
 
 import static client.Main.INJECTOR;
@@ -163,6 +165,8 @@ public class Variables implements IVariables {
     private String cssForMarkdown = "background-color: #ffffff;" +
             "color: #000000";
 
+    private String usersCSS = "";
+
     @FXML
     private HBox tagContainer;  // VBox to dynamically add ComboBoxes
     List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
@@ -239,6 +243,7 @@ public class Variables implements IVariables {
         this.undoFileDelList.add(o);
     }
     public void removeLastUndoFileDelList(){this.undoFileDelList.removeLast();}
+    public void removeFirstUndoFileDelList(){this.undoFileDelList.removeFirst();}
 
     public void addNoteToCurrentCollection(Note note){
         this.currentCollection.addNote(note);
@@ -299,6 +304,18 @@ public class Variables implements IVariables {
     public boolean isSearching() {return isSearching;}
 
     public void setSearching(boolean searching) {isSearching = searching;}
+
+    public String getUsersCSS(){
+        return usersCSS;
+    }
+
+    public void setUsersCSS(String s){
+        this.usersCSS = s;
+    }
+
+    public String readUserCss(){
+        return srchctrl.readUserCss();
+    }
 
     // Note Service
     public NoteService getNoteService() {return noteService; }
@@ -1176,9 +1193,10 @@ public class Variables implements IVariables {
      * @see EmbedTagsCtrl#uploadFile(HttpHeaders, MultiValueMap)
      * @param header Header of the file
      * @param mvm Body
+     * @return id of the file
      */
-    public void uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
-        embedctrl.uploadFile(header, mvm);
+    public long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm){
+        return embedctrl.uploadFile(header, mvm);
     }
 
     /**
@@ -1191,6 +1209,10 @@ public class Variables implements IVariables {
     }
     public Stage currentStage(){
         return (Stage) rootVBox.getScene().getWindow();
+    }
+
+    public void deleteUndoItembyId(long id) {
+        server.deleteUndoItembyId(currentPortNumber, id);
     }
 
 }

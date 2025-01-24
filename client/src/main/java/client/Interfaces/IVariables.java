@@ -19,7 +19,7 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
-import java.net.http.HttpHeaders;
+import org.springframework.http.*;
 
 import java.io.File;
 import java.util.*;
@@ -40,6 +40,7 @@ public interface IVariables {
     List<Object> getUndoFileDelList();
     void addUndoFileDelList(Object o);
     void removeLastUndoFileDelList();
+    void removeFirstUndoFileDelList();
     void addNoteToCurrentCollection(Note note);
     void setLanguageMenu(MenuButton languageMenu);
     Label getFilterText();
@@ -128,6 +129,8 @@ public interface IVariables {
     void setCurrentMode(String currentMode);
     String getCssForMarkdown();
     void setCssForMarkdown(String cssForMarkdown);
+    String getUsersCSS();
+    void setUsersCSS(String usersCSS);
 
     // FXML Getters
     VBox getRootVBox();
@@ -233,6 +236,7 @@ public interface IVariables {
     void filterNotes();
     void refreshEmbeddedFiles();
     void readSavedColor();
+    String readUserCss();
     void changeColor(String color);
     void renameEntryInDescriptionTextBox(long id, String name);
     void removeEntryFromDescriptionTextBox(long id);
@@ -243,7 +247,8 @@ public interface IVariables {
     void setNotes(ObservableList<Note> notes);
     void updatePrivateCollectionname();
     void createFormattedWarning(String errorMessage);
-    void uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm);
+    long uploadFile(HttpHeaders header, MultiValueMap<String, Object> mvm);
     void replaceNoteReference(String oldReference, String newReference);
     Stage currentStage();
+    void deleteUndoItembyId(long id);
 }

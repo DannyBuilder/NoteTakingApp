@@ -82,7 +82,7 @@ public class UndoItemsController {
      * @return undoItem
      */
     @PostMapping
-    public ResponseEntity<UndoItem> createItem(@RequestBody UndoItem undo) {
+    public ResponseEntity<UndoItem> postUndoItem(@RequestBody UndoItem undo) {
         return new ResponseEntity<>(ud.save(undo), HttpStatus.CREATED);
     }
 
