@@ -36,6 +36,10 @@ public class ServerUtils {
 private static final String SERVER = "http://localhost:8080/";
 
 public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
+	if (selectedNote == null) {
+		System.out.println("No note selected, skipping save operation.");
+		return; // Prevent further execution
+	}
 	String dataBase = "http://localhost:"+currentPortNumber+"/notes";
 	restTemplate.postForObject(dataBase, selectedNote, Void.class);
 }
