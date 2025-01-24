@@ -12,7 +12,7 @@
 <module name = "Checker">
 
     <module name="SuppressionFilter">
-        <property name="file" value="/suppressions.xml" />
+        <property name="file" value="suppressions.xml" />
     </module>
 
     <module name="TreeWalker">
