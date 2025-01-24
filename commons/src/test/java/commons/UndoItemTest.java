@@ -85,8 +85,8 @@ class UndoItemTest {
     void testUndoRenameFileEquals() {
         EmbeddedFile embedded = new EmbeddedFile();
         embedded.setId(2L);
-        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
-        UndoItem undoItem2 = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem2 = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
         assertEquals(undoItem.getFileId(), undoItem2.getFileId());
     }
 
@@ -94,7 +94,7 @@ class UndoItemTest {
     void testUndoRenameFileNotEquals() {
         EmbeddedFile embedded = new EmbeddedFile();
         embedded.setId(2L);
-        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
         assertNotEquals(undoItem, new Object());
     }
 }

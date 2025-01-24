@@ -3,7 +3,7 @@ package commons;
 
 
 
-public class undoMove{
+public class UndoMove {
 
     private UndoItem undo;
 
@@ -12,7 +12,7 @@ public class undoMove{
      * @param position that the note was moved from
      * @param id of the note
      */
-    public undoMove(int position, long id) {
+    public UndoMove(int position, long id) {
         this.undo = new UndoItem();
         this.undo.description = "Note moved from position " + position;
         this.undo.position = position;

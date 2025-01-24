@@ -6,7 +6,7 @@ import client.utils.ServerUtils;
 import commons.Collection;
 import commons.Note;
 import commons.UndoItem;
-import commons.undoRenameNote;
+import commons.UndoRenameNote;
 import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -18,12 +18,8 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 public class NoteCollectionCtrl implements INoteCollectionCtrl {
@@ -378,7 +374,7 @@ public class NoteCollectionCtrl implements INoteCollectionCtrl {
                 String tempValue = var.getSelectedNote().getTitle();
                 String newValue = generateNewTitle(tempValue);
                 if(Objects.equals(newValue, tempValue)){
-                    UndoItem undoAction = new undoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
+                    UndoItem undoAction = new UndoRenameNote(var.getSelectedNote().getTitle(), var.getSelectedNote().getId()).getUndo();
                     server.startEdit(undoAction, var.getCurrentPortNumber());
                 }
                 super.startEdit();

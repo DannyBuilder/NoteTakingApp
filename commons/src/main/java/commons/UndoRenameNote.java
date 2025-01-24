@@ -1,6 +1,6 @@
 package commons;
 
-public class undoRenameNote{
+public class UndoRenameNote {
 
     private UndoItem undo;
 
@@ -9,7 +9,7 @@ public class undoRenameNote{
      * @param value previous name
      * @param id of the note
      */
-    public undoRenameNote(String value, long id) {
+    public UndoRenameNote(String value, long id) {
         this.undo = new UndoItem();
         this.undo.description = "Note renamed from " + value;
         this.undo.oldName = value;

@@ -1,6 +1,6 @@
 package commons;
 
-public class undoMoveFromCollection{
+public class UndoMoveFromCollection {
 
     private UndoItem undo;
 
@@ -9,7 +9,7 @@ public class undoMoveFromCollection{
      * @param collection that the note was moved from
      * @param id of the corresponding note
      */
-    public undoMoveFromCollection(Collection collection, long id) {
+    public UndoMoveFromCollection(Collection collection, long id) {
         this.undo = new UndoItem();
         this.undo.description = "Note moved from Collection " + collection.getName();
         this.undo.collectionId = collection.getId();

@@ -11,7 +11,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -30,9 +29,6 @@ import org.springframework.util.MultiValueMap;
 
 import java.io.File;
 import java.util.*;
-
-
-import static commons.ServerItem.restTemplate;
 
 
 public class FxmlController implements IFxmlController {
@@ -162,7 +158,7 @@ public class FxmlController implements IFxmlController {
                                     .filter(note -> note.equals(selectedNote.getTitle())).count();
                             var.handleRepeatingTitles(repeats, popup);
                             popup.close();
-                            UndoItem undoAction = new undoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
+                            UndoItem undoAction = new UndoMoveFromCollection(var.getCurrentCollection(), selectedNote.getId()).getUndo();
                             server.updateUndoItem(undoAction, var.getCurrentPortNumber());
 
                             var.handleMovingNote(selectedCollection);
@@ -204,7 +200,7 @@ public class FxmlController implements IFxmlController {
             notes.set(currentSelectionIndex, notes.get(currentSelectionIndex + 1));
             notes.set(currentSelectionIndex + 1, selectedNote);
         }
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
+        UndoItem undoAction = new UndoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");
@@ -234,7 +230,7 @@ public class FxmlController implements IFxmlController {
             notes.set(currentSelectionIndex, notes.get(currentSelectionIndex - 1));
             notes.set(currentSelectionIndex - 1, selectedNote);
         }
-        UndoItem undoAction = new undoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
+        UndoItem undoAction = new UndoMove(selectedNote.getPosition(), selectedNote.getId()).getUndo();
         var.updatePosition();
         refreshNotes();
         var.getStatusBar().setStyle("-fx-text-fill: blue;");
@@ -934,7 +930,7 @@ public class FxmlController implements IFxmlController {
 
                     // Refresh the embedded files list in the UI
                     var.refreshEmbeddedFiles();
-                    UndoItem undoAction = new undoRenameFile(file, oldName2, var.getSelectedNote().getId()).getUndo();
+                    UndoItem undoAction = new UndoRenameFile(file, oldName2, var.getSelectedNote().getId()).getUndo();
                     server.postUndoItem(undoAction, var.getCurrentPortNumber());
                 }
 

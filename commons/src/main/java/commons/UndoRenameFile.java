@@ -1,6 +1,6 @@
 package commons;
 
-public class undoRenameFile{
+public class UndoRenameFile {
 
     private UndoItem undo;
 
@@ -12,7 +12,7 @@ public class undoRenameFile{
      * @param value stores the previous name of the file
      * @param id
      */
-    public undoRenameFile(EmbeddedFile file, String value, long id) {
+    public UndoRenameFile(EmbeddedFile file, String value, long id) {
         this.undo = new UndoItem();
         this.undo.description = "File " + file.getId() + " renamed from " + value;
         this.undo.fileId = file.getId();

@@ -15,8 +15,8 @@ class UndoRenameNoteTest {
         long noteId2 = 222L;
 
         // Act
-        undoRenameNote undoRename1 = new undoRenameNote(previousName, noteId1);
-        undoRenameNote undoRename2 = new undoRenameNote(previousName, noteId2);
+        UndoRenameNote undoRename1 = new UndoRenameNote(previousName, noteId1);
+        UndoRenameNote undoRename2 = new UndoRenameNote(previousName, noteId2);
 
         // Assert
         assertNotEquals(undoRename1, undoRename2, "UndoRenameNote objects with different IDs should not be equal.");
