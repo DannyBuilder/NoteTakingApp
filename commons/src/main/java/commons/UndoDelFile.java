@@ -1,24 +1,22 @@
 package commons;
 
-
-
-
-public class undoMove{
+public class UndoDelFile {
 
     private UndoItem undo;
 
     /**
-     * undo move constructor
-     * @param position that the note was moved from
+     * Undo delete file constructor
+     * @param file deleted
      * @param id of the note
      */
-    public undoMove(int position, long id) {
+    public UndoDelFile(EmbeddedFile file, long id) {
         this.undo = new UndoItem();
-        this.undo.description = "Note moved from position " + position;
-        this.undo.position = position;
+        this.undo.description = "Deleted File " + file.getName();
+        this.undo.fileId = file.getId();
         this.undo.note = id;
-        this.undo.type = "move";
+        this.undo.setType("delFile");
     }
+
 
     /**
      * A getter method

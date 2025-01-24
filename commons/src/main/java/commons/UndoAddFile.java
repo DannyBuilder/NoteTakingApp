@@ -1,20 +1,20 @@
 package commons;
 
-public class undoDelFile{
+public class UndoAddFile {
 
     private UndoItem undo;
 
     /**
-     * Undo delete file constructor
-     * @param file deleted
+     * Undo add file constructor
+     * @param file added
      * @param id of the note
      */
-    public undoDelFile(EmbeddedFile file, long id) {
+    public UndoAddFile(EmbeddedFile file, long id) {
         this.undo = new UndoItem();
-        this.undo.description = "Deleted File " + file.getName();
+        this.undo.description = "Added File " + file.getName();
         this.undo.fileId = file.getId();
         this.undo.note = id;
-        this.undo.type = "delFile";
+        this.undo.setType("addFile");
     }
 
 

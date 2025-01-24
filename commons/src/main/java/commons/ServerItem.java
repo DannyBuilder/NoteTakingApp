@@ -12,80 +12,63 @@ public class ServerItem {
     private String name;
     private boolean accessible;
 
-    public static RestTemplate restTemplate = new RestTemplate();
-
+    /**
+     * Standard constructor for Serveritem
+     * @param port -> the port on which server is running
+     * @param name -> Name of the server
+     * @param accessible -> is the server online??
+     */
     public ServerItem(String port, String name, boolean accessible) {
         this.port = port;
         this.name = name;
         this.accessible = accessible;
     }
+
+    /**
+     * getter for server's port
+     * @return String representing port
+     */
     public String getPort() {
         return port;
     }
+
+    /**
+     * Standard setter for port
+     * @param port -> String representing port
+     */
     public void setPort(String port) {
         this.port = port;
     }
+
+    /**
+     * Getter for name
+     * @return server's name
+     */
     public String getName() {
         return name;
     }
+
+    /**
+     * Setter for name
+     * @param name -> the string representing server's name
+     */
     public void setName(String name) {
         this.name = name;
     }
+
+    /**
+     * Getter for server's accessibility
+     * @return boolean representing accessibility
+     */
     public boolean isAccessible() {
         return accessible;
     }
-    public void setAccessible(boolean accessible) {
-        this.accessible = accessible;
-    }
 
     /**
-     * This method will read all servers from servers.txt file and create ArrayList of
-     * ServerItems from them. If you added a new server configuration then please add it also to the servers.txt file
-     * in the format of
-     * SERVER_NAME PORT
-     * The method will also send a health request to all the specified servers to see which of them are available,
-     * so see their status.
-     * @return the ArrayList of ServerItems that are read from the servers.txt file
+     * Setter for server's accessibility
+     * @param accessible -> boolean
      */
-    public static ArrayList<ServerItem> readServerItems() {
-        ArrayList<ServerItem> items = new ArrayList<ServerItem>();
-        try {
-            Scanner sc = new Scanner(new File("commons/servers.txt"));
-            while (sc.hasNextLine()) {
-                String line = sc.nextLine();
-                String[] parts = line.split(" ");
-
-                String port = parts[1];
-                String database = "http://localhost:"+port+"/notes/healthCheck";
-                boolean checked;
-                try{
-                    checked = Boolean.TRUE.equals(restTemplate.getForObject(database, Boolean.class));
-                }catch(Exception e){
-                    checked = false;
-                }
-                ServerItem item = new ServerItem(parts[1], parts[0], checked);
-                String info = "not active";
-                if(checked) {
-                    info = "Active";
-                }
-                System.out.println(parts[1] + "   " + info + "  " + parts[0]);
-                items.add(item);
-            }
-        } catch (FileNotFoundException e) {
-            System.out.println("File not found");
-        }
-
-        return items;
-    }
-
-    public static boolean isThisServerOnline(String port){
-        String database = "http://localhost:"+port+"/notes/healthCheck";
-        boolean checked;
-        try{
-            checked = Boolean.TRUE.equals(restTemplate.getForObject(database, Boolean.class));
-        }catch(Exception e){
-            checked = false;
-        }
-        return checked;
+    public void setAccessible(boolean accessible) {
+        this.accessible = accessible;
     }
 }

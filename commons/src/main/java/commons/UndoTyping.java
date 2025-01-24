@@ -1,24 +1,21 @@
 package commons;
 
-public class undoRenameFile{
+public class UndoTyping {
 
     private UndoItem undo;
 
-
     /**
      * Undo rename file constructor
-     *
-     * @param file  renamed
      * @param value stores the previous name of the file
-     * @param id
+     * @param id of the note
+     * @param textChanges the number of changes that this undoItem will revert
      */
-    public undoRenameFile(EmbeddedFile file, String value, long id) {
+    public UndoTyping(String value, long id, int textChanges) {
         this.undo = new UndoItem();
-        this.undo.description = "File " + file.getId() + " renamed from " + value;
-        this.undo.fileId = file.getId();
+        this.undo.description = "Typing... (" + textChanges + " Note text editing request(s) processed)";
         this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "renameFile";
+        this.undo.setType("typing");
     }
 
 

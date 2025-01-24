@@ -1,22 +1,24 @@
 package commons;
 
-public class undoRenameNote{
+
+
+
+public class UndoMove {
 
     private UndoItem undo;
 
     /**
-     * undo Rename Note
-     * @param value previous name
+     * undo move constructor
+     * @param position that the note was moved from
      * @param id of the note
      */
-    public undoRenameNote(String value, long id) {
+    public UndoMove(int position, long id) {
         this.undo = new UndoItem();
-        this.undo.description = "Note renamed from " + value;
-        this.undo.oldName = value;
+        this.undo.description = "Note moved from position " + position;
+        this.undo.position = position;
         this.undo.note = id;
-        this.undo.type = "renameNote";
+        this.undo.setType("move");
     }
-
 
     /**
      * A getter method

@@ -14,10 +14,12 @@ public interface NoteRepository extends JpaRepository <Note, Long> {
      * This method searches for a Note entity with the given title in the repository.
      *
      * It calls the underlying JPA framework's `findByTitle` method with the provided title parameter.
-     * The method returns an Optional<Note> which may be empty if a Note with the specified title was not found, else it contains the found Note.
+     * The method returns an Optional<Note> which may be empty if a Note with the specified title was not found,
+     * else it contains the found Note.
      *
      * @param title The title of the Note entity to be searched in the repository.
-     * @return Optional<Note> This returns an Optional that contains the found Note entity if any; is no such Note is found, the Optional is empty.
+     * @return Optional<Note> This returns an Optional that contains the found Note entity if any;
+     * is no such Note is found, the Optional is empty.
      */
     Optional<Note> findByTitle(String title);
 

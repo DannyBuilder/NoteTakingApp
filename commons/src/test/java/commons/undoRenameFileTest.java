@@ -3,9 +3,6 @@ package commons;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import commons.EmbeddedFile;
-import commons.UndoItem;
-import commons.undoRenameFile;
 
 class UndoRenameFileTest {
 
@@ -28,8 +25,8 @@ class UndoRenameFileTest {
         file2.setId(101L);
         file2.setName("different_name.txt");
 
-        undoRenameFile undoAction1 = new undoRenameFile(file1, oldFileName1, noteId1);
-        undoRenameFile undoAction2 = new undoRenameFile(file2, oldFileName2, noteId2);
+        UndoRenameFile undoAction1 = new UndoRenameFile(file1, oldFileName1, noteId1);
+        UndoRenameFile undoAction2 = new UndoRenameFile(file2, oldFileName2, noteId2);
 
         // Act & Assert
         assertNotEquals(undoAction1, undoAction2);
@@ -44,7 +41,7 @@ class UndoRenameFileTest {
         file.setId(100L);
         file.setName("new_name.txt");
 
-        undoRenameFile undoAction = new undoRenameFile(file, oldFileName, noteId);
+        UndoRenameFile undoAction = new UndoRenameFile(file, oldFileName, noteId);
 
         // Act
         int hashCode1 = undoAction.hashCode();
@@ -63,7 +60,7 @@ class UndoRenameFileTest {
         file.setId(100L);
         file.setName("new_name.txt");
 
-        undoRenameFile undoAction = new undoRenameFile(file, oldFileName, noteId);
+        UndoRenameFile undoAction = new UndoRenameFile(file, oldFileName, noteId);
 
         // Act & Assert
         assertNotEquals(undoAction, null);
@@ -78,7 +75,7 @@ class UndoRenameFileTest {
         file.setId(100L);
         file.setName("new_name.txt");
 
-        undoRenameFile undoAction = new undoRenameFile(file, oldFileName, noteId);
+        UndoRenameFile undoAction = new UndoRenameFile(file, oldFileName, noteId);
         Object differentObject = new Object();
 
         // Act & Assert

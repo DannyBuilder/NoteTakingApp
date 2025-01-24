@@ -65,8 +65,8 @@ class UndoItemTest {
 
     @Test
     void testUndoTypingNotEquals() {
-        UndoItem undoItem = new undoTyping("oldText", 10, 2).getUndo();
-        UndoItem undoItem2 = new undoTyping("oldText2", 11, 2).getUndo();
+        UndoItem undoItem = new UndoTyping("oldText", 10, 2).getUndo();
+        UndoItem undoItem2 = new UndoTyping("oldText2", 11, 2).getUndo();
         undoItem2.setId(2L);
         undoItem.setId(3L);
         assertNotEquals(undoItem, undoItem2);
@@ -75,8 +75,8 @@ class UndoItemTest {
 
     @Test
     void testUndoTypingEquals() {
-        UndoItem undoItem = new undoTyping("oldText", 10, 2).getUndo();
-        UndoItem undoItem2 = new undoTyping("oldText", 10, 2).getUndo();
+        UndoItem undoItem = new UndoTyping("oldText", 10, 2).getUndo();
+        UndoItem undoItem2 = new UndoTyping("oldText", 10, 2).getUndo();
         assertEquals(undoItem.getOldName(), undoItem2.getOldName());
         assertEquals(undoItem.getFileId(), undoItem2.getFileId());
     }
@@ -85,8 +85,8 @@ class UndoItemTest {
     void testUndoRenameFileEquals() {
         EmbeddedFile embedded = new EmbeddedFile();
         embedded.setId(2L);
-        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
-        UndoItem undoItem2 = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem2 = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
         assertEquals(undoItem.getFileId(), undoItem2.getFileId());
     }
 
@@ -94,7 +94,7 @@ class UndoItemTest {
     void testUndoRenameFileNotEquals() {
         EmbeddedFile embedded = new EmbeddedFile();
         embedded.setId(2L);
-        UndoItem undoItem = new undoRenameFile(embedded, "oldTitle", 10).getUndo();
+        UndoItem undoItem = new UndoRenameFile(embedded, "oldTitle", 10).getUndo();
         assertNotEquals(undoItem, new Object());
     }
 }

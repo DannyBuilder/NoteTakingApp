@@ -43,10 +43,9 @@ public class UndoItemsController {
     @GetMapping(value = "/collections")
     @ResponseBody
     public List<Long> getCollectionIDs(){
-        List<Long> collectionIDs = ud.findAll().stream()
-                .map(UndoItem -> UndoItem.getCollectionId())
-                .filter(UndoItem -> UndoItem != -1).toList();
-        return collectionIDs;
+        return ud.findAll().stream()
+                .map(UndoItem::getCollectionId)
+                .filter(undoItem -> undoItem != -1).toList();
     }
 
     /**
@@ -57,10 +56,9 @@ public class UndoItemsController {
     @GetMapping(value = "/files")
     @ResponseBody
     public List<Long> getFileIDs(){
-        List<Long> fileIDs = ud.findAll().stream()
-                .map(UndoItem -> UndoItem.getFileId())
-                .filter(UndoItem -> UndoItem != -1).toList();
-        return fileIDs;
+        return ud.findAll().stream()
+                .map(UndoItem::getFileId)
+                .filter(undoItem -> undoItem != -1).toList();
     }
 
 

@@ -1,20 +1,24 @@
 package commons;
 
-public class undoAddFile{
+public class UndoRenameFile {
 
     private UndoItem undo;
 
+
     /**
-     * Undo add file constructor
-     * @param file added
-     * @param id of the note
+     * Undo rename file constructor
+     *
+     * @param file  renamed
+     * @param value stores the previous name of the file
+     * @param id
      */
-    public undoAddFile(EmbeddedFile file, long id) {
+    public UndoRenameFile(EmbeddedFile file, String value, long id) {
         this.undo = new UndoItem();
-        this.undo.description = "Added File " + file.getName();
+        this.undo.description = "File " + file.getId() + " renamed from " + value;
         this.undo.fileId = file.getId();
+        this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "addFile";
+        this.undo.setType("renameFile");
     }
 
 
