@@ -15,6 +15,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import netscape.javascript.JSObject;
+import org.commonmark.node.Node;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -106,6 +109,10 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
         // Refresh tags
         initializeTags();
+
+
+        refreshWebView(var.markdownToHtml(styledContent));
+
     }
 
     /**
@@ -154,6 +161,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 
         }
         linkMatcher.appendTail(linkBuffer);
+
 
         return linkBuffer.toString();
     }

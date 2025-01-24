@@ -492,6 +492,10 @@ public class collectionSceneController{
     @FXML
     void clickDeleteCollectionButton() {
         getSelectedCollectionFromTableView();
+        if (selectedCollection == null) {
+            var.createWarning("No collection was selected"); // Show warning if no collection is selected
+            return;
+        }
         if (Objects.equals(selectedCollection.getId(), var.getDefaultCollection().getId())) {
             createWarning("delete_default_collection"); // Use the key from the ResourceBundle
             return;

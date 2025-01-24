@@ -210,7 +210,7 @@ public class MiscCtrl implements IMiscCtrl {
             var.getNoteContainer().refresh();
         }
         var.refreshNotes();
-        var.getNoteContainer().getSelectionModel().select(selected.getPosition());
+        var.getNoteContainer().getSelectionModel().select(selected);
         server.deleteUndoItem(var.getCurrentPortNumber());
         return true;
     }
@@ -288,7 +288,7 @@ public class MiscCtrl implements IMiscCtrl {
         else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
             var.clickNewNote();
         }
-        else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()){
+            else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused() && !var.getSearchField().isFocused() && !var.getIsEditingTitle()){
             var.getCollectionMenu().requestFocus();
         }
         else if(event.getCode() == KeyCode.Z && event.isControlDown()){
