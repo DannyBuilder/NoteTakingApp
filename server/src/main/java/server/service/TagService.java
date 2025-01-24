@@ -14,7 +14,8 @@ public class TagService {
     private TagRepository tagRepository;
 
     /**
-     * This method searches for a Tag entity in the repository based on the provided name. If found, it returns the existing Tag;
+     * This method searches for a Tag entity in the repository based on the provided name.
+     * If found, it returns the existing Tag;
      * otherwise, a new Tag is created with the provided name and color and saved in the repository.
      *
      * @param name The name of the Tag entity to be found or created.
@@ -46,7 +47,8 @@ public class TagService {
      * The method returns true if a Tag with the specified name exists in the repository, and false otherwise.
      *
      * @param name The name of the Tag entity to check for existence.
-     * @return boolean This returns a boolean indicating whether a Tag entity with the specified name exists in the repository.
+     * @return boolean This returns a boolean indicating whether a Tag entity
+     * with the specified name exists in the repository.
      */
     public boolean doesTagExist(String name) {
         return tagRepository.existsByName(name);

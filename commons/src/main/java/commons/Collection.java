@@ -99,9 +99,7 @@ public class Collection implements Serializable {
      */
     public Boolean contains(int id){
         for (Note k : this.notes) {
-           if (k.getId() == id) {
-               return true;
-           }
+            if (k.getId() == id) return true;
         }
         return false;
     }

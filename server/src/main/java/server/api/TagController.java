@@ -21,9 +21,11 @@ public class TagController {
      * This method is a GET request mapping that retrieves all Tag entities from the repository.
      *
      * The endpoint '/' retrieves all Tag entities stored in the repository.
-     * These tag entities are returned in the response enveloped within a ResponseEntity along with an HTTP status code 200 (OK).
+     * These tag entities are returned in the response enveloped within
+     * a ResponseEntity along with an HTTP status code 200 (OK).
      *
-     * @return ResponseEntity<List<Tag>> This returns a ResponseEntity containing a List of all Tag entities from the repository and an HTTP status code.
+     * @return ResponseEntity<List<Tag>> This returns a ResponseEntity containing a List of all
+     * Tag entities from the repository and an HTTP status code.
      */
     @GetMapping
     public ResponseEntity<List<Tag>> getAllTags() {
@@ -36,11 +38,13 @@ public class TagController {
      * It's accessible via the endpoint '/{id}', where 'id' is the id of the desired Tag entity.
      * It attempts to fetch the Tag entity with the specified id from the repository.
      *
-     * If a Tag entity with the provided id exists, it's returned in the response along with an HTTP status code 200 (OK).
+     * If a Tag entity with the provided id exists, it's returned
+     * in the response along with an HTTP status code 200 (OK).
      * If no Tag entity with the provided id exists, the method returns an HTTP status code 404 (NOT FOUND).
      *
      * @param tagId The id of the Tag entity to be retrieved.
-     * @return ResponseEntity<Tag> This returns a ResponseEntity containing the Tag entity (if found) and the corresponding HTTP status code.
+     * @return ResponseEntity<Tag> This returns a ResponseEntity containing
+     * the Tag entity (if found) and the corresponding HTTP status code.
      *
      */
     @GetMapping("/{id}")
@@ -54,10 +58,12 @@ public class TagController {
      * This method is a POST request mapping used to create a new Tag entity in the repository.
      *
      * The endpoint '/' accepts a Tag object in the request body. It then saves this object to the repository.
-     * The newly created tag entity is returned in the response enveloped within a ResponseEntity along with an HTTP status code 201 (Created).
+     * The newly created tag entity is returned in the response enveloped within a
+     * ResponseEntity along with an HTTP status code 201 (Created).
      *
      * @param tag The Tag object to be saved in the repository.
-     * @return ResponseEntity<Tag> This returns a ResponseEntity containing the newly created Tag entity and an HTTP status code.
+     * @return ResponseEntity<Tag> This returns a ResponseEntity containing
+     * the newly created Tag entity and an HTTP status code.
      */
     @PostMapping
     public ResponseEntity<Tag> createTag(@RequestBody Tag tag) {
@@ -71,14 +77,16 @@ public class TagController {
      * It expects a Tag object in the request body containing the updated details,
      * and the corresponding Tag entity's identifier as a path variable.
      *
-     * If a Tag entity with the specified id exists, it updates the entity with the new details and saves it back to the repository.
+     * If a Tag entity with the specified id exists,
+     * it updates the entity with the new details and saves it back to the repository.
      * If successful, the updated Tag entity is returned in the response with an HTTP status code 200 (OK).
      *
      * If the specified Tag entity does not exist, returns an HTTP status code 404 (NOT FOUND).
      *
      * @param tagId The id of the Tag entity to be updated.
      * @param tagDetails A Tag object containing the updated details for the Tag entity.
-     * @return ResponseEntity<Tag> This returns a ResponseEntity containing the updated Tag entity, if found, and the corresponding HTTP status code.
+     * @return ResponseEntity<Tag> This returns a ResponseEntity containing the updated Tag entity,
+     * if found, and the corresponding HTTP status code.
      *
      */
     @PutMapping("/{id}")
