@@ -32,6 +32,7 @@ public class UndoMoveFromCollection {
 
         this.undo.description = description;
         this.undo.collectionId = collection.getId();
+        this.undo.collectionName = collection.getName();
         this.undo.note = id;
         this.undo.setType("moveCol");
     }

@@ -32,6 +32,7 @@ public class UndoAddFile {
 
         this.undo.description = description;
         this.undo.fileId = file.getId();
+        this.undo.fileName = file.getName();
         this.undo.note = id;
         this.undo.setType("addFile");
     }

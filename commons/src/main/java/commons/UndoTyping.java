@@ -33,6 +33,7 @@ public class UndoTyping {
 
         this.undo.description = description;
         this.undo.oldName = value;
+        this.undo.textChanges = textChanges;
         this.undo.note = id;
         this.undo.setType("typing");
     }
