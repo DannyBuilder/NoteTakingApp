@@ -239,6 +239,12 @@ public class Variables implements IVariables {
         selectedTags.clear();
     }
 
+    public void setSelectedTags(List<String> selectedTags) {
+        this.selectedTags.clear();
+        this.selectedTags.addAll(selectedTags);
+    }
+
+
     public List<Object> getUndoFileDelList() {return this.undoFileDelList;}
     public void addUndoFileDelList(Object o){
         this.undoFileDelList.add(o);

@@ -1,5 +1,14 @@
 package commons;
 
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.Properties;
+import java.util.ResourceBundle;
+import java.text.MessageFormat;
+
+
 public class UndoMoveFromCollection {
 
     private UndoItem undo;
@@ -11,7 +20,17 @@ public class UndoMoveFromCollection {
      */
     public UndoMoveFromCollection(Collection collection, long id) {
         this.undo = new UndoItem();
-        this.undo.description = "Note moved from Collection " + collection.getName();
+
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoMoveFromCollection.description");
+
+        String description = MessageFormat.format(descriptionTemplate, collection.getName());
+
+
+        this.undo.description = description;
         this.undo.collectionId = collection.getId();
         this.undo.note = id;
         this.undo.setType("moveCol");
@@ -32,5 +51,16 @@ public class UndoMoveFromCollection {
      */
     public void setUndo(UndoItem undo) {
         this.undo = undo;
+    }
+
+    private Locale loadSavedLanguage() {
+        try (InputStream input = new FileInputStream("config.properties")) {
+            Properties props = new Properties();
+            props.load(input);
+            String lang = props.getProperty("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (IOException e) {
+            return Locale.ENGLISH; // Fallback to English
+        }
     }
 }

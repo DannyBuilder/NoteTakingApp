@@ -329,7 +329,7 @@ public class FxmlController implements IFxmlController {
             try {
                 // Attempt to fetch the localized text using the key
                 warningMessage = var.getBundle().getString("deletedStatus");
-            } catch (MissingResourceException _) {
+            } catch (MissingResourceException e) {
             }
             var.getStatusBar().setText(warningMessage +" " + selectedNote1.getTitle() + " \uD83D\uDDD1");
             var.handleDeletionOfCollection(selectedNote1, temp, tempBoolean);
@@ -420,8 +420,7 @@ public class FxmlController implements IFxmlController {
         var.getCollectionMenu().setText(var.getCurrentCollection().getName());
 
         // Reinitialize tags for the newly selected collection
-        var.initializeTags();
-
+        refreshOnCollectionChange();
 
         refreshNotes();
         var.getNoteContainer().getSelectionModel().select(null);
@@ -435,6 +434,25 @@ public class FxmlController implements IFxmlController {
         var.getArrowRight().setDisable(false);
         var.getSearchField().setText("");
     }
+
+    public void refreshOnCollectionChange() {
+        // 1) Clear all selected tags
+        var.clearSelectedTags();
+
+        // 2) Reset all existing ComboBoxes safely using a copy of the list
+        List<ComboBox<String>> comboBoxCopy = new ArrayList<>(var.getTagComboBoxes());
+        for (ComboBox<String> cb : comboBoxCopy) {
+            cb.setValue(null);  // No tag selected
+            cb.setItems(FXCollections.emptyObservableList());  // Clear items
+        }
+
+        // 5) Clear the description text box & reset the WebView
+        var.getDescriptionTextBox().clear();
+
+        // 6) Rebuild tags
+        var.initializeTags();  // Re-populates ComboBox items from the new note set
+    }
+
 
     /**
      * This method creates a new Note with the
@@ -493,7 +511,7 @@ public class FxmlController implements IFxmlController {
         try {
             // Attempt to fetch the localized text using the key
             warningMessage = var.getBundle().getString("addedStatus");
-        } catch (MissingResourceException _) {
+        } catch (MissingResourceException e) {
         }
         var.getStatusBar().setText(warningMessage + " ✎");
 
@@ -709,7 +727,7 @@ public class FxmlController implements IFxmlController {
                         try {
                             // Attempt to fetch the localized text using the key
                             warningMessage = var.getBundle().getString("noTitle");
-                        } catch (MissingResourceException _) {}
+                        } catch (MissingResourceException e) {}
                         var.getTitleLabel().setText(warningMessage);}});
 
 
@@ -724,7 +742,7 @@ public class FxmlController implements IFxmlController {
                 try {
                     // Open the link in the system's default browser
                     java.awt.Desktop.getDesktop().browse(new java.net.URI(newValue));
-                } catch (Exception _) {
+                } catch (Exception e) {
                 }
             }
         });
@@ -777,7 +795,7 @@ public class FxmlController implements IFxmlController {
         try {
             // Attempt to fetch the localized text using the key
             warningMessage = var.getBundle().getString("noTitle");
-        } catch (MissingResourceException _) {
+        } catch (MissingResourceException e) {
         }
         var.getTitleLabel().setText(warningMessage);
     }
@@ -1111,7 +1129,7 @@ public class FxmlController implements IFxmlController {
             try {
                 // Attempt to fetch the localized text using the key
                 warningMessage = var.getBundle().getString("noTitle");
-            } catch (MissingResourceException _) {
+            } catch (MissingResourceException e) {
             }
             var.getTitleLabel().setText(warningMessage);
         }

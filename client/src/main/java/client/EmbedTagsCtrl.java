@@ -470,6 +470,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         });
     }
 
+
     /**
      * Sends a request to move a file to another note.
      *

@@ -37,16 +37,15 @@ public class ServerUtils {
 
 	public RestTemplate restTemplate = new RestTemplate();
 
-	/**
-	 * Method that saves a given note to database on portnumber
-	 * Sends a Restful {@code POST} request to "create" a new note on the server, but the method is used to update.
-	 * @param currentPortNumber The port of the server to post on
-	 * @param selectedNote The note to create
-	 */
-	public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
-		String dataBase = "http://localhost:"+currentPortNumber+"/notes";
-		restTemplate.postForObject(dataBase, selectedNote, Void.class);
+public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
+	if (selectedNote == null) {
+		System.out.println("No note selected, skipping save operation.");
+		return; // Prevent further execution
 	}
+	String dataBase = "http://localhost:"+currentPortNumber+"/notes";
+	restTemplate.postForObject(dataBase, selectedNote, Void.class);
+}
+
 
 	/**
 	 * Method that gets all the Notes affiliated with a given collection in the database
