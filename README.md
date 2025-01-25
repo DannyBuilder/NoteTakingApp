@@ -57,8 +57,8 @@ If he wants to press a button or open a dropdown menu the user can do that by pr
 Here are the shortcuts for fast navigation:
 - ESC puts focus on the search bar
 - C puts focus on the collection dropdown menu (If you are not currently typing in the descirption box or editing a note name)
-- = or + create a new note/collection (depending on the scene you are currently on)
-- DELETE (␡ button not backspace) deletes the selected note/collection (depending on the scene you are currently on)
+- = or + create a new note/collection (depending on the scene you are currently on)(Does not work when in all collections)
+- DELETE (␡ button not backspace) deletes the selected note/collection (depending on the scene you are currently on) (Does not work when in all collections)
 - CTRL + Z undoes the last operation
 
 You can clear tags using only the keyboard. Navigate to the first dropdown tag menu. Click one time the right arrow ->. After that press enter.
