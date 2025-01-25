@@ -101,11 +101,11 @@ public class MiscCtrl implements IMiscCtrl {
 
     private void handleDeleteFileForResolve(UndoItem undoItem, UndoItem[] undoActions) {
         if(var.getUndoFileDelList().size() >= 3) {
-            var List = var.getUndoFileDelList();
+            var list = var.getUndoFileDelList();
             int position = 0;
-            for (int i = 0; i < List.size(); i++) {
-                if (List.get(i).getClass().equals(EmbeddedFile.class)) {
-                    EmbeddedFile file = (EmbeddedFile) List.get(i);
+            for (int i = 0; i < list.size(); i++) {
+                if (list.get(i).getClass().equals(EmbeddedFile.class)) {
+                    EmbeddedFile file = (EmbeddedFile) list.get(i);
                     if (file.getId() == undoItem.getFileId()) {
                         position = i;
                     }
@@ -114,7 +114,8 @@ public class MiscCtrl implements IMiscCtrl {
             if(position != 0) {
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-                MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().get(position - 2);
+                MultiValueMap<String, Object> body =
+                        (MultiValueMap<String, Object>) var.getUndoFileDelList().get(position - 2);
                 var.getUndoFileDelList().remove(position);
                 var.getUndoFileDelList().remove(position - 1);
                 var.getUndoFileDelList().remove(position - 2);
@@ -320,7 +321,8 @@ public class MiscCtrl implements IMiscCtrl {
         else if(var.getTagComboBoxes().getFirst().isFocused()){
             tagsKeyboardShortcuts(event);
         }
-        else if(event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS){
+        else if((event.getCode() == KeyCode.PLUS || event.getCode() == KeyCode.EQUALS) &&
+                var.getCurrentCollection().getId() != 0){
             var.clickNewNote();
         }
         else if(event.getCode() == KeyCode.C && !var.getDescriptionTextBox().isFocused()
@@ -366,6 +368,10 @@ public class MiscCtrl implements IMiscCtrl {
                         var.getNoteContainer().getItems().size() - 1) {
             var.getNewNoteButton().requestFocus();
         }
+        else if(event.getCode() == KeyCode.DOWN && var.getCollectionMenu().isFocused()) {
+            var.getSearchField().requestFocus();
+            event.consume();
+        }
         else{
             keyBoardShortcutsBugs(event);
         }
@@ -389,13 +395,21 @@ public class MiscCtrl implements IMiscCtrl {
         else if(event.getCode() == KeyCode.LEFT){
             var.getSearchField().requestFocus();
         }
-        else if(event.getCode() == KeyCode.DOWN && var.getCollectionMenu().isFocused()) {
-            var.getSearchField().requestFocus();
-            event.consume();
+        else{
+            keyBoardShortcutsBugs(event);
         }
-        else if ((event.getCode() == KeyCode.DELETE) && var.getNoteContainer().getItems() != null &&
-                var.getNoteContainer().getSelectionModel().getSelectedIndex()
-                        < var.getNoteContainer().getItems().size()){
+    }
+
+    /**
+     * This method handles different keyboardShortcuts and ways the user can try to bug them
+     * It handles cycling through collections and being able to type and go back to notes.
+     * @param event Event that captures keycode
+     */
+    public void keyBoardShortcutsBugs(KeyEvent event) {
+        if ((event.getCode() == KeyCode.DELETE) &&
+                !var.getNoteContainer().getItems().isEmpty() &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex() != -1 &&
+                var.getCurrentCollection().getId() != 0){
             var.clickDelNote();
             if(var.getNoteContainer().getItems().isEmpty()) {
                 String warningMessage = "Select a note";
@@ -409,18 +423,7 @@ public class MiscCtrl implements IMiscCtrl {
                 var.getDescriptionTextBox().setVisible(false);
             }
         }
-        else{
-            keyBoardShortcutsBugs(event);
-        }
-    }
-
-    /**
-     * This method handles different keyboardShortcuts and ways the user can try to bug them
-     * It handles cycling through collections and being able to type and go back to notes.
-     * @param event Event that captures keycode
-     */
-    public void keyBoardShortcutsBugs(KeyEvent event) {
-        if (event.getCode() == KeyCode.UP &&
+        else if (event.getCode() == KeyCode.UP &&
                 var.getDescriptionTextBox().isFocused() &&
                 var.getDescriptionTextBox().getCaretPosition() == 0) {
             var.getTagComboBoxes().getFirst().requestFocus();

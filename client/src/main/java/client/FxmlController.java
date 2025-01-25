@@ -77,16 +77,13 @@ public class FxmlController implements IFxmlController {
         //Collection[] collections = getAllCollections();
 
         ObservableList<String> undoItemsListed = FXCollections.observableArrayList();
-
         UndoItem[] undoActions = server.getUndoActions(var.getCurrentPortNumber());
         if(undoActions == null){
             var.createWarning("No Undo Actions created yet!");
             return;
         }
-
         for (int i = 0; i < undoActions.length; i++) {
             UndoItem undoItem = undoActions[i]; // Access the current UndoItem
-
             if (undoItem.getType().equals("move")) {
                 changeDescriptionMove(undoItem);
             }
@@ -109,7 +106,6 @@ public class FxmlController implements IFxmlController {
                 changeDescriptionTyping(undoItem);
             }
         }
-
         var.setUndoList((List.of(undoActions)));
         for(UndoItem undo : var.getUndoList()){
             undoItemsListed.add(undo.getDescription());
@@ -121,8 +117,6 @@ public class FxmlController implements IFxmlController {
             undoItemsListed.add(undo.getDescription());
         }
         listOfUndoItems.setItems(undoItemsListed);
-
-        // 2 Click action
         listOfUndoItems.setOnMouseClicked((MouseEvent event) -> {
             if (event.getClickCount() == 2) {
                 String selectedUndoItem = null;
@@ -189,7 +183,7 @@ public class FxmlController implements IFxmlController {
 
         ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
 
-        String descriptionTemplate = bundle.getString("undoAddFile.description");
+        String descriptionTemplate = bundle.getString("undoDelFile.description");
 
         String description = MessageFormat.format(descriptionTemplate, name);
 
@@ -566,6 +560,9 @@ public class FxmlController implements IFxmlController {
         var.getSearchField().setText("");
     }
 
+    /**
+     * This method clears all the selected tags and refreshes the search criteria
+     */
     public void refreshOnCollectionChange() {
         // 1) Clear all selected tags
         var.clearSelectedTags();

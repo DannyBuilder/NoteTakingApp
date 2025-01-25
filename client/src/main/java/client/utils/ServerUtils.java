@@ -35,9 +35,14 @@ public class ServerUtils {
 
 	private static final String SERVER = "http://localhost:8080/";
 
-	public RestTemplate restTemplate = new RestTemplate();
+	private final RestTemplate restTemplate = new RestTemplate();
 
-public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
+	/**
+	 * This method check if you have selected note. If you have selected a note it will save it to the database
+	 * @param currentPortNumber String the current port number of the current server
+	 * @param selectedNote Note the currently selected note
+	 */
+	public void saveNoteToDatabase(String currentPortNumber, Note selectedNote) {
 	if (selectedNote == null) {
 		System.out.println("No note selected, skipping save operation.");
 		return; // Prevent further execution
