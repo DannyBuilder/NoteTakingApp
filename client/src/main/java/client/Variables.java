@@ -123,20 +123,20 @@ public class Variables implements IVariables {
     private boolean isMovingFile = false;
 
     private Note selectedNote = null;
-    public Collection currentCollection = null;
+    private Collection currentCollection = null;
     private boolean choice = false;
-    public Collection defaultCollection = null;
+    private Collection defaultCollection = null;
 
     static final Logger logger = LoggerFactory.getLogger(Variables.class);
 
-    public RestTemplate restTemplate = new RestTemplate();
+    private RestTemplate restTemplate = new RestTemplate();
 
     private boolean isSearching = false;
 
     private final NoteService noteService = new NoteService();
 
-    public String defaultCollectionName = "default";
-    public List<UndoItem> undoList = new ArrayList<>();
+    private String defaultCollectionName = "default";
+    private List<UndoItem> undoList = new ArrayList<>();
 
     private boolean isUpdating = false;
     private RefreshThread refreshThread;
@@ -156,13 +156,13 @@ public class Variables implements IVariables {
     private int textFieldCounter;
     private boolean isEditing = false;
 
-    private String DARK_MODE = "clientCss/darkMode.css";
-    private String LIGHT_MODE = "clientCss/lightMode.css";
-    private String BLUE_MODE = "clientCss/blueMode.css";
-    private String GREEN_DARK_MODE = "clientCss/greenDarkMode.css";
-    private String RED_MODE = "clientCss/redMode.css";
+    private String darkMode = "clientCss/darkMode.css";
+    private String lightMode = "clientCss/lightMode.css";
+    private String blueMode = "clientCss/blueMode.css";
+    private String greenDarkMode = "clientCss/greenDarkMode.css";
+    private String redMode = "clientCss/redMode.css";
 
-    private String CURRENT_MODE = LIGHT_MODE;
+    private String currentColorMode = lightMode;
     private String cssForMarkdown = "background-color: #ffffff;" +
             "color: #000000";
 
@@ -170,25 +170,24 @@ public class Variables implements IVariables {
 
     @FXML
     private HBox tagContainer;  // VBox to dynamically add ComboBoxes
-    List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
-    ObservableList<String> allTags = FXCollections.observableArrayList();
+    private List<ComboBox<String>> tagComboBoxes = new ArrayList<>();
+    private ObservableList<String> allTags = FXCollections.observableArrayList();
 
     private List<Object> undoFileDelList = new ArrayList<>();
 
     // Tags Filter
     @FXML
     private Button clearTagsButton;
-    Set<String> selectedTags = new HashSet<>();
+    private Set<String> selectedTags = new HashSet<>();
 
-    public MenuButton languageMenu;
-    public Label filterText;
+    private MenuButton languageMenu;
+    private Label filterText;
     // Language
     private ResourceBundle bundle;
     private Locale currentLocale;
 
 
     // Classes
-
     private INoteCollectionCtrl nc;
     private IEmbedTagsCtrl embedctrl;
     private ISrchCTCtrl srchctrl;
@@ -214,7 +213,7 @@ public class Variables implements IVariables {
     }
 
 
-    //CHECKSTYLE.OFF: IllegalCatch
+    // CHECKSTYLE.OFF
 
     public HBox getTagContainer(){
         return tagContainer;
@@ -322,7 +321,8 @@ public class Variables implements IVariables {
     // Note Service
     public NoteService getNoteService() {return noteService; }
 
-    public String getDefaultCollectionName() {return defaultCollectionName;} // Read-only (final variable, no setter provided)}
+    public String getDefaultCollectionName() {return defaultCollectionName;}
+    // Read-only (final variable, no setter provided)}
 
     public Collection getCurrentCollection() {return currentCollection;}
 
@@ -504,31 +504,31 @@ public class Variables implements IVariables {
     // Getters for Colors
 
     public String getDarkMode() {
-        return DARK_MODE;
+        return darkMode;
     }
 
     public String getLightMode() {
-        return LIGHT_MODE;
+        return lightMode;
     }
 
     public String getBlueMode() {
-        return BLUE_MODE;
+        return blueMode;
     }
 
     public String getGreenDarkMode() {
-        return GREEN_DARK_MODE;
+        return greenDarkMode;
     }
 
     public String getRedMode() {
-        return RED_MODE;
+        return redMode;
     }
 
     public String getCurrentMode() {
-        return CURRENT_MODE;
+        return currentColorMode;
     }
 
     public void setCurrentMode(String currentMode) {
-        CURRENT_MODE = currentMode;
+        currentColorMode = currentMode;
     }
 
     public String getCssForMarkdown() {
@@ -666,9 +666,7 @@ public class Variables implements IVariables {
     }
 
 
-    // Methods
-
-    //CHECKSTYLE.ON: IllegalCatch
+    // CHECKSTYLE.ON
 
     /**
      *This method sends a request to database and receive all collections
@@ -736,7 +734,7 @@ public class Variables implements IVariables {
 
     @FXML
     public void arrowRight(){
-      fxmlctr.arrowRight();
+        fxmlctr.arrowRight();
     }
 
     @FXML
@@ -1005,7 +1003,7 @@ public class Variables implements IVariables {
      * @return returns boolean
      */
     public boolean resolve() {
-       return miscCtrl.resolve();
+        return miscCtrl.resolve();
     }
 
     /**
@@ -1086,7 +1084,7 @@ public class Variables implements IVariables {
      * @see MiscCtrl#setAvailable()
      */
     public void setAvailable(){
-       miscCtrl.setAvailable();
+        miscCtrl.setAvailable();
     }
 
     /**
@@ -1122,7 +1120,8 @@ public class Variables implements IVariables {
      * Return a CSS from main.css file
      * @return String
      */
-    public String readCssForMarkdown(){return srchctrl.readCssForMarkdown();
+    public String readCssForMarkdown(){
+        return srchctrl.readCssForMarkdown();
     }
 
     /**
