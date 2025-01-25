@@ -128,6 +128,7 @@ Multivisualisation elemets:
 - status bar for 3+ features at least
 - Collection status update in collection scene (All changes saved/Unsaved chnaged)
 - Flags for each language when you click on the languge menuButton 
+- Search bar icon next to searchBar
 
 We have implemented a lot of informational popups:
 
