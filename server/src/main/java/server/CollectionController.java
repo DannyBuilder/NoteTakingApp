@@ -126,8 +126,8 @@ public class CollectionController {
     @PostMapping(value = "/{id}/notes/{noteId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Note addNote(@PathVariable Long id, @PathVariable Long noteId){
-        Collection c = cr.findById(id).get();
-        Note n = noteRepository.findById(noteId).get();
+        Collection c = cr.findById(id).orElseThrow(() -> new IllegalArgumentException("Collection not found"));
+        Note n = noteRepository.findById(noteId).orElseThrow(() -> new IllegalArgumentException("Note not found"));
 
         n.setCollection(c);
         c.addNote(n);
