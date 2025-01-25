@@ -220,7 +220,7 @@ public class ServerUtils {
 								 Note selectedNote, Collection selectedCollection) {
 		String dataBaseDel = "http://localhost:" + currentPortNumber + "/collections/" +
 				currentCollection.getId() + "/notes/" +
-				selectedCollection.getId();
+				selectedNote.getId();
 		String dataBasePost = "http://localhost:" + currentPortNumber + "/collections/" +
 				selectedCollection.getId() + "/notes/" +
 				selectedNote.getId();
