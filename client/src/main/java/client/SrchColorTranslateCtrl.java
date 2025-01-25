@@ -25,6 +25,11 @@ import client.Main;
 public class SrchColorTranslateCtrl implements ISrchCTCtrl {
 
     private IVariables var;
+
+    /**
+     * Injection-Specific Constructor to {@code SrchCOlorTranslateCtrl} class.
+     * @param var Variables interface
+     */
     @Inject
     public SrchColorTranslateCtrl(IVariables var) {
         this.var = var;
@@ -125,6 +130,10 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         }
     }
 
+    /**
+     * Function that acts upon the search bar being empty (without any input)
+     * @return returns {@code TRUE} when the searchfield is empty, and {@code FALSE} when it contains a search query.
+     */
     public boolean checkIfEmpty(){
         if(var.getSearchField().getText().isEmpty()){
             var.getSearchInAllCheckbox().setSelected(false);
@@ -328,6 +337,10 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         return css;
     }
 
+    /**
+     * Reads the user-specified CSS from file
+     * @return Returns the CSS String
+     */
     public String readUserCss(){
         String css = "";
         try {
@@ -367,8 +380,8 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
             BufferedReader reader = new BufferedReader(new FileReader("client/color.txt"));
             String line = reader.readLine();
             if(line != null)
-                if(line.equals(var.getLightMode()) || line.equals(var.getDarkMode()) || line.equals(var.getBlueMode()) || line.equals(var.getGreenDarkMode())
-                        || line.equals(var.getRedMode())){
+                if(line.equals(var.getLightMode()) || line.equals(var.getDarkMode()) || line.equals(var.getBlueMode())
+                        || line.equals(var.getGreenDarkMode()) || line.equals(var.getRedMode())){
                     var.setCurrentMode(line);
                 }
                 else {

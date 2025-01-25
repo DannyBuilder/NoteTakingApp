@@ -257,7 +257,7 @@ public class FxmlController implements IFxmlController {
             Parent root = loader.load();
             var.getCollectionSettingsButton().setDisable(true);
 
-            collectionSceneController csc = loader.getController();
+            CollectionSceneController csc = loader.getController();
             csc.setBundleAndLocale(var.getBundle(), var.getCurrentLocale());
             csc.setVar(this.var);
 

@@ -11,7 +11,10 @@ public class SrchCTCtrlProvider implements Provider<SrchColorTranslateCtrl> {
     @Inject
     private IVariables var;
 
-
+    /**
+     * Override for Getter for SrchColorTranslateCtrl
+     * @return Returns the {@code SrchColorTranslateCtrl} class.
+     */
     @Override
     public SrchColorTranslateCtrl get() {
         return new SrchColorTranslateCtrl(var);

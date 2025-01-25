@@ -13,6 +13,10 @@ public class MiscCtrlProvider implements Provider<MiscCtrl>{
     @Inject
     private ServerUtils server;
 
+    /**
+     * Override of the MiscCtrl Get function
+     * @return Returns the {@code MiscCtrl} class.
+     */
     @Override
     public MiscCtrl get() {
         return new MiscCtrl(variables, server);

@@ -11,6 +11,11 @@ public class FxmlControllerProvider implements Provider<FxmlController> {
     private IVariables var;
     @Inject
     private ServerUtils server;
+
+    /**
+     * Override of the FXMLController Get
+     * @return Returns the {@code FXMLController} class.
+     */
     @Override
     public FxmlController get() {
         return new FxmlController(var, server);
