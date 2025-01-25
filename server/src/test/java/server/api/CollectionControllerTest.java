@@ -147,7 +147,51 @@ class CollectionControllerTest {
         assertThrows(NoSuchElementException.class, () -> collectionController.getNotes(999L));
     }
 
-    // can add a test about Deleting notes from collections,
-    // More tests for checking if null values are being accepted
-    // Edge cases
+    @Test
+    void deleteNoteFromCollectionTest() {
+        Collection collection = new Collection();
+        collection.setId(1L);
+        Note note1 = new Note();
+        note1.setId(2L);
+        Note note2 = new Note();
+        note2.setId(3L);
+        collection.addNote(note1);
+        collection.addNote(note2);
+        collectionRepositoryTest.save(collection);
+
+        assertEquals(1, collectionRepositoryTest.findAll().size());
+        assertEquals(2, collectionRepositoryTest.findById(collection.getId()).get().getNotes().size());
+
+        collection.removeNote(note1);
+        collectionRepositoryTest.save(collection);
+        assertEquals(1,collectionRepositoryTest.findById(collection.getId()).get().getNotes().size() );
+        assertEquals(note2,collectionRepositoryTest.findById(collection.getId()).get().getNotes().get(0));
+        collection.removeNote(note2);
+        collectionRepositoryTest.save(collection);
+        assertEquals(0,collectionRepositoryTest.findById(collection.getId()).get().getNotes().size());
+    }
+
+    @Test
+    void equalsMethodTest() {
+        Collection collection1 = new Collection();
+        collection1.setId(1L);
+        Collection collection2 = new Collection();
+        collection2.setId(2L);
+        Note note1 = new Note();
+        note1.setId(1L);
+        Note note2 = new Note();
+        note2.setId(2L);
+        collection1.addNote(note1);
+        collection1.addNote(note2);
+        collection2.addNote(note1);
+        collectionRepositoryTest.save(collection1);
+        collectionRepositoryTest.save(collection2);
+
+        assertNotEquals(collection1, collection2);
+
+        collection2.setId(1L);
+        collection2.addNote(note2);
+        collectionRepositoryTest.save(collection2);
+        assertEquals(collection1, collection2);
+    }
 }
