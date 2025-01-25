@@ -282,7 +282,7 @@ public class CollectionSceneController{
         else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
         } else {
-            keyBoardShortcuts(event);
+            keyBoardShortcuts2(event);
         }
     }
 
@@ -487,7 +487,8 @@ public class CollectionSceneController{
 
             // select the new collection
             collectionTableView.getSelectionModel().select(allCollections.length);
-            selectedCollection = c;
+            Collection[] allCollections2 = var.getAllCollections();
+            selectedCollection = allCollections2[allCollections2.length - 1];
         }
     }
 
