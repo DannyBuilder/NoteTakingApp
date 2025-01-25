@@ -28,6 +28,10 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.text.MessageFormat;
 import java.util.*;
 
 
@@ -50,6 +54,16 @@ public class FxmlController implements IFxmlController {
     }
 
 
+    private Locale loadSavedLanguage() {
+        try (InputStream input = new FileInputStream("config.properties")) {
+            Properties props = new Properties();
+            props.load(input);
+            String lang = props.getProperty("language");
+            return Locale.forLanguageTag(lang.replace('_', '-'));
+        } catch (IOException e) {
+            return Locale.ENGLISH; // Fallback to English
+        }
+    }
     /**
      * This method sets up all the undoItems into a visible list
      * where user can click elements and undo some of his actions
@@ -69,6 +83,33 @@ public class FxmlController implements IFxmlController {
             var.createWarning("No Undo Actions created yet!");
             return;
         }
+
+        for (int i = 0; i < undoActions.length; i++) {
+            UndoItem undoItem = undoActions[i]; // Access the current UndoItem
+
+            if (undoItem.getType().equals("move")) {
+                changeDescriptionMove(undoItem);
+            }
+            if (undoItem.getType().equals("addFile")) {
+                changeDescriptionAddFile(undoItem);
+            }
+            if (undoItem.getType().equals("delFile")) {
+                changeDescriptionDelFile(undoItem);
+            }
+            if (undoItem.getType().equals("moveCol")) {
+                changeDescriptionMoveCol(undoItem);
+            }
+            if (undoItem.getType().equals("renameFile")) {
+                changeDescriptionRenameFile(undoItem);
+            }
+            if (undoItem.getType().equals("renameNote")) {
+                changeDescriptionRenameNote(undoItem);
+            }
+            if (undoItem.getType().equals("typing")) {
+                changeDescriptionTyping(undoItem);
+            }
+        }
+
         var.setUndoList((List.of(undoActions)));
         for(UndoItem undo : var.getUndoList()){
             undoItemsListed.add(undo.getDescription());
@@ -113,6 +154,96 @@ public class FxmlController implements IFxmlController {
         popup.showAndWait();
     }
 
+    private void changeDescriptionMove(UndoItem undoItem){
+        int position = undoItem.getPosition();
+
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoMove.description");
+
+        String description = MessageFormat.format(descriptionTemplate, position);
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionAddFile(UndoItem undoItem){
+        String name = undoItem.getFileName();
+
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoAddFile.description");
+
+        String description = MessageFormat.format(descriptionTemplate, name);
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionDelFile(UndoItem undoItem){
+        String name = undoItem.getFileName();
+
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoAddFile.description");
+
+        String description = MessageFormat.format(descriptionTemplate, name);
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionMoveCol(UndoItem undoItem){
+        String collection = undoItem.getCollectionName();
+
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoMoveFromCollection.description");
+
+        String description = MessageFormat.format(descriptionTemplate, collection);
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionRenameFile(UndoItem undoItem){
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+        String descriptionTemplate = bundle.getString("undoRenameFile.description");
+        // Format the description with dynamic values
+        String description = MessageFormat.format(descriptionTemplate, undoItem.getFileId(), undoItem.getOldName());
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionRenameNote(UndoItem undoItem){
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoRenameNote.description");
+
+        String description = MessageFormat.format(descriptionTemplate, undoItem.getOldName());
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
+
+    private void changeDescriptionTyping(UndoItem undoItem){
+        Locale locale = loadSavedLanguage();
+
+        ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
+
+        String descriptionTemplate = bundle.getString("undoTyping.description");
+
+        String description = MessageFormat.format(descriptionTemplate, undoItem.getTextChanges());
+
+        undoItem.setDescription(description); // Update the UndoItem's field
+    }
     /**
      * This method moves a note to a different collection.
      * Right after clicking the button, the previously selected note is saved.

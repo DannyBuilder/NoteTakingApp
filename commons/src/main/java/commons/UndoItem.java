@@ -23,10 +23,13 @@ public class UndoItem implements Serializable {
     protected String oldName = null;
 
     protected long fileId = -1;
+    protected String fileName = "";
     protected long collectionId = -1;
+    protected String collectionName = "";
     protected int position = 0;
     protected long note = 0;
     private String type;
+    protected int textChanges = -1;
 
 
     /**
@@ -94,10 +97,26 @@ public class UndoItem implements Serializable {
 
     /**
      * A getter method
+     * @return file name
+     */
+    public String getFileName() {
+        return fileName;
+    }
+
+    /**
+     * A getter method
      * @return collection Id
      */
     public long getCollectionId() {
         return collectionId;
+    }
+
+    /**
+     * A getter method
+     * @return collection Name
+     */
+    public String getCollectionName() {
+        return collectionName;
     }
 
     /**
@@ -114,6 +133,14 @@ public class UndoItem implements Serializable {
      */
     public long getNote() {
         return note;
+    }
+
+    /**
+     * A getter method
+     * @return textChanges
+     */
+    public int getTextChanges() {
+        return textChanges;
     }
 
     /**
@@ -150,10 +177,26 @@ public class UndoItem implements Serializable {
 
     /**
      * A setter method
+     * @param fileName
+     */
+    public void setFileName(String fileName) {
+        this.fileName = fileName;
+    }
+
+    /**
+     * A setter method
      * @param collectionId
      */
     public void setCollectionId(long collectionId) {
         this.collectionId = collectionId;
+    }
+
+    /**
+     * A setter method
+     * @param collectionName
+     */
+    public void setCollectionName(String collectionName) {
+        this.collectionName = collectionName;
     }
 
     /**
@@ -170,6 +213,14 @@ public class UndoItem implements Serializable {
      */
     public void setNote(long note) {
         this.note = note;
+    }
+
+    /**
+     * A setter method
+     * @param textChanges
+     */
+    public void setTextChanges(int textChanges) {
+        this.textChanges = textChanges;
     }
 
     /**
