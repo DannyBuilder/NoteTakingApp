@@ -96,7 +96,7 @@ For every server the new configuration is needed: like application-server1.prope
 Our team has implemented all of the features from the Product Backlog.
 
 1. Basic features: you can navigate them thought the buttons and search bar on top. We have also added the option to move notes up and down
-to ensure a nice and logical state of the app
+to ensure a nice and logical state of the app. The collection menu serves as a manual refresh button. By clicking it you ensure that everything is up to date but there is no need for taht becasue everything is automatically updated. 
 2. Multi collection: The drop down menu on top of the search bar shows the current collectio and the person can switch collections from it.
 The button on the right of it opens a new scene. From there the user can create/delete/rename collections. 
 - Bonus feature: He can also change servers. Each server is connected to different collections connected to different notes. See above(How to start/create new server). Status of the server is shown when selecting a server.
@@ -122,6 +122,13 @@ Some Examples are:
 - Trying to delete/Move to a different collection without having selected a note
 - Trying to move notes up and down while searching
 - Much more
+
+Multivisualisation elemets:
+
+- status bar for 3+ features at least
+- Collection status update in collection scene (All changes saved/Unsaved chnaged)
+- Flags for each language when you click on the languge menuButton 
+- Search bar icon next to searchBar
 
 We have implemented a lot of informational popups:
 

@@ -352,7 +352,7 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         try {
             Scanner scanner = new Scanner(new FileReader("client/user.css"));
             while(scanner.hasNextLine()){
-                css = scanner.nextLine();
+                css = css + scanner.nextLine();
             }
 
         } catch (IOException e) {
