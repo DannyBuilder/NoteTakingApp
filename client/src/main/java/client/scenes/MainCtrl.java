@@ -13,6 +13,11 @@ public class MainCtrl {
     private Scene overview;
     private Scene add;
 
+    /**
+     * Method to initialise Primary Stage
+     * @param primaryStage The primary Stage to initialise
+     * @param overview The Overview Pair to initialise
+     */
     public void initialize(Stage primaryStage, Pair<Variables, Parent> overview) {
         this.primaryStage = primaryStage;
         this.var = overview.getKey();
@@ -28,6 +33,10 @@ public class MainCtrl {
         var.initializeFXML();
     }
 
+    /**
+     * New Initialise method
+     * @param overview The overview pair to initialise
+     */
     public void innitializeNew(Pair<Variables, Parent> overview){
         this.var = overview.getKey();
 
@@ -47,6 +56,10 @@ public class MainCtrl {
         primaryStage.show();
         var.initializeFXML();
     }
+
+    /**
+     * Method to show Overview
+     */
     public void showOverview() {
         primaryStage.setTitle("NetNote");
         primaryStage.setScene(overview);

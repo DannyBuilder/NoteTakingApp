@@ -18,6 +18,10 @@ public class EmbedTagsCtrlProvider implements Provider<EmbedTagsCtrl> {
     private ServerUtils server;
 
 
+    /**
+     * Override of get method for Embedded Tags Ctrl
+     * @return Returns the {@code EmbedTagsCtrl} class.
+     */
     @Override
     public EmbedTagsCtrl get() {
         return new EmbedTagsCtrl(var, noteService, server);

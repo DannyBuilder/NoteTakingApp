@@ -20,6 +20,10 @@ public class VariablesProvider implements Provider<Variables> {
     private ServerUtils serverUtils;
 
 
+    /**
+     * Override of the Variables Get Class
+     * @return Returns the {@code Variables} class getter but overridden.
+     */
     @Override
     public Variables get() {
         return new Variables(nc.get(),em.get(),fx.get(), srch.get(), misc.get(), serverUtils);

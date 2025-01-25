@@ -14,6 +14,10 @@ public class NoteCollectionProvider implements Provider<NoteCollectionCtrl> {
     private ServerUtils server;
 
 
+    /**
+     * Override of getter for NoteCollectionControl class
+     * @return Returns {@code NoteCollectionCtrl} class.
+     */
     @Override
     public NoteCollectionCtrl get() {
         return new NoteCollectionCtrl(var, server);

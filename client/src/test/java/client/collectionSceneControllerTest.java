@@ -26,7 +26,7 @@ class collectionSceneControllerTest {
         collections[3].setName("Collection4");
     }
 
-    private final collectionSceneController instance = new collectionSceneController();
+    private final CollectionSceneController instance = new CollectionSceneController();
 
     @Test
     void testExistingCollectionName() {

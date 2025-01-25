@@ -18,9 +18,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class NoteService {
+
+    /**
+     * Injection-Specific Contructor to generic Class {@code NoteService}
+     */
     @Inject
-    public NoteService() {
-    }
+    public NoteService() {}
 
     /**
      * Filters notes based on the search query.
@@ -195,7 +198,8 @@ public class NoteService {
                 // Build the tooltip text
                 String tooltipText;
                 if (closestMatch != null) {
-                    tooltipText = bundle.getString("note_not_found") + ". " + bundle.getString("did_you_mean") + " \"" + closestMatch + "\"?";
+                    tooltipText = bundle.getString("note_not_found") + ". "
+                            + bundle.getString("did_you_mean") + " \"" + closestMatch + "\"?";
                 } else {
                     tooltipText = bundle.getString("note_not_found") + ".";
                 }
@@ -203,7 +207,8 @@ public class NoteService {
 // Build the replace button HTML
                 String replaceButton = "";
                 if (closestMatch != null) {
-                    replaceButton = "<button onclick='replaceReference(\"" + noteTitle + "\", \"" + closestMatch + "\", event)'>"
+                    replaceButton = "<button onclick='replaceReference(\"" + noteTitle + "\", \""
+                            + closestMatch + "\", event)'>"
                             + bundle.getString("replace_button_text") + "</button>";
                 }
 

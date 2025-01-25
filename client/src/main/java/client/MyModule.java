@@ -29,13 +29,17 @@ import client.scenes.QuoteOverviewCtrl;
 
 public class MyModule implements Module {
 
+    /**
+     * Configuration method for the whole app.
+     * @param binder Binder is a clone class which can be altered
+     */
     @Override
     public void configure(Binder binder) {
         binder.bind(MainCtrl.class).in(Scopes.SINGLETON);
         binder.bind(QuoteOverviewCtrl.class).in(Scopes.SINGLETON);
 
         binder.bind(NoteService.class).in(Scopes.SINGLETON);
-        binder.bind(collectionSceneController.class).in(Scopes.SINGLETON);
+        binder.bind(CollectionSceneController.class).in(Scopes.SINGLETON);
         binder.bind(IMiscCtrl.class).to(MiscCtrl.class);
         binder.bind(INoteCollectionCtrl.class).to(NoteCollectionCtrl.class);
         binder.bind(IVariables.class).to(Variables.class);

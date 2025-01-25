@@ -40,10 +40,60 @@ public class KeyBindListener {
 
     /**
      * @param text text which might be italic
-     * @return returns true when text is surrounded by single asterixes (*), returns false when it is bolded or not surrounded by single asterixes.
+     * @return returns true when text is surrounded by single asterixes (*),
+     * returns false when it is bolded or not surrounded by single asterixes.
      */
     public static boolean isItalic(String text) {
         return text.startsWith("*") && text.endsWith("*") && !text.startsWith("**") && !text.endsWith("**");
+    }
+
+    private String innerText = "";
+    private int segmentCount = 0;
+
+    /**
+     * Call function to manipulate innerText and segmentCount
+     * @param selectionText selectionText
+     * @param innertext inrText
+     * @param isBold if is Boled
+     * @return Returns innerText (redundant)
+     */
+    private String getInnerTextforBoldingArea(String selectionText, String innertext, Boolean isBold) {
+        if (isBold){
+            boolean hasOuterBoldWrapper = isBolded(selectionText);
+            System.out.println("isBolded: " + hasOuterBoldWrapper);
+            if (hasOuterBoldWrapper) {
+                innerText = selectionText.substring(2, selectionText.length() - 2); // Remove ** from both ends
+                System.out.println("NewInnerText: " + innerText);
+            }
+            if (segmentCount > 0) {
+                innerText = innerText.replaceAll("\\*\\*", "");
+                innerText = "**" + innerText + "**";
+            } else {
+                if (hasOuterBoldWrapper) {
+                    innerText = innerText.trim();
+                } else {
+                    innerText = "**" + innerText + "**";
+                }
+            }
+        } else { // Italic
+            boolean hasOuterItalicWrapper = isItalic(selectionText);
+            System.out.println("isItalic: " + hasOuterItalicWrapper);
+            if (hasOuterItalicWrapper) {
+                innerText = selectionText.substring(1, selectionText.length() - 1); // Remove * from both ends
+                System.out.println("NewInnerText: " + innerText);
+            }
+            if (segmentCount > 0) {
+                innerText = innerText.replaceAll("(?<!\\*)\\*(?!\\*)", "");
+                innerText = "*" + innerText + "*";
+            } else {
+                if (hasOuterItalicWrapper) {
+                    innerText = innerText.trim();
+                } else {
+                    innerText = "*" + innerText + "*";
+                }
+            }
+        }
+        return innerText;
     }
 
     /** Bolds a specified piece of String
@@ -56,10 +106,11 @@ public class KeyBindListener {
      * @param bolded TRUE: text should be bolded, FALSE: text should be Italicised
      */
     public String boldSelectedArea(String selectionText, Boolean bolded) {
+        segmentCount = 0;
+
         if (selectionText == null || selectionText.isEmpty()) {
             return "";
         }
-
         // Record space around selected area and Trim
         int frontSpaces = 0;
         int backSpaces = 0;
@@ -74,66 +125,30 @@ public class KeyBindListener {
         String backSpacesString = " ".repeat(backSpaces);
 
         // Find Patterns
-        String innerText = selectionText;
+        innerText = selectionText;
         Pattern boldPattern = Pattern.compile("\\*\\*(.*?)\\*\\*");
         Pattern italicPattern = Pattern.compile("(?<!\\*)\\*(.+?)\\*(?!\\*)");
 
         Matcher matcher = boldPattern.matcher(innerText);
-        if (!bolded){
-            matcher = italicPattern.matcher(innerText);
-        }
-
-        int segmentCount = 0;
+        if (!bolded){ matcher = italicPattern.matcher(innerText); }
 
         while (matcher.find()) {
             segmentCount++;
         }
 
         // Differentiate between bolded and Italic
-
         if (bolded) { // BOLD
-            boolean hasOuterBoldWrapper = isBolded(selectionText);
-            System.out.println("isBolded: " + hasOuterBoldWrapper);
-            if (hasOuterBoldWrapper) {
-                innerText = selectionText.substring(2, selectionText.length() - 2); // Remove ** from both ends
-                System.out.println("NewInnerText: " + innerText);
-            }
-
-            if (segmentCount > 0) {
-                innerText = innerText.replaceAll("\\*\\*", "");
-                innerText = "**" + innerText + "**";
-            } else {
-                if (hasOuterBoldWrapper) {
-                    innerText = innerText.trim();
-                } else {
-                    innerText = "**" + innerText + "**";
-                }
-            }
+            innerText = getInnerTextforBoldingArea(selectionText, innerText, true);
         }
         else { // ITALIC
-            boolean hasOuterItalicWrapper = isItalic(selectionText);
-            System.out.println("isItalic: " + hasOuterItalicWrapper);
-            if (hasOuterItalicWrapper) {
-                innerText = selectionText.substring(1, selectionText.length() - 1); // Remove * from both ends
-                System.out.println("NewInnerText: " + innerText);
-            }
-
-            if (segmentCount > 0) {
-                innerText = innerText.replaceAll("(?<!\\*)\\*(?!\\*)", "");
-                innerText = "*" + innerText + "*";
-            } else {
-                if (hasOuterItalicWrapper) {
-                    innerText = innerText.trim();
-                } else {
-                    innerText = "*" + innerText + "*";
-                }
-            }
+            innerText = getInnerTextforBoldingArea(selectionText, innerText, false);
         }
-
         return frontSpacesString + innerText + backSpacesString;
     }
 
-
+    /**
+     * General constructor for this class
+     */
     public KeyBindListener(){}
 
     /** Constructor for handling all keybinds when using a textArea
@@ -141,9 +156,9 @@ public class KeyBindListener {
      */
     public KeyBindListener(TextArea textArea) {
 
-        KeyCombination keyCombination_Bold = new KeyCodeCombination(KeyCode.B, KeyCombination.CONTROL_DOWN);
-        KeyCombination keyCombination_Ital = new KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN);
-        KeyCombination keyCombination_Undo = new KeyCodeCombination(KeyCode.Z, KeyCombination.CONTROL_DOWN);
+        KeyCombination keyCombiBold = new KeyCodeCombination(KeyCode.B, KeyCombination.CONTROL_DOWN);
+        KeyCombination keyCombiItal = new KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN);
+        KeyCombination keyCombiUndo = new KeyCodeCombination(KeyCode.Z, KeyCombination.CONTROL_DOWN);
 
         textArea.setOnKeyPressed(event -> {
             String selectedText = textArea.getSelectedText();
@@ -151,14 +166,14 @@ public class KeyBindListener {
             int startIndex = textArea.getSelection().getStart();
             int endIndex = textArea.getSelection().getEnd();
 
-            if (keyCombination_Bold.match(event)) {
+            if (keyCombiBold.match(event)) {
                 String boldedSelection = boldSelectedArea(selectedText, true);
 
                 String modifiedText = text.substring(0, startIndex) + boldedSelection + text.substring(endIndex);
                 textArea.setText(modifiedText);
                 textArea.positionCaret(endIndex + boldedSelection.length() - selectedText.length());
             }
-            else if (keyCombination_Ital.match(event)) {
+            else if (keyCombiItal.match(event)) {
                 System.out.println("O.01");
                 String italicisedSection = boldSelectedArea(selectedText, false);
 
@@ -166,7 +181,7 @@ public class KeyBindListener {
                 textArea.setText(modifiedText);
                 textArea.positionCaret(endIndex + italicisedSection.length() - selectedText.length());
             }
-            //else if (keyCombination_Undo.match(event)) {
+            //else if (keyCombiUndo.match(event)) {
             //    System.out.println("Undo");
             //    var.resolve();
             //}

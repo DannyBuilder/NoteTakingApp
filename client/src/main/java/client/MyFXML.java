@@ -39,10 +39,22 @@ public class MyFXML {
 
     private Injector injector;
 
+    /**
+     * General constructor
+     * @param injector The injector reference
+     */
     public MyFXML(Injector injector) {
         this.injector = injector;
     }
 
+    /**
+     * Method that loads important parts of the configuration
+     * @param c Class type of C
+     * @param locale The locale of the file (language)
+     * @param parts The collective string of paths to load
+     * @return Generic type
+     * @param <T> Generic type
+     */
     public <T> Pair<T, Parent> load(Class<T> c, Locale locale, String... parts) {
         try {
             ResourceBundle bundle = ResourceBundle.getBundle("languages", locale);
@@ -56,6 +68,15 @@ public class MyFXML {
         }
     }
 
+    /**
+     * Method that loads important parts of the configuration
+     * @param c Class type of C
+     * @param locale The locale of the file (language)
+     * @param parts The collective string of paths to load
+     * @param bundle The resource bundle
+     * @return Generic type
+     * @param <T> Generic type
+     */
     public <T> Pair<T, Parent> load(Class<T> c, Locale locale, ResourceBundle bundle, String... parts) {
         try {
             bundle = ResourceBundle.getBundle("languages", locale);
@@ -69,6 +90,11 @@ public class MyFXML {
         }
     }
 
+    /**
+     * Get the location of a file (path)
+     * @param parts Combined path to a file using strings
+     * @return
+     */
     private URL getLocation(String... parts) {
         var path = Path.of("", parts).toString();
         return MyFXML.class.getClassLoader().getResource(path);
