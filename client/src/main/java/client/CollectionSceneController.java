@@ -281,8 +281,13 @@ public class CollectionSceneController{
         }
         else if (event.getCode() == KeyCode.UP && serverMenuDropdown.isFocused()){
             collectionNameBox.requestFocus();
+        } else {
+            keyBoardShortcuts(event);
         }
-        else if (event.getCode() == KeyCode.DELETE &&
+    }
+
+    private void keyBoardShortcuts2(KeyEvent event) {
+        if (event.getCode() == KeyCode.DELETE &&
                 !collectionTableView.getItems().isEmpty() &&
                 collectionTableView.getSelectionModel().getSelectedIndex() != -1){
             clickDeleteCollectionButton();

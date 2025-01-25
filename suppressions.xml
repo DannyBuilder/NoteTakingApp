@@ -12,4 +12,5 @@
 
     <!-- Suppression for indentation checks on Main.java, as it was not written by us -->
     <suppress checks="Indentation" files="Main\.java"/>
+    <suppress checks="Indentation" files="ServerUtils\.java"/>
 </suppressions>

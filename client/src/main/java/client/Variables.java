@@ -35,6 +35,7 @@ import java.util.*;
 
 import static client.Main.INJECTOR;
 
+@SuppressWarnings("checkstyle:JavadocMethod")
 public class Variables implements IVariables {
 
     @FXML

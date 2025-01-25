@@ -102,6 +102,85 @@ public class MiscCtrl implements IMiscCtrl {
         return var.getChoice();
     }
 
+    private void handleDeleteFileForResolve(UndoItem undoItem, UndoItem[] undoActions) {
+        if(var.getUndoFileDelList().size() >= 3) {
+            System.out.println(var.getUndoFileDelList());
+            var file = var.getUndoFileDelList().getLast();
+            var.removeLastUndoFileDelList();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            var.removeLastUndoFileDelList();
+            MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().getLast();
+            var.removeLastUndoFileDelList();
+            long fileId = var.uploadFile(headers, body);
+            String fileName = var.getFileById(fileId).getName();
+            long id = undoItem.getFileId();
+            for(UndoItem undo : undoActions){
+                if(undo.getFileId() == id && undoItem.getId() != undo.getId()){
+                    var.deleteUndoItembyId(undo.getId());
+                }
+                if(undo.getType().equals("typing")){
+                    String currentText = undo.getOldName();
+                    String[] lines = currentText.split("\n"); // Split description into lines
+                    StringBuilder updatedText = new StringBuilder();
+                    for (String line : lines) {
+                        if (!line.contains("[" + undoItem.getFileId() + "]")) {
+                            // Skip the line containing the file ID
+                            updatedText.append(line).append("\n");
+                        }else {
+                            updatedText.append("\"").append(fileName).append("\"").append("[")
+                                    .append(fileId).append("]").append("\n");
+                        }
+                    }
+                    undo.setOldName(String.valueOf(updatedText));
+                    server.postUndoItem(undo, var.getCurrentPortNumber());
+                }
+            }
+        }else{
+            createWarning("File deletion could not be undone.\n" +
+                    "Deleted files are not stored after the app is closed.");
+        }
+    }
+
+    private void handleRenameFileForResolve(UndoItem undoItem) {
+        EmbeddedFile file = var.getFileById(undoItem.getFileId());
+        var.setRenamingFile(true); // Set flag to prevent UI refresh
+        try {
+            HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
+            ResponseEntity<EmbeddedFile> response = server.getResponsePut(request,
+                    var.getCurrentPortNumber(), file.getId());
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                file.setName(undoItem.getOldName());
+                var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
+                var.refreshEmbeddedFiles();
+            }
+        } catch (Exception e) {
+            String errorMessage = String.format(var.getBundle()
+                    .getString("error_failed_file_rename"), e.getMessage());
+            var.createFormattedWarning(errorMessage);
+        }
+        finally {
+            var.setRenamingFile(false); // Reset flag after renaming is complete
+        }
+    }
+
+    private void handleRenameAddAndRenameForResolve(UndoItem undoItem, Note selected) {
+        if(undoItem.getType().equals("renameFile")){
+            handleRenameFileForResolve(undoItem); // using another function to lower the cyclo complexity.
+        }
+        else if(undoItem.getType().equals("addFile")){
+            if(var.getFileById(undoItem.getFileId()) != null) {
+                var.deleteFile(var.getFileById(undoItem.getFileId()));
+                server.deleteFile(var.getCurrentPortNumber());
+            }
+        }
+        else if(undoItem.getType().equals("renameNote")){
+            selected.setTitle(undoItem.getOldName());
+            var.updateNoteInDatabase(selected);
+            var.getNoteContainer().refresh();
+        }
+    }
+
     /**
      * This method resolves and deletes the last (most recent) undoItem
      * Mapped to ctrl + z
@@ -141,43 +220,7 @@ public class MiscCtrl implements IMiscCtrl {
             var.updateNoteInDatabase(selected);
         }
         else if(undoItem.getType().equals("delFile")) {
-            if(var.getUndoFileDelList().size() >= 3) {
-                System.out.println(var.getUndoFileDelList());
-                var file = var.getUndoFileDelList().getLast();
-                var.removeLastUndoFileDelList();
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-                var.removeLastUndoFileDelList();
-                MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().getLast();
-                var.removeLastUndoFileDelList();
-                long fileId = var.uploadFile(headers, body);
-                String fileName = var.getFileById(fileId).getName();
-                long id = undoItem.getFileId();
-                for(UndoItem undo : undoActions){
-                    if(undo.getFileId() == id && undoItem.getId() != undo.getId()){
-                        var.deleteUndoItembyId(undo.getId());
-                    }
-                    if(undo.getType().equals("typing")){
-                        String currentText = undo.getOldName();
-                        String[] lines = currentText.split("\n"); // Split description into lines
-                        StringBuilder updatedText = new StringBuilder();
-                        for (String line : lines) {
-                            if (!line.contains("[" + undoItem.getFileId() + "]")) {
-                                // Skip the line containing the file ID
-                                updatedText.append(line).append("\n");
-                            }else {
-                                updatedText.append("\"").append(fileName).append("\"").append("[")
-                                        .append(fileId).append("]").append("\n");
-                            }
-                        }
-                        undo.setOldName(String.valueOf(updatedText));
-                        server.postUndoItem(undo, var.getCurrentPortNumber());
-                    }
-                }
-            }else{
-                createWarning("File deletion could not be undone.\n" +
-                        "Deleted files are not stored after the app is closed.");
-            }
+            handleDeleteFileForResolve(undoItem, undoActions); // using another function lower the cyclomatic cmpx.
         }
         else if(undoItem.getType().equals("moveCol")){
             server.resolveMove(var.getCurrentPortNumber(), selected, undoItem.getCollectionId());
@@ -185,38 +228,8 @@ public class MiscCtrl implements IMiscCtrl {
             var.selectCollection("" + undoItem.getCollectionId());
             var.updateNoteInDatabase(selected);
             var.refreshNotes();
-        }
-        else if(undoItem.getType().equals("renameFile")){
-            EmbeddedFile file = var.getFileById(undoItem.getFileId());
-            var.setRenamingFile(true); // Set flag to prevent UI refresh
-            try {
-                HttpEntity<String> request = new HttpEntity<>(undoItem.getOldName());
-                ResponseEntity<EmbeddedFile> response = server.getResponsePut(request,
-                        var.getCurrentPortNumber(), file.getId());
-                if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-                    file.setName(undoItem.getOldName());
-                    var.renameEntryInDescriptionTextBox(file.getId(), undoItem.getOldName());
-                    var.refreshEmbeddedFiles();
-                }
-            } catch (Exception e) {
-                String errorMessage = String.format(var.getBundle()
-                        .getString("error_failed_file_rename"), e.getMessage());
-                var.createFormattedWarning(errorMessage);
-            }
-            finally {
-                var.setRenamingFile(false); // Reset flag after renaming is complete
-            }
-        }
-        else if(undoItem.getType().equals("addFile")){
-            if(var.getFileById(undoItem.getFileId()) != null) {
-                var.deleteFile(var.getFileById(undoItem.getFileId()));
-                server.deleteFile(var.getCurrentPortNumber());
-            }
-        }
-        else if(undoItem.getType().equals("renameNote")){
-            selected.setTitle(undoItem.getOldName());
-            var.updateNoteInDatabase(selected);
-            var.getNoteContainer().refresh();
+        } else {
+            handleRenameAddAndRenameForResolve(undoItem, selected);
         }
         var.refreshNotes();
         var.getNoteContainer().getSelectionModel().select(selected);
@@ -312,8 +325,17 @@ public class MiscCtrl implements IMiscCtrl {
                 var.getCollectionSettingsButton().isFocused()){
             var.getTagComboBoxes().getFirst().requestFocus();
             event.consume();
+        } else {
+            keyBoardShortcuts2(event);
         }
-        else if (event.getCode() == KeyCode.UP &&
+    }
+
+    /**
+     * Second keyboardshortcuts function
+     * @param event Event that captures keyevent
+     */
+    private void keyBoardShortcuts2 (KeyEvent event) {
+        if (event.getCode() == KeyCode.UP &&
                 var.getSearchField().isFocused()) {
             var.getCollectionMenu().requestFocus();
         }
@@ -338,7 +360,6 @@ public class MiscCtrl implements IMiscCtrl {
         else{
             keyBoardShortcutsBugs(event);
         }
-
     }
 
     /**
@@ -359,26 +380,13 @@ public class MiscCtrl implements IMiscCtrl {
         else if(event.getCode() == KeyCode.LEFT){
             var.getSearchField().requestFocus();
         }
-        else{
-            keyBoardShortcutsBugs(event);
-        }
-    }
-
-    /**
-     * This method handles different keyboardShortcuts and ways the user can try to bug them
-     * It handles cycling through collections and being able to type and go back to notes.
-     * @param event
-     */
-    public void keyBoardShortcutsBugs(KeyEvent event) {
-        if(event.getCode() == KeyCode.DOWN &&
-                var.getCollectionMenu().isFocused()) {
+        else if(event.getCode() == KeyCode.DOWN && var.getCollectionMenu().isFocused()) {
             var.getSearchField().requestFocus();
             event.consume();
         }
-        else if ((event.getCode() == KeyCode.DELETE) &&
-                var.getNoteContainer().getItems() != null &&
-                var.getNoteContainer().getSelectionModel().getSelectedIndex()<
-                        var.getNoteContainer().getItems().size()){
+        else if ((event.getCode() == KeyCode.DELETE) && var.getNoteContainer().getItems() != null &&
+                var.getNoteContainer().getSelectionModel().getSelectedIndex()
+                        < var.getNoteContainer().getItems().size()){
             var.clickDelNote();
             if(var.getNoteContainer().getItems().isEmpty()) {
                 String warningMessage = "Select a note";
@@ -392,7 +400,18 @@ public class MiscCtrl implements IMiscCtrl {
                 var.getDescriptionTextBox().setVisible(false);
             }
         }
-        else if (event.getCode() == KeyCode.UP &&
+        else{
+            keyBoardShortcutsBugs(event);
+        }
+    }
+
+    /**
+     * This method handles different keyboardShortcuts and ways the user can try to bug them
+     * It handles cycling through collections and being able to type and go back to notes.
+     * @param event Event that captures keycode
+     */
+    public void keyBoardShortcutsBugs(KeyEvent event) {
+        if (event.getCode() == KeyCode.UP &&
                 var.getDescriptionTextBox().isFocused() &&
                 var.getDescriptionTextBox().getCaretPosition() == 0) {
             var.getTagComboBoxes().getFirst().requestFocus();

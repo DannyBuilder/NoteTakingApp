@@ -47,6 +47,55 @@ public class KeyBindListener {
         return text.startsWith("*") && text.endsWith("*") && !text.startsWith("**") && !text.endsWith("**");
     }
 
+    private String innerText = "";
+    private int segmentCount = 0;
+
+    /**
+     * Call function to manipulate innerText and segmentCount
+     * @param selectionText selectionText
+     * @param innertext inrText
+     * @param isBold if is Boled
+     * @return Returns innerText (redundant)
+     */
+    private String getInnerTextforBoldingArea(String selectionText, String innertext, Boolean isBold) {
+        if (isBold){
+            boolean hasOuterBoldWrapper = isBolded(selectionText);
+            System.out.println("isBolded: " + hasOuterBoldWrapper);
+            if (hasOuterBoldWrapper) {
+                innerText = selectionText.substring(2, selectionText.length() - 2); // Remove ** from both ends
+                System.out.println("NewInnerText: " + innerText);
+            }
+            if (segmentCount > 0) {
+                innerText = innerText.replaceAll("\\*\\*", "");
+                innerText = "**" + innerText + "**";
+            } else {
+                if (hasOuterBoldWrapper) {
+                    innerText = innerText.trim();
+                } else {
+                    innerText = "**" + innerText + "**";
+                }
+            }
+        } else { // Italic
+            boolean hasOuterItalicWrapper = isItalic(selectionText);
+            System.out.println("isItalic: " + hasOuterItalicWrapper);
+            if (hasOuterItalicWrapper) {
+                innerText = selectionText.substring(1, selectionText.length() - 1); // Remove * from both ends
+                System.out.println("NewInnerText: " + innerText);
+            }
+            if (segmentCount > 0) {
+                innerText = innerText.replaceAll("(?<!\\*)\\*(?!\\*)", "");
+                innerText = "*" + innerText + "*";
+            } else {
+                if (hasOuterItalicWrapper) {
+                    innerText = innerText.trim();
+                } else {
+                    innerText = "*" + innerText + "*";
+                }
+            }
+        }
+        return innerText;
+    }
+
     /** Bolds a specified piece of String
      * <p>if "**text**" is selected and bolded, return the unbolded ("text")</p>
      * <p>if "this is **text**" is selected and bolded, return the totalled bold: "**this is text**" </p>
@@ -57,6 +106,8 @@ public class KeyBindListener {
      * @param bolded TRUE: text should be bolded, FALSE: text should be Italicised
      */
     public String boldSelectedArea(String selectionText, Boolean bolded) {
+        segmentCount = 0;
+
         if (selectionText == null || selectionText.isEmpty()) {
             return "";
         }
@@ -74,14 +125,12 @@ public class KeyBindListener {
         String backSpacesString = " ".repeat(backSpaces);
 
         // Find Patterns
-        String innerText = selectionText;
+        innerText = selectionText;
         Pattern boldPattern = Pattern.compile("\\*\\*(.*?)\\*\\*");
         Pattern italicPattern = Pattern.compile("(?<!\\*)\\*(.+?)\\*(?!\\*)");
 
         Matcher matcher = boldPattern.matcher(innerText);
         if (!bolded){ matcher = italicPattern.matcher(innerText); }
-
-        int segmentCount = 0;
 
         while (matcher.find()) {
             segmentCount++;
@@ -89,40 +138,10 @@ public class KeyBindListener {
 
         // Differentiate between bolded and Italic
         if (bolded) { // BOLD
-            boolean hasOuterBoldWrapper = isBolded(selectionText);
-            System.out.println("isBolded: " + hasOuterBoldWrapper);
-            if (hasOuterBoldWrapper) {
-                innerText = selectionText.substring(2, selectionText.length() - 2); // Remove ** from both ends
-                System.out.println("NewInnerText: " + innerText);
-            }
-            if (segmentCount > 0) {
-                innerText = innerText.replaceAll("\\*\\*", "");
-                innerText = "**" + innerText + "**";
-            } else {
-                if (hasOuterBoldWrapper) {
-                    innerText = innerText.trim();
-                } else {
-                    innerText = "**" + innerText + "**";
-                }
-            }
+            innerText = getInnerTextforBoldingArea(selectionText, innerText, true);
         }
         else { // ITALIC
-            boolean hasOuterItalicWrapper = isItalic(selectionText);
-            System.out.println("isItalic: " + hasOuterItalicWrapper);
-            if (hasOuterItalicWrapper) {
-                innerText = selectionText.substring(1, selectionText.length() - 1); // Remove * from both ends
-                System.out.println("NewInnerText: " + innerText);
-            }
-            if (segmentCount > 0) {
-                innerText = innerText.replaceAll("(?<!\\*)\\*(?!\\*)", "");
-                innerText = "*" + innerText + "*";
-            } else {
-                if (hasOuterItalicWrapper) {
-                    innerText = innerText.trim();
-                } else {
-                    innerText = "*" + innerText + "*";
-                }
-            }
+            innerText = getInnerTextforBoldingArea(selectionText, innerText, false);
         }
         return frontSpacesString + innerText + backSpacesString;
     }
