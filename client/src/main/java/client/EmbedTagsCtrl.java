@@ -275,10 +275,8 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         preserveComboBoxState();  // Store current selections
 
         // Filter notes from the current collection
-        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(var.getNoteContainer().getItems());
-        ObservableList<Note> allNotesInCollection
-                = FXCollections.observableArrayList(var.getCurrentCollection().getNotes());
-        notesFromCurrentCollection.addAll(allNotesInCollection);
+        ObservableList<Note> notesFromCurrentCollection = FXCollections.observableArrayList(
+                var.getNoteContainer().getItems());
 
         ObservableList<Note> filteredNotes = notesFromCurrentCollection.filtered(note ->
                 var.getSelectedTags().stream().allMatch(tag -> note.getText().contains("#" + tag))
@@ -546,10 +544,6 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
         ;
         // Update the descriptionTextBox content
         var.getDescriptionTextBox().setText(updatedText.toString().trim());
-
-        // Refresh tags and UI
-        refreshTagsAndPreview();
-        initializeTags();
     }
 
 
