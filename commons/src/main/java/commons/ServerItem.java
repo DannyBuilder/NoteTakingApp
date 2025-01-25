@@ -12,8 +12,6 @@ public class ServerItem {
     private String name;
     private boolean accessible;
 
-    public static RestTemplate restTemplate = new RestTemplate();
-
     /**
      * Standard constructor for Serveritem
      * @param port -> the port on which server is running

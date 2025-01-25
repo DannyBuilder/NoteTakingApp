@@ -34,9 +34,6 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static commons.ServerItem.restTemplate;
-
-
 public class MiscCtrl implements IMiscCtrl {
     private IVariables var;
     private ServerUtils server;

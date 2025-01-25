@@ -17,7 +17,7 @@ public class UndoMove {
         this.undo.description = "Note moved from position " + position;
         this.undo.position = position;
         this.undo.note = id;
-        this.undo.type = "move";
+        this.undo.setType("move");
     }
 
     /**

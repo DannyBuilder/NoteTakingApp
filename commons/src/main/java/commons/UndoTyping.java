@@ -1,6 +1,6 @@
 package commons;
 
-public class undoTyping{
+public class UndoTyping {
 
     private UndoItem undo;
 
@@ -10,12 +10,12 @@ public class undoTyping{
      * @param id of the note
      * @param textChanges the number of changes that this undoItem will revert
      */
-    public undoTyping(String value, long id, int textChanges) {
+    public UndoTyping(String value, long id, int textChanges) {
         this.undo = new UndoItem();
         this.undo.description = "Typing... (" + textChanges + " Note text editing request(s) processed)";
         this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "typing";
+        this.undo.setType("typing");
     }
 
 

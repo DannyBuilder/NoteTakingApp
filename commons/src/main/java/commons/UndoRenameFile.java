@@ -18,7 +18,7 @@ public class UndoRenameFile {
         this.undo.fileId = file.getId();
         this.undo.oldName = value;
         this.undo.note = id;
-        this.undo.type = "renameFile";
+        this.undo.setType("renameFile");
     }
 
 
