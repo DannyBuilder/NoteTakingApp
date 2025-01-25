@@ -101,38 +101,50 @@ public class MiscCtrl implements IMiscCtrl {
 
     private void handleDeleteFileForResolve(UndoItem undoItem, UndoItem[] undoActions) {
         if(var.getUndoFileDelList().size() >= 3) {
-            System.out.println(var.getUndoFileDelList());
-            var file = var.getUndoFileDelList().getLast();
-            var.removeLastUndoFileDelList();
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-            var.removeLastUndoFileDelList();
-            MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().getLast();
-            var.removeLastUndoFileDelList();
-            long fileId = var.uploadFile(headers, body);
-            String fileName = var.getFileById(fileId).getName();
-            long id = undoItem.getFileId();
-            for(UndoItem undo : undoActions){
-                if(undo.getFileId() == id && undoItem.getId() != undo.getId()){
-                    var.deleteUndoItembyId(undo.getId());
-                }
-                if(undo.getType().equals("typing")){
-                    String currentText = undo.getOldName();
-                    String[] lines = currentText.split("\n"); // Split description into lines
-                    StringBuilder updatedText = new StringBuilder();
-                    for (String line : lines) {
-                        if (!line.contains("[" + undoItem.getFileId() + "]")) {
-                            // Skip the line containing the file ID
-                            updatedText.append(line).append("\n");
-                        }else {
-                            updatedText.append("\"").append(fileName).append("\"").append("[")
-                                    .append(fileId).append("]").append("\n");
-                        }
+            var List = var.getUndoFileDelList();
+            int position = 0;
+            for (int i = 0; i < List.size(); i++) {
+                if (List.get(i).getClass().equals(EmbeddedFile.class)) {
+                    EmbeddedFile file = (EmbeddedFile) List.get(i);
+                    if (file.getId() == undoItem.getFileId()) {
+                        position = i;
                     }
-                    undo.setOldName(String.valueOf(updatedText));
-                    server.postUndoItem(undo, var.getCurrentPortNumber());
                 }
             }
+            if(position != 0) {
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+                MultiValueMap<String, Object> body = (MultiValueMap<String, Object>) var.getUndoFileDelList().get(position - 2);
+                var.getUndoFileDelList().remove(position);
+                var.getUndoFileDelList().remove(position - 1);
+                var.getUndoFileDelList().remove(position - 2);
+
+                long fileId = var.uploadFile(headers, body);
+                String fileName = var.getFileById(fileId).getName();
+                long id = undoItem.getFileId();
+                for (UndoItem undo : undoActions) {
+                    if (undo.getFileId() == id && undoItem.getId() != undo.getId()) {
+                        var.deleteUndoItembyId(undo.getId());
+                    }
+                    if (undo.getType().equals("typing")) {
+                        String currentText = undo.getOldName();
+                        String[] lines = currentText.split("\n"); // Split description into lines
+                        StringBuilder updatedText = new StringBuilder();
+                        for (String line : lines) {
+                            if (!line.contains("[" + undoItem.getFileId() + "]")) {
+                                // Skip the line containing the file ID
+                                updatedText.append(line).append("\n");
+                            } else {
+                                updatedText.append("\"").append(fileName).append("\"").append("[")
+                                        .append(fileId).append("]").append("\n");
+                            }
+                        }
+                        undo.setOldName(String.valueOf(updatedText));
+                        server.postUndoItem(undo, var.getCurrentPortNumber());
+                    }
+                }
+            }
+            server.deleteUndoItem(var.getCurrentPortNumber());
         }else{
             createWarning("File deletion could not be undone.\n" +
                     "Deleted files are not stored after the app is closed.");
