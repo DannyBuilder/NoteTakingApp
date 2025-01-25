@@ -646,7 +646,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
 </script>
 </body>
 </html>
-""";
+        """;
 
 
     /**
@@ -684,7 +684,7 @@ public class EmbedTagsCtrl implements IEmbedTagsCtrl {
                                         } catch (e) {
                                         console.error("Highlight function error:", e);
                                         }
-            """.formatted(var.getSearchField().getText().replace("'", "\\'"));
+                        """.formatted(var.getSearchField().getText().replace("'", "\\'"));
                     var.getHtmlPreview().getEngine().executeScript(script);
                 }
             }

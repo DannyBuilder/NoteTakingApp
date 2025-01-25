@@ -294,6 +294,12 @@ public class SrchColorTranslateCtrl implements ISrchCTCtrl {
         System.out.println(var.getCssForMarkdown());
         saveColorToFile(var.getCurrentMode());
         System.out.println(var.getCurrentMode());
+        var.refreshNotes();
+        if(var.getTitleLabel().getText().equals("Select a note") ||
+                var.getTitleLabel().getText().equals("Eine Notiz auswählen")||
+                var.getTitleLabel().getText().equals("Selecteer een notitie")){
+            var.refreshTagsAndPreview();
+        }
     }
 
     /**

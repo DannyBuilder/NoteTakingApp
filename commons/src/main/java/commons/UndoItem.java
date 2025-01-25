@@ -16,7 +16,7 @@ public class UndoItem implements Serializable {
     @GeneratedValue
     @JsonView(Views.Public.class)
     protected long id;
-    protected String description = null;
+    protected String description = "";
 
     @Lob
     @Column(length = 15000)

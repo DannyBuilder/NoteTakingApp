@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import server.service.NoteSrv;
 
 import java.util.List;
-
+@RestController
 public class NoteCtrl {
     private final NoteSrv noteService;
 

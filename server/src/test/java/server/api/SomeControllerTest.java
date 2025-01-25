@@ -127,5 +127,50 @@ class SomeControllerTest {
         Collection retrievedCollection = someController.getCollection(note.getId());
         assertEquals(collection, retrievedCollection);
     }
+    @Test
+    void getNotesReturnsAllNotes() {
+        Note note1 = new Note();
+        note1.setText("Note 1");
+        someController.fileDB(note1);
+
+        Note note2 = new Note();
+        note2.setText("Note 2");
+        someController.fileDB(note2);
+
+        // Retrieve notes
+        List<Note> notes = someController.getNotes();
+
+        // Verify both notes are retrieved
+        assertEquals(2, notes.size());
+        assertTrue(notes.contains(note1));
+        assertTrue(notes.contains(note2));
+    }
+
+    @Test
+    void deleteAllNotesClearsRepository() {
+        Note note = new Note();
+        someController.fileDB(note);
+
+        // Delete all notes
+        someController.deleteAllNotes();
+
+        // Verify repository is empty
+        assertTrue(noteRepositoryTest.findAll().isEmpty());
+    }
+
+    @Test
+    void isHealthCheckSuccess() {
+        Boolean healthStatus = someController.isHealthCHeck();
+        assertTrue(healthStatus);
+    }
+
+    @Test
+    void deleteNoteRemovesSpecificNote() {
+        Note note = new Note();
+        someController.fileDB(note);
+        Long id = note.getId();
+        someController.deleteNote(id);
+        assertFalse(noteRepositoryTest.existsById(id));
+    }
 
 }
